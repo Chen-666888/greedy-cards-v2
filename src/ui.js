@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=393';
-import { CFG, SUITS } from './config.js?v=393';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=393';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=393';
-import { PARTS, TIERS, SETS, GROW, makeEquip } from './eq.js?v=393';
+import { fmtNum } from './num.js?v=394';
+import { CFG, SUITS } from './config.js?v=394';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=394';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=394';
+import { PARTS, TIERS, SETS, GROW, makeEquip } from './eq.js?v=394';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -201,6 +201,8 @@ function bestHands() {
   const cs = st.hand.filter(c => !isHiddenCard(c)), ban = st.field && st.field.kind === 'ban' ? st.field.suit : null;
   const eqs = equipStats(st);
   const recycleBase = (st.floorRecycle || 0) + (eqs.recycle || 0);
+  const handCnt = {};
+  for (const c of st.hand) handCnt[c.rank] = (handCnt[c.rank] || 0) + 1;
   const all = [], seen = new Set(), pick = [];
   function rec(i) {
     if (pick.length > 5) return;
@@ -215,6 +217,10 @@ function bestHands() {
         multAdd: eqs.mult, typeMult: eqs.typeMult,
         pts: eqs.pts, weakPts: eqs.weakPts, weakMult: eqs.weakMult, eqXmult: eqs.xmult });
       if (!autoRec && r.discarded > 0) return;
+      if (autoRec) {
+        const scoredSet = new Set(r.scored);
+        for (const c of cards) if (!scoredSet.has(c.uid) && handCnt[c.rank] > 1) return; // 不拆对子/三条凑回收
+      }
       const uids = cards.map(c => c.uid).sort().join(',');
       if (!seen.has(uids)) { seen.add(uids); all.push({ key: ev.key, total: r.total, cards }); }
       return;
@@ -234,10 +240,9 @@ function fillRecycle(scored) {
   const cnt = {};
   for (const c of st.hand) cnt[c.rank] = (cnt[c.rank] || 0) + 1;
   const rest = st.hand.filter(c => !used.has(c.uid) && !isHiddenCard(c));
-  const byVal = (a, b) => a.value - b.value;
-  const singles = rest.filter(c => cnt[c.rank] === 1).sort(byVal);
-  const dup = rest.filter(c => cnt[c.rank] > 1).sort(byVal);
-  for (const c of singles.concat(dup)) {
+  // 只补「单牌」：该点数在手里只出现 1 次；不拆对子/三条去凑回收
+  const singles = rest.filter(c => cnt[c.rank] === 1).sort((a, b) => a.value - b.value);
+  for (const c of singles) {
     if (out.length >= size) break;
     out.push(c);
   }
