@@ -4,7 +4,7 @@ export const CFG = {
   BOSS_FLOOR: 12,
   ROUNDS: 2,        // 每层几轮
   PLAYS: 3,         // 每轮几次出牌
-  HAND_SIZE: 8,
+  HAND_SIZE: 12,
   START_GOLD: 0,
   // 12 层占位：第 12 层 BOSS，第 4/8 层精英，其余普通；后续按指令替换
   floors: Array.from({ length: 12 }, (_, i) => {
