@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-store">
 <meta http-equiv="Pragma" content="no-cache">
 <title>贪婪洞窟 · 坑特牌 v2</title>
-<link rel="stylesheet" href="style.css?v=390">
+<link rel="stylesheet" href="style.css?v=391">
 </head>
 <body>
 <header id="hud"></header>
@@ -62,10 +62,28 @@
   <div class="drow"><span>手牌上限</span><input id="dvHand" type="number" inputmode="numeric"></div>
   <div class="drow"><span>所在层数</span><input id="dvFloor" type="number" inputmode="numeric"></div>
   <div class="dbtns"><button id="dvApply" class="big ok">应用</button><button id="dvSave" class="big">保存</button></div>
-  <div class="dcat" id="dvShopList"></div>
+  <div class="dbtns"><button id="dvDeck" class="big">编辑牌库</button><button id="dvEq" class="big">装备列表</button></div>
   <div class="dbtns"><button id="dvReset" class="big no">重置全部修改</button><button id="dvClose" class="big">关闭</button></div>
 </div></div>
+<div id="shopinfo" class="ov"><div class="ovbox dbox">
+  <h3>商店总览</h3>
+  <div class="dcat" id="shopinfoBody"></div>
+  <button id="shopinfoClose" class="big ok">关闭</button>
+</div></div>
+<div id="deckedit" class="ov"><div class="ovbox dbox">
+  <h3>编辑牌库</h3>
+  <div class="drow"><span>操作</span><select id="deOp"></select></div>
+  <div class="dhand" id="deCards"></div>
+  <div class="dhint" id="deHint"></div>
+  <div class="dbtns"><button id="deApply" class="big ok">应用</button><button id="deClose" class="big">关闭</button></div>
+</div></div>
+<div id="eqlist" class="ov"><div class="ovbox dbox">
+  <h3>装备列表</h3>
+  <div class="dslots" id="eqSlots"></div>
+  <div class="deq" id="eqBody"></div>
+  <div class="dbtns"><button id="eqClose" class="big">关闭</button></div>
+</div></div>
 <div id="dead"><div><h3>回合耗尽</h3><button id="restart2">再来一局</button></div></div>
-<script type="module" src="src/ui.js?v=390"></script>
+<script type="module" src="src/ui.js?v=391"></script>
 </body>
 </html>

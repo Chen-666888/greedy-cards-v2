@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=390';
-import { CFG, SUITS, RANKS } from './config.js?v=390';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=390';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=390';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=390';
+import { fmtNum } from './num.js?v=391';
+import { CFG, SUITS, RANKS } from './config.js?v=391';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=391';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=391';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=391';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -280,7 +280,7 @@ export const DECOS = [
 
 function clearStick(c) { c.stickers = []; delete c.bonus; delete c.mult; delete c.ench; }
 function setStick(c, s) { clearStick(c); c.stickers = [s]; }
-function applyDeco(st, deco, cards) {
+export function applyDeco(st, deco, cards) {
   for (const c of cards) {
     if (deco.id === 'd_gold') setStick(c, 'gold');
     if (deco.id === 'd_combo') setStick(c, 'combo');
@@ -309,7 +309,7 @@ export const MODS = [
   { id: 'm_atk', name: '物攻转换', max: 3, desc: '转为物攻' },
 ];
 
-function applyMod(st, mod, cards) {
+export function applyMod(st, mod, cards) {
   const cs = cards;
   if (mod.id === 'm_str') cs.forEach(c => { clearStick(c); c.bonus = 20; });
   if (mod.id === 'm_mult') cs.forEach(c => { clearStick(c); c.mult = 3; });

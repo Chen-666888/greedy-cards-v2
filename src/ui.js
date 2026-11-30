@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=390';
-import { CFG, SUITS } from './config.js?v=390';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText } from './game.js?v=390';
-import { HAND_TYPES, evaluateHand, scoreHand } from './cards.js?v=390';
-import { PARTS, TIERS } from './eq.js?v=390';
+import { fmtNum } from './num.js?v=391';
+import { CFG, SUITS } from './config.js?v=391';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=391';
+import { HAND_TYPES, evaluateHand, scoreHand } from './cards.js?v=391';
+import { PARTS, TIERS, SETS, GROW, makeEquip } from './eq.js?v=391';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -77,10 +77,10 @@ function markIcons(c) {
   for (const s0 of c.stickers || []) if (ICONM[s0]) out.push(ICONM[s0]);
   return out;
 }
-function cardHtml(c, sel, attr) {
+function cardHtml(c, sel, attr, force) {
   const s = SUIT[c.suit];
-  const hidden = st.field && st.field.kind === 'meme' && st.field.suit === c.suit;
-  const a = attr === 'card' ? `data-card="${c.uid}"` : `data-uid="${c.uid}"`;
+  const hidden = !force && st.field && st.field.kind === 'meme' && st.field.suit === c.suit;
+  const a = attr === 'card' ? `data-card="${c.uid}"` : attr === 'decard' ? `data-decard="${c.uid}"` : `data-uid="${c.uid}"`;
   const fk=(c.stickers||[]).includes('gold')?'04':((c.stickers||[]).includes('combo')?'05':'01');
   const plate=`assets/cards/plate_${fk}_${c.ench||'none'}_${c.suit}.png`;
   const st0=(c.stickers||[]).includes('gold')?'f4':((c.stickers||[]).includes('combo')?'f5':'');
@@ -368,9 +368,97 @@ function openDev() {
   document.getElementById('dvPlays').value = st.playsLeft;
   document.getElementById('dvHand').value = st.devHand || CFG.HAND_SIZE;
   document.getElementById('dvFloor').value = st.floor;
-  document.getElementById('dvShopList').innerHTML = shopCatalogHtml();
+  document.getElementById('deOp').innerHTML = deckOpsHtml();
   document.getElementById('settings').classList.remove('on');
   document.getElementById('dev').classList.add('on');
+}
+
+function openShopInfo() {
+  document.getElementById('shopinfoBody').innerHTML = shopCatalogHtml();
+  document.getElementById('shopinfo').classList.add('on');
+}
+let deSel = [];
+function deckOpsHtml() {
+  const mods = MODS.map(m => `<option value="mod:${m.id}">改造 · ${m.name}</option>`).join('');
+  const decos = DECOS.filter(d => d.target === 'card').map(d => `<option value="deco:${d.id}">装饰 · ${d.name}</option>`).join('');
+  return `<option value="del">销毁所选（移出牌库）</option>${mods}${decos}`;
+}
+function updateDeHint() {
+  document.getElementById('deHint').textContent = `已选 ${deSel.length} 张 · 牌库 ${st.deck.length} 张`;
+}
+function renderDeckEdit() {
+  document.getElementById('deCards').innerHTML = st.deck.map(c => cardHtml(c, deSel.includes(c.uid), 'decard', true)).join('');
+  updateDeHint();
+}
+function openDeckEdit() {
+  deSel = [];
+  document.getElementById('dev').classList.remove('on');
+  renderDeckEdit();
+  document.getElementById('deckedit').classList.add('on');
+}
+function applyDeckEdit() {
+  if (!deSel.length) { toast('先点牌选择'); return; }
+  const op = document.getElementById('deOp').value;
+  const cards = deSel.map(u => st.deck.find(c => c.uid === u)).filter(Boolean);
+  if (cards.length !== deSel.length) { toast('有牌已不在牌库'); return; }
+  if (op === 'del') {
+    const ids = new Set(deSel);
+    st.deck = st.deck.filter(c => !ids.has(c.uid));
+    st.hand = st.hand.filter(c => !ids.has(c.uid));
+    st.drawPile = st.drawPile.filter(c => !ids.has(c.uid));
+    st.discardPile = st.discardPile.filter(c => !ids.has(c.uid));
+    toast(`已销毁 ${cards.length} 张`);
+  } else if (op.indexOf('mod:') === 0) {
+    const mod = MODS.find(m => 'mod:' + m.id === op);
+    if (mod.id === 'm_copy' && cards.length !== 2) { toast('手牌复制需要选 2 张'); return; }
+    if (mod.max && cards.length > mod.max) { toast(`最多 ${mod.max} 张`); return; }
+    applyMod(st, mod, cards);
+    toast(`改造：${mod.name} × ${cards.length}`);
+  } else {
+    const deco = DECOS.find(d => 'deco:' + d.id === op);
+    applyDeco(st, deco, cards);
+    toast(`装饰：${deco.name} × ${cards.length}`);
+  }
+  deSel = [];
+  renderDeckEdit();
+  render();
+}
+let eqSlotSel = 0;
+function renderEqSlots() {
+  document.getElementById('eqSlots').innerHTML = [0, 1, 2, 3, 4].map(i => {
+    const it = (st.equipped || [])[i];
+    return `<button class="deqslot ${eqSlotSel === i ? 'sel' : ''}" data-eqslot="${i}">槽${i + 1}<br>${it ? it.name : '空'}</button>`;
+  }).join('');
+}
+function eqListHtml() {
+  const parts = PARTS.map(p => `<div class="deqrow"><b>${p.name}</b>${TIERS.map(t => `<button class="deqbtn" data-eqpick="eq:${p.id}:${t.id}">${t.name}</button>`).join('')}</div>`).join('');
+  const grows = GROW.map(g => `<button class="deqbtn" data-eqpick="grow:${g.id}">${g.name}</button>`).join('');
+  return parts + `<div class="deqrow"><b>成长</b>${grows}</div>`;
+}
+function openEqList() {
+  document.getElementById('dev').classList.remove('on');
+  renderEqSlots();
+  document.getElementById('eqBody').innerHTML = eqListHtml();
+  document.getElementById('eqlist').classList.add('on');
+}
+function pickEquip(key) {
+  let item = null;
+  if (key.indexOf('grow:') === 0) {
+    const g = GROW.find(x => 'grow:' + x.id === key);
+    if (g) item = makeEquip(g.part, 'dark', null, Math.random, g.id);
+  } else {
+    const p = key.split(':');
+    let setId = null;
+    if (p[2] === 'set') { const s = SETS.find(x => x.parts.includes(p[1])); setId = s ? s.id : null; }
+    item = makeEquip(p[1], setId ? 'set' : p[2], setId);
+  }
+  if (!item) return;
+  st.equipped = st.equipped || [];
+  while (st.equipped.length < 5) st.equipped.push(null);
+  st.equipped[eqSlotSel] = item;
+  renderEqSlots();
+  render();
+  toast(`${item.name} → 槽${eqSlotSel + 1}`);
 }
 
 function render() {
@@ -511,6 +599,26 @@ document.addEventListener('click', ev => {
   if (bt) { bagTab = bt.dataset.bagtab; openBag(); return; }
   if (ev.target.id === 'bagClose') { document.getElementById('bag').classList.remove('on'); return; }
   if (ev.target.id === 'bagSwap') { bagView = bagView === 'cur' ? 'all' : 'cur'; openBag(); return; }
+  if (ev.target.id === 'gear') { openShopInfo(); return; }
+  if (ev.target.id === 'shopinfoClose') { document.getElementById('shopinfo').classList.remove('on'); return; }
+  if (ev.target.id === 'dvDeck') { openDeckEdit(); return; }
+  if (ev.target.id === 'dvEq') { openEqList(); return; }
+  if (ev.target.id === 'deClose') { document.getElementById('deckedit').classList.remove('on'); document.getElementById('dev').classList.add('on'); return; }
+  if (ev.target.id === 'deApply') { applyDeckEdit(); return; }
+  if (ev.target.id === 'eqClose') { document.getElementById('eqlist').classList.remove('on'); document.getElementById('dev').classList.add('on'); return; }
+  const dec = ev.target.closest('[data-decard]');
+  if (dec) {
+    const uid = dec.dataset.decard;
+    const i = deSel.indexOf(uid);
+    if (i >= 0) { deSel.splice(i, 1); dec.classList.remove('on'); }
+    else { deSel.push(uid); dec.classList.add('on'); }
+    updateDeHint();
+    return;
+  }
+  const eqs2 = ev.target.closest('[data-eqslot]');
+  if (eqs2) { eqSlotSel = Number(eqs2.dataset.eqslot); renderEqSlots(); return; }
+  const eqp = ev.target.closest('[data-eqpick]');
+  if (eqp) { pickEquip(eqp.dataset.eqpick); return; }
   if (ev.target.id === 'devBtn') { openDev(); return; }
   if (ev.target.id === 'dvClose') { document.getElementById('dev').classList.remove('on'); return; }
   if (ev.target.id === 'dvApply') { const d = readDev(); if (!d) return; applyDev(d); render(); toast('已应用'); return; }
