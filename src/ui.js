@@ -1,7 +1,7 @@
-import { fmtNum } from './num.js?v=387';
-import { CFG, SUITS } from './config.js?v=387';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText } from './game.js?v=387';
-import { HAND_TYPES, evaluateHand, scoreHand } from './cards.js?v=387';
+import { fmtNum } from './num.js?v=386';
+import { CFG, SUITS } from './config.js?v=386';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText } from './game.js?v=386';
+import { HAND_TYPES, evaluateHand, scoreHand } from './cards.js?v=386';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -193,6 +193,7 @@ let hintList = null, hintIdx = 0, hintKey = '';
 let autoRec = localStorage.getItem('ktp2_auto') !== '0';
 let hintOn = localStorage.getItem('ktp2_hint') !== '0';
 let confirm2 = localStorage.getItem('ktp2_confirm') !== '0';
+let sfxOn = localStorage.getItem('ktp2_sfx') !== '0';
 let handCompact = localStorage.getItem('ktp2_hand') === '1';
 function isHiddenCard(c) { return !!(st.field && st.field.kind === 'meme' && st.field.suit === c.suit); }
 function bestHands() {
@@ -449,9 +450,10 @@ document.addEventListener('click', ev => {
   if (bt) { bagTab = bt.dataset.bagtab; openBag(); return; }
   if (ev.target.id === 'bagClose') { document.getElementById('bag').classList.remove('on'); return; }
   if (ev.target.id === 'bagSwap') { bagView = bagView === 'cur' ? 'all' : 'cur'; openBag(); return; }
-  if (ev.target.id === 'setBtn') { const vn = document.querySelector('#settings .srow b'); if (vn) { const m = (document.querySelector('script[type=module]')||{}).src || ''; const mm = m.match(/v=(\d+)/); if (mm) vn.textContent = 'v' + mm[1]; } const ar = document.getElementById('autorec'); if (ar) ar.textContent = autoRec ? '是' : '否';
+  if (ev.target.id === 'setBtn') { const vn = document.querySelector('#settings .srow b'); if (vn) { const m = (document.querySelector('script[type=module]')||{}).src || ''; const mm = m.match(/v=(\d+)/); if (mm) vn.textContent = 'v' + mm[1]; } const ar = document.getElementById('autorec'); if (ar) ar.textContent = autoRec ? '是' : '否'; const sx = document.getElementById('sfx'); if (sx) sx.textContent = sfxOn ? '开' : '关';
     const hs = document.getElementById('hintsw'); if (hs) hs.textContent = hintOn ? '开' : '关'; document.getElementById('settings').classList.add('on'); return; }
   if (ev.target.id === 'hintsw') { hintOn = !hintOn; localStorage.setItem('ktp2_hint', hintOn ? '1' : '0'); ev.target.textContent = hintOn ? '开' : '关'; render(); return; }
+  if (ev.target.id === 'sfx') { sfxOn = !sfxOn; localStorage.setItem('ktp2_sfx', sfxOn ? '1' : '0'); ev.target.textContent = sfxOn ? '开' : '关'; return; }
   if (ev.target.id === 'autorec') { autoRec = !autoRec; localStorage.setItem('ktp2_auto', autoRec ? '1' : '0'); ev.target.textContent = autoRec ? '是' : '否'; render(); return; }
   if (ev.target.id === 'confirm2') { confirm2 = !confirm2; localStorage.setItem('ktp2_confirm', confirm2 ? '1' : '0'); ev.target.textContent = confirm2 ? '开' : '关'; return; }
   if (ev.target.id === 'handMode') { handCompact = !handCompact; localStorage.setItem('ktp2_hand', handCompact ? '1' : '0'); render(); return; }
