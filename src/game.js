@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=388';
-import { CFG, SUITS, RANKS } from './config.js?v=388';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=388';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=388';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=388';
+import { fmtNum } from './num.js?v=389';
+import { CFG, SUITS, RANKS } from './config.js?v=389';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=389';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=389';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=389';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -171,7 +171,7 @@ export function resetTable(st) {
 }
 
 export function refill(st) {
-  const size = CFG.HAND_SIZE + (st.bHand || 0);
+  const size = (st.devHand || CFG.HAND_SIZE) + (st.bHand || 0);
   while (st.hand.length < size) {
     if (!st.drawPile.length) {
       if (!st.discardPile.length) break;

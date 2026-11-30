@@ -1,7 +1,8 @@
-import { fmtNum } from './num.js?v=388';
-import { CFG, SUITS } from './config.js?v=388';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText } from './game.js?v=388';
-import { HAND_TYPES, evaluateHand, scoreHand } from './cards.js?v=388';
+import { fmtNum } from './num.js?v=389';
+import { CFG, SUITS } from './config.js?v=389';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText } from './game.js?v=389';
+import { HAND_TYPES, evaluateHand, scoreHand } from './cards.js?v=389';
+import { PARTS, TIERS } from './eq.js?v=389';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -312,6 +313,66 @@ function openBag() {
  } catch (e) { const b=document.getElementById('bag'); b.classList.add('on'); document.getElementById('bagBody').textContent='OPEN ERR: '+e.message; }
 }
 
+const DEV_KEY = 'ktp2_dev';
+function loadDev() { try { return JSON.parse(localStorage.getItem(DEV_KEY) || 'null'); } catch (e) { return null; } }
+function saveDev(d) { try { localStorage.setItem(DEV_KEY, JSON.stringify(d)); } catch (e) {} }
+function intOrNull(v, min, max) {
+  const n = Math.floor(Number(v));
+  if (!Number.isFinite(n)) return null;
+  return Math.max(min, Math.min(max, n));
+}
+function syncHandSize(n) {
+  st.devHand = n;
+  while (st.hand.length > n) st.discardPile.push(st.hand.pop());
+  refill(st);
+}
+/** d: { gold, rounds, plays, hand, floor }，字段为 null 表示不动 */
+function applyDev(d) {
+  if (!d) return;
+  if (d.floor != null && d.floor !== st.floor) startFloor(st, d.floor);
+  if (d.gold != null) st.gold = d.gold;
+  if (d.rounds != null) st.rounds = d.rounds;
+  if (d.plays != null) st.playsLeft = d.plays;
+  if (d.hand != null) syncHandSize(d.hand);
+}
+function readDev() {
+  const v = id => document.getElementById(id).value;
+  const d = {
+    gold: intOrNull(v('dvGold'), 0, 1e15),
+    rounds: intOrNull(v('dvRounds'), 0, 999),
+    plays: intOrNull(v('dvPlays'), 0, 99),
+    hand: intOrNull(v('dvHand'), 1, 30),
+    floor: intOrNull(v('dvFloor'), 1, 999),
+  };
+  if (Object.values(d).some(x => x === null)) { toast('请填整数：金币≥0，手牌 1–30，层数 1–999'); return null; }
+  return d;
+}
+function shopCatalogHtml() {
+  const cat = Object.keys(CATS).map(id => {
+    const c = CATS[id];
+    return `<b>${c.name}</b> ${c.tiers.map(t => `${t.n}选${t.pick || 1}·${t.price}金`).join(' / ')}`;
+  }).join('<br>');
+  const pools = [
+    ['护身符', CHARMS.map(c => c.name).join('、')],
+    ['装饰', DECOS.map(d => d.name).join('、')],
+    ['卡牌改造', MODS.map(m => m.name).join('、')],
+    ['牌型升级', HAND_TYPES.map(h => h.name).join('、')],
+    ['装备', PARTS.map(p => p.name).join('、') + ' × ' + TIERS.map(t => t.name).join('/')],
+    ['新卡牌', '6 元素 × 9 点数 = 54 张'],
+  ].map(([k, v]) => `<b>${k}</b> ${v}`).join('<br>');
+  return `<b>商店价位</b><br>${cat}<br><b>可刷出的内容</b><br>${pools}`;
+}
+function openDev() {
+  document.getElementById('dvGold').value = st.gold;
+  document.getElementById('dvRounds').value = st.rounds;
+  document.getElementById('dvPlays').value = st.playsLeft;
+  document.getElementById('dvHand').value = st.devHand || CFG.HAND_SIZE;
+  document.getElementById('dvFloor').value = st.floor;
+  document.getElementById('dvShopList').innerHTML = shopCatalogHtml();
+  document.getElementById('settings').classList.remove('on');
+  document.getElementById('dev').classList.add('on');
+}
+
 function render() {
   $('#hud').innerHTML = `金币 <b>${st.gold}</b>
     <span class="hact"><button class="mini" id="shopBtn" ${(st.phase === 'battle' || (st.cycle === 1 && st.floor === 1)) ? 'disabled' : ''}>商店</button><button class="mini" id="bagBtn">背包</button><button class="mini" id="setBtn">设置</button><button class="mini" id="restart">重开</button></span>`;
@@ -450,6 +511,19 @@ document.addEventListener('click', ev => {
   if (bt) { bagTab = bt.dataset.bagtab; openBag(); return; }
   if (ev.target.id === 'bagClose') { document.getElementById('bag').classList.remove('on'); return; }
   if (ev.target.id === 'bagSwap') { bagView = bagView === 'cur' ? 'all' : 'cur'; openBag(); return; }
+  if (ev.target.id === 'devBtn') { openDev(); return; }
+  if (ev.target.id === 'dvClose') { document.getElementById('dev').classList.remove('on'); return; }
+  if (ev.target.id === 'dvApply') { const d = readDev(); if (!d) return; applyDev(d); render(); toast('已应用'); return; }
+  if (ev.target.id === 'dvSave') { const d = readDev(); if (!d) return; saveDev(d); applyDev(d); render(); toast('已保存，下次进入自动套用'); return; }
+  if (ev.target.id === 'dvReset') {
+    if (confirm2 && !confirm('重置所有开发者修改？')) return;
+    localStorage.removeItem(DEV_KEY);
+    delete st.devHand;
+    startFloor(st, st.floor);
+    st.gold = CFG.START_GOLD;
+    render(); openDev(); toast('已重置');
+    return;
+  }
   if (ev.target.id === 'setBtn') { const vn = document.querySelector('#settings .srow b'); if (vn) { const m = (document.querySelector('script[type=module]')||{}).src || ''; const mm = m.match(/v=(\d+)/); if (mm) vn.textContent = 'v' + mm[1]; } const ar = document.getElementById('autorec'); if (ar) ar.textContent = autoRec ? '是' : '否'; const sx = document.getElementById('sfx'); if (sx) sx.textContent = sfxOn ? '开' : '关';
     const hs = document.getElementById('hintsw'); if (hs) hs.textContent = hintOn ? '开' : '关'; document.getElementById('settings').classList.add('on'); return; }
   if (ev.target.id === 'hintsw') { hintOn = !hintOn; localStorage.setItem('ktp2_hint', hintOn ? '1' : '0'); ev.target.textContent = hintOn ? '开' : '关'; render(); return; }
@@ -540,9 +614,9 @@ document.addEventListener('click', ev => {
   if (ev.target.id === 'refresh') { const r = refreshShop(st); if (!r.ok) alert(r.msg); render(); return; }
   if (ev.target.id === 'next') { nextFloor(st); render(); return; }
   if (ev.target.id === 'restart' || ev.target.id === 'restart2') { clearSave(); st = newRun(); render(); showStart(null); return; }
-  if (ev.target.id === 'startGo') { clearSave(); st = newRun(); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
-  if (ev.target.id === 'startCont') { st = loadSave() || newRun(); st.shop = (st.shop || []).filter(o => { const g = CATS[o && o.id]; return !!g && g.tiers.some(t => t.n === o.n && (t.pick || 1) === (o.pick || 1)); }); if (!st.shop.length) { st.shopUsed = []; st.shopSel = 0; } localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
-  if (ev.target.id === 'startRestart') { if (!confirm('重新开始会清空当前存档，确定？')) return; clearSave(); st = newRun(); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
+  if (ev.target.id === 'startGo') { clearSave(); st = newRun(); applyDev(loadDev()); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
+  if (ev.target.id === 'startCont') { st = loadSave() || newRun(); applyDev(loadDev()); st.shop = (st.shop || []).filter(o => { const g = CATS[o && o.id]; return !!g && g.tiers.some(t => t.n === o.n && (t.pick || 1) === (o.pick || 1)); }); if (!st.shop.length) { st.shopUsed = []; st.shopSel = 0; } localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
+  if (ev.target.id === 'startRestart') { if (!confirm('重新开始会清空当前存档，确定？')) return; clearSave(); st = newRun(); applyDev(loadDev()); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
 });
 
 const __save = loadSave();

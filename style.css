@@ -437,3 +437,12 @@ body.shopmode .toolbar { gap:10px; }
 
 .card.meme { background-size:100% 100% !important; }
 
+
+/* 开发者面板 */
+.dbox { text-align: left; max-height: 86vh; overflow: auto; }
+.drow { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 8px 0; color: #d9c9a8; font-size: 14px; }
+.drow input { width: 108px; padding: 6px 8px; border-radius: 8px; border: 1px solid #6b5a3c; background: #0f0c09; color: #e8dcc0; font-size: 15px; text-align: right; }
+.dbtns { display: flex; gap: 8px; margin: 10px 0; }
+.dbtns .big { padding: 10px; font-size: 15px; }
+.dcat { margin: 8px 0; font-size: 12.5px; line-height: 1.45; color: #cfc0a0; border-top: 1px dashed #4a3c2c; padding-top: 6px; }
+.dcat b { color: #e7c887; display: inline-block; margin: 4px 0 1px; }
