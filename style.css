@@ -467,3 +467,5 @@ select { background: #0f0c09; color: #e8dcc0; border: 1px solid #6b5a3c; border-
 .htrow input { width: 100%; padding: 3px 1px; font-size: 11px; text-align: center; border-radius: 5px; border: 1px solid #5a4a34; background: #0f0c09; color: #e8dcc0; }
 .hthead { color: #9a8a6a; font-size: 10.5px; text-align: center; }
 .hthead span:first-child { text-align: left; }
+
+.dsuit { grid-column: 1 / -1; font-size: 11px; color: #c8b184; margin: 5px 0 1px; padding-bottom: 2px; border-bottom: 1px solid #3a2f22; }

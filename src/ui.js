@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=395';
-import { CFG, SUITS } from './config.js?v=395';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=395';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=395';
-import { PARTS, TIERS, SETS, GROW, makeEquip } from './eq.js?v=395';
+import { fmtNum } from './num.js?v=396';
+import { CFG, SUITS } from './config.js?v=396';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=396';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=396';
+import { PARTS, TIERS, SETS, GROW, makeEquip } from './eq.js?v=396';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -417,7 +417,20 @@ function updateDeHint() {
   document.getElementById('deHint').textContent = `已选 ${deSel.length} 张 · 牌库 ${st.deck.length} 张`;
 }
 function renderDeckEdit() {
-  document.getElementById('deCards').innerHTML = st.deck.map(c => cardHtml(c, deSel.includes(c.uid), 'decard', true)).join('');
+  // 按元素分组、组内按点数从大到小，跟「背包 → 完整牌库」一致
+  const suitOrder = Object.fromEntries(SUITS.map((s, i) => [s.id, i]));
+  const rankOrder = Object.fromEntries(RANK_ORDER.map((r, i) => [r, i]));
+  const groups = {};
+  for (const c of st.deck) (groups[c.suit] = groups[c.suit] || []).push(c);
+  let html = '';
+  for (const su of SUITS) {
+    const g = (groups[su.id] || []).slice().sort((a, b) =>
+      (rankOrder[a.rank] ?? 99) - (rankOrder[b.rank] ?? 99) || (b.value - a.value));
+    if (!g.length) continue;
+    html += `<div class="dsuit">${su.cn} · ${g.length} 张</div>`;
+    html += g.map(c => cardHtml(c, deSel.includes(c.uid), 'decard', true)).join('');
+  }
+  document.getElementById('deCards').innerHTML = html;
   updateDeHint();
 }
 function openDeckEdit() {
