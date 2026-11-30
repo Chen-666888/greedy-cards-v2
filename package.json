@@ -1,0 +1,6 @@
+{
+  "name": "greedy-cards-v2",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node test/smoke.mjs", "serve": "python -m http.server 8660" }
+}

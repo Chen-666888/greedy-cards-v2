@@ -1,0 +1,7 @@
+node_modules
+vid
+.git
+*.zip
+.DS_Store
+Thumbs.db
+shots

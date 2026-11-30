@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-store">
+<meta http-equiv="Pragma" content="no-cache">
+<title>贪婪洞窟 · 坑特牌 v2</title>
+<link rel="stylesheet" href="style.css?v=386">
+</head>
+<body>
+<header id="hud"></header>
+<main>
+  <section id="board">
+    <div class="bpanel">
+      <div class="bhead"><span id="bname"></span><span id="bweak"></span><span id="bhpnum"></span></div>
+      <div class="hpbar"><i id="bhpfill"></i></div>
+      <div id="bfield" class="bfield"></div>
+      <div id="enemy"></div>
+      <div id="bacts" class="bacts"><button id="fightBtn" class="bact fight">战斗</button><button id="shopBtn2" class="bact shop">商店</button></div>
+    </div>
+  </section>
+  <section id="equipbar" class="equipbar5"></section>
+  <section id="handwrap">
+    <div class="toolbar">
+      <span class="tl">排序</span>
+      <button id="sortRank" class="mini">点数</button>
+      <button id="sortSuit" class="mini">元素</button>
+      <button id="hint" class="mini">推荐</button>
+      <button id="handMode" class="mini">一行</button>
+      <button id="play">出牌</button>
+    </div>
+    <div id="hand"></div>
+  </section>
+  <section id="playzone">
+    <div id="score" class="score"></div>
+    <div id="slots" class="slots"></div>
+  </section>
+  <div class="foot"><span>剩余回合 <b id="frounds"></b></span><span>剩余出牌 <b id="fplays"></b></span><span>剩余牌库 <b id="fdeck"></b></span></div>
+  <div id="logbox" class="logbox"></div>
+<div id="start" class="ov"><div class="ovbox" id="startBox"></div></div>
+<div id="intel" class="ov"><div class="ovbox" id="intelBox"></div></div>
+<div id="victory" class="ov"><div class="ovbox" id="victoryBox"></div></div>
+</main>
+<div id="shop"></div>
+<div id="bag"><div class="baghead"><h3>背包</h3><button class="mini" id="bagClose">关闭</button></div><div id="bagBody"></div></div>
+<div id="settings"><div class="sbox">
+  <h3>设置</h3>
+  <div class="srow">推荐牌型 <button class="mini" id="hintsw">开</button></div>
+  <div class="srow">推荐牌型时自动回收 <button class="mini" id="autorec">是</button></div>
+  <div class="srow">二次确认 <button class="mini" id="confirm2">开</button></div>
+  <div class="srow">版本 <b>v386</b></div>
+  <button id="closeSettings" class="big ok">关闭</button>
+</div></div>
+<div id="dead"><div><h3>回合耗尽</h3><button id="restart2">再来一局</button></div></div>
+<script type="module" src="src/ui.js?v=386"></script>
+</body>
+</html>

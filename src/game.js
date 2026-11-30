@@ -1,0 +1,628 @@
+import { fmtNum } from './num.js?v=386';
+import { CFG, SUITS, RANKS } from './config.js?v=386';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=386';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=386';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=386';
+export { growText };
+
+const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
+const BASIC_KEYS = HAND_TYPES.filter(h => h.key !== 'flushHouse' && h.key !== 'flushFive').map(h => h.key);
+const NAME_BY_KEY = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
+
+function floorCfg(floor) {
+  return CFG.floors[(floor - 1) % CFG.floors.length];
+}
+
+function hash(n) {
+  let h = 2166136261 >>> 0;
+  const s = String(n);
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h;
+}
+
+function makeField(floor, kind) {
+  if (kind === 'normal') return null;
+  const h = hash(floor * 97 + 11);
+  const roll = h % 3;
+  const suit = SUITS[h % SUITS.length].id;
+  if (roll === 0) return { kind: 'ban', suit, text: `${SUIT_CN[suit]}禁令：${SUIT_CN[suit]}牌打出时不记分` };
+  if (roll === 1) return { kind: 'meme', suit, text: `${SUIT_CN[suit]}迷因：${SUIT_CN[suit]}牌翻面，看不到点数` };
+  const ratio = kind === 'elite' ? 0.5 : (h % 2 ? 0.5 : 1);
+  return { kind: 'curse', ratio, text: `血源诅咒：敌人血量 +${Math.round(ratio * 100)}%` };
+}
+
+export function equipStats(st) { return statsOf(st.equipped); }
+export function addGold(st, n) {
+  if (!n) return;
+  st.gold += n;
+  if (n > 0) {
+    st.goldEarned = (st.goldEarned || 0) + n;
+    const k = Math.floor(st.goldEarned / 100) - Math.floor((st.goldEarned - n) / 100);
+    if (k > 0) growPlus(st, 'g_watch', k);
+  }
+}
+export function spendGold(st, n) {
+  if (!n) return;
+  st.gold -= n;
+  st.goldSpent = (st.goldSpent || 0) + n;
+  const k = Math.floor(st.goldSpent / 100) - Math.floor((st.goldSpent - n) / 100);
+  if (k > 0) growPlus(st, 'g_bag', k);
+}
+export function growPlus(st, growId, n) {
+  if (!n) return;
+  for (const it of st.equipped || []) {
+    if (!it || it.grow !== growId) continue;
+    it.g = it.g || {};
+    it.g[growId] = (it.g[growId] || 0) + n;
+  }
+}
+export function swapEquip(st, a, b) {
+  if (a === b) return;
+  const eq = st.equipped;
+  while (eq.length < 5) eq.push(null);
+  const t = eq[a]; eq[a] = eq[b]; eq[b] = t;
+}
+
+export function newRun(rnd = Math.random) {
+  const deck = shuffle(makeDeck(), rnd);
+  const st = {
+    startedAt: Date.now(),
+    runStats: { maxHit: 0, kills: 0 },
+    cycle: 1,
+    floor: 1,
+    gold: CFG.START_GOLD,
+    rounds: CFG.ROUNDS,
+    playsLeft: CFG.PLAYS,
+    deck,
+    drawPile: deck.slice(),
+    hand: [],
+    discardPile: [],
+    selected: [],
+    enemy: null,
+    field: null,
+    phase: 'battle',
+    log: [],
+    types: Object.fromEntries(BASIC_KEYS.map(k => [k, { level: 1 }])),
+    unlocked: BASIC_KEYS.slice(),
+    shop: null,
+    shopPick: null,
+    charms: ['regen'],
+    floorRecycle: 0,
+    bHand: 0,
+    bPlays: 0,
+    bRounds: 0,
+    typePlays: {},
+    horseUsed: false,
+    equipped: [],
+    eqSel: null,
+  };
+  startFloor(st, 1);
+  return st;
+}
+
+export function startFloor(st, floor) {
+  st.floor = floor;
+  st.rounds = CFG.ROUNDS + (st.bRounds || 0);
+  st.playsLeft = CFG.PLAYS + (st.bPlays || 0) + equipStats(st).plays;
+  st.phase = 'battle';
+  st.selected = [];
+  st.discardPile = [];
+  st.drawPile = shuffle(st.deck.slice());
+  st.hand = [];
+  st.shop = [];
+  st.shopRefresh = 0;
+  st.horseUsed = false;
+  st.equipFreeUsed = false;
+  st.shopPick = null;
+  st.shopUsed = [];
+  st.shopSel = 0;
+  st.floorRecycle = 0;
+  st.startRecycle = equipStats(st).recycle || 0;
+  growPlus(st, 'g_helm', 1);
+
+  const cfg = floorCfg(floor);
+  const globalFloor = (st.cycle - 1) * CFG.CYCLE_LEN + floor;
+  const base = Math.round(120 * Math.pow(1.22, globalFloor - 1));
+  const field = makeField(globalFloor, cfg.kind);
+  let hp = field && field.kind === 'curse' ? Math.round(base * (1 + field.ratio)) : base;
+  if (hasCharm(st, 'nail')) hp = Math.round(hp * 0.8);
+  st.field = field;
+  const FIXED_CYCLES = 10;
+  let m;
+  if (st.cycle <= FIXED_CYCLES) {
+    if (cfg.kind === 'boss') m = MON_BOSS[Math.min(MON_BOSS.length - 1, st.cycle - 1)];
+    else m = MON_NORMAL[((st.cycle - 1) * 11 + (floor - 1)) % MON_NORMAL.length];
+  } else {
+    const pool = cfg.kind === 'boss' ? MON_BOSS : MON_NORMAL;
+    m = pool[hash(globalFloor * 7 + 131) % pool.length];
+  }
+  const kind = cfg.kind;
+  const mult = kind === 'boss' ? 2 : kind === 'elite' ? 1.35 : 1;
+  const h = Math.round(base * mult * (hasCharm(st, 'nail') ? 0.8 : 1));
+  st.mons = [{ ...m, kind, hp: h, maxHp: h, dead: false }];
+  st.targetIdx = 0;
+  st.enemy = { ...st.mons[0] };
+  st.phase = 'idle'; st.monSel = false;
+  refill(st);
+  sortHand(st, 'rank');
+  st.log.unshift(`循环 ${st.cycle} · 第 ${floor} 层：${st.enemy.name}（${h} HP）${field ? ' · ' + field.text : ''}`);
+}
+
+export function sortHand(st, mode) {
+  const order = Object.fromEntries(SUITS.map((s, i) => [s.id, i]));
+  const val = c => (c.rank === 'A' ? 10 : Number(c.rank)) + (c.bonus ? 10 : 0);
+  st.sortMode = mode;
+  st.hand.sort((a, b) => mode === 'suit'
+    ? (order[a.suit] - order[b.suit]) || (val(b) - val(a))
+    : (val(b) - val(a)) || (order[a.suit] - order[b.suit]));
+  st.selected = [];
+}
+
+export function resetTable(st) {
+  st.selected = [];
+  st.discardPile = [];
+  st.drawPile = shuffle(st.deck.slice());
+  st.hand = [];
+  refill(st);
+  sortHand(st, st.sortMode || 'rank');
+}
+
+export function refill(st) {
+  const size = CFG.HAND_SIZE + (st.bHand || 0);
+  while (st.hand.length < size) {
+    if (!st.drawPile.length) {
+      if (!st.discardPile.length) break;
+      st.drawPile = shuffle(st.discardPile.slice());
+      st.discardPile = [];
+    }
+    st.hand.push(st.drawPile.pop());
+  }
+}
+
+export function toggleSelect(st, uid) {
+  const i = st.selected.indexOf(uid);
+  if (i >= 0) st.selected.splice(i, 1);
+  else if (st.selected.length < 5) st.selected.push(uid);
+}
+
+export function beginBattle(st, idx) {
+  if (typeof idx === 'number' && st.mons && st.mons[idx] && !st.mons[idx].dead) {
+    st.targetIdx = idx;
+    st.enemy = { ...st.mons[idx], hp: st.mons[idx].maxHp };
+  }
+  if (st.phase === 'intel' || st.phase === 'idle') st.phase = 'battle';
+  return st.phase === 'battle';
+}
+
+export function playSelected(st) {
+  if (st.phase !== 'battle' || st.playsLeft <= 0) return { ok: false, msg: '现在不能出牌' };
+  const cards = st.hand.filter(c => st.selected.includes(c.uid));
+  if (!cards.length) return { ok: false, msg: '至少选 1 张' };
+  const level = (st.types[cards.length ? evaluateHand(cards).key : 'high'] || { level: 1 }).level;
+  const eqs = equipStats(st);
+  const banSuit = st.field && st.field.kind === 'ban' ? st.field.suit : null;
+  const recycleTotal = (st.floorRecycle || 0) + (eqs.recycle || 0);
+  const res = scoreHand(cards, { level, banSuit, hand: st.hand, recycle: recycleTotal, multAdd: eqs.mult, typeMult: eqs.typeMult, weakSuit: st.enemy && st.enemy.weak, pts: eqs.pts, weakPts: eqs.weakPts, weakMult: eqs.weakMult, eqXmult: eqs.xmult });
+
+  st.lastPlay = { cards: cards.slice(), total: res.total, name: res.name, level: res.level };
+  st.floatDmg = res.total;
+  st.runStats.maxHit = Math.max(st.runStats.maxHit || 0, res.total);
+  st.enemy.hp -= res.total;
+  if (!Number.isFinite(st.enemy.hp)) st.enemy.hp = 0;
+  addGold(st, res.gold || 0);
+  if (res.destroy && res.destroy.length) {
+    const dead = new Set(res.destroy);
+    st.deck = st.deck.filter(c => !dead.has(c.uid));
+    st.hand = st.hand.filter(c => !dead.has(c.uid));
+  }
+  const used = new Set(cards.map(c => c.uid));
+  st.hand = st.hand.filter(c => !used.has(c.uid));
+  st.discardPile.push(...cards);
+  st.floorRecycle = (st.floorRecycle || 0) + (res.discarded || 0);
+  growPlus(st, 'g_sword', cards.length);
+  growPlus(st, 'g_glove', cards.filter(c => c.stickers && c.stickers.includes('combo')).length);
+  growPlus(st, 'g_boots', res.discarded || 0);
+  growPlus(st, 'g_ring', res.weakCount || 0);
+  st.selected = [];
+  st.playsLeft--;
+  st.log.unshift(
+    `${res.name} Lv.${res.level}：${fmtNum(res.chips)} × ${fmtNum(res.mult)} × ${res.xmult.toFixed(1)} = ${fmtNum(res.exact ?? res.total)}` +
+    (res.discarded ? ` · 回收 ${res.discarded} 张` : '')
+  );
+  refill(st);
+
+  if (st.enemy.hp <= 0) {
+    st.runStats.kills = (st.runStats.kills || 0) + 1;
+    st.enemy.hp = 0;
+    const ti = st.targetIdx ?? 0;
+    if (st.mons && st.mons[ti]) { st.mons[ti].dead = true; st.mons[ti].hp = 0; }
+    const base = 5;
+    const roundGold = st.rounds;
+    const bounty = (st.enemy.kind === 'elite' && hasCharm(st, 'bounty') ? 3 : 0)
+      + (st.enemy.kind === 'boss' && hasCharm(st, 'bounty') ? 5 : 0);
+    const goldPct = (equipStats(st).gold || 0);
+    const gain = Math.round((base + roundGold + bounty) * (1 + goldPct));
+    if (st.enemy.kind === 'boss') growPlus(st, 'g_charm', 1);
+    addGold(st, gain);
+    st.victory = { base, roundGold, bounty, gain, rounds: st.rounds };
+    resetTable(st);
+  st.phase = 'victory';
+    st.log.unshift(`第 ${st.floor} 层通过 · 金币 +${gain}（剩余回合 ${st.rounds}）`);
+    return { ok: true, res };
+  }
+  if (st.playsLeft <= 0) {
+    st.rounds--;
+    if (st.rounds <= 0) {
+      st.phase = 'dead';
+      st.log.unshift('回合耗尽 · 挑战失败');
+    } else {
+      st.playsLeft = CFG.PLAYS;
+      st.log.unshift(`本回合结束，剩余 ${st.rounds} 回合`);
+    }
+  }
+  return { ok: true, res };
+}
+
+export const DECOS = [
+  { id: 'd_gold', name: '黄金边框', target: 'card', desc: '打出并计分时，金币 +3', icon: 'ui_tavern_box_05' },
+  { id: 'd_combo', name: '连击边框', target: 'card', desc: '重新触发此牌 1 次', icon: 'ui_tavern_box_04' },
+  { id: 'd_atk', name: '攻击附魔', target: 'card', desc: '攻击力 +50' },
+  { id: 'd_mult', name: '倍率附魔', target: 'card', desc: '倍率 +8' },
+  { id: 'd_prism', name: '棱彩附魔', target: 'card', desc: '倍率 ×1.5' },
+  { id: 'd_e_atk', name: '锐利附魔', target: 'equip', desc: '装备攻击力 +50' },
+  { id: 'd_e_mult', name: '倍率附魔', target: 'equip', desc: '装备倍率 +8' },
+  { id: 'd_e_prism', name: '棱彩附魔', target: 'equip', desc: '装备倍率 ×1.5' },
+  { id: 'd_e_slot', name: '负重附魔', target: 'equip', desc: '装备槽 +1，并绑定该装备（不可出售）', max: 3 },
+];
+
+function clearStick(c) { c.stickers = []; delete c.bonus; delete c.mult; delete c.ench; }
+function setStick(c, s) { clearStick(c); c.stickers = [s]; }
+function applyDeco(st, deco, cards) {
+  for (const c of cards) {
+    if (deco.id === 'd_gold') setStick(c, 'gold');
+    if (deco.id === 'd_combo') setStick(c, 'combo');
+    if (deco.id === 'd_atk') { clearStick(c); c.bonus = 50; c.ench = 'atk'; }
+    if (deco.id === 'd_mult') { clearStick(c); c.mult = 8; c.ench = 'int'; }
+    if (deco.id === 'd_prism') { setStick(c, 'prism'); c.ench = 'mp'; }
+  }
+}
+
+
+export const MODS = [
+  { id: 'm_str', name: '力量贴纸', max: 2, desc: '攻击力 +20' },
+  { id: 'm_mult', name: '倍率贴纸', max: 2, desc: '倍率 +3' },
+  { id: 'm_broken', name: '破碎贴纸', max: 1, desc: '倍率 ×2.0，1/2 摧毁' },
+  { id: 'm_steel', name: '钢铁贴纸', max: 1, desc: '持有此牌时倍率 ×1.5' },
+  { id: 'm_charge', name: '蓄力贴纸', max: 2, desc: '每次出牌攻击力 +10' },
+  { id: 'm_lucky', name: '幸运贴纸', max: 2, desc: '1/5 倍率 +15，1/10 金币 +5' },
+  { id: 'm_plus', name: '点数增幅', max: 2, desc: '点数 +1' },
+  { id: 'm_del', name: '手牌摧毁', max: 2, desc: '从牌库删除' },
+  { id: 'm_copy', name: '手牌复制', max: 2, desc: '左牌变成右牌' },
+  { id: 'm_fire', name: '火元素转换', max: 3, desc: '转为火' },
+  { id: 'm_water', name: '水元素转换', max: 3, desc: '转为水' },
+  { id: 'm_wood', name: '木元素转换', max: 3, desc: '转为木' },
+  { id: 'm_light', name: '光元素转换', max: 3, desc: '转为光' },
+  { id: 'm_dark', name: '暗元素转换', max: 3, desc: '转为暗' },
+  { id: 'm_atk', name: '物攻转换', max: 3, desc: '转为物攻' },
+];
+
+function applyMod(st, mod, cards) {
+  const cs = cards;
+  if (mod.id === 'm_str') cs.forEach(c => { clearStick(c); c.bonus = 20; });
+  if (mod.id === 'm_mult') cs.forEach(c => { clearStick(c); c.mult = 3; });
+  if (mod.id === 'm_broken') cs.forEach(c => setStick(c, 'broken'));
+  if (mod.id === 'm_steel') cs.forEach(c => setStick(c, 'steel'));
+  if (mod.id === 'm_charge') cs.forEach(c => setStick(c, 'charge'));
+  if (mod.id === 'm_lucky') cs.forEach(c => setStick(c, 'lucky'));
+  if (mod.id === 'm_plus') cs.forEach(c => {
+    c.value = (c.rank === 'A' ? 10 : c.value) + 1;
+    c.rank = Object.keys({ '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9, A: 10 }).find(k => (k === 'A' ? 10 : +k) === c.value) || c.rank;
+  });
+  if (mod.id === 'm_del') {
+    const ids = new Set(cs.map(c => c.uid));
+    st.deck = st.deck.filter(c => !ids.has(c.uid));
+    st.hand = st.hand.filter(c => !ids.has(c.uid));
+  }
+  if (mod.id === 'm_copy' && cs.length === 2) {
+    const [left, right] = cs;
+    left.suit = right.suit; left.rank = right.rank; left.value = right.value;
+    left.stickers = right.stickers.slice();
+    left.bonus = right.bonus; left.mult = right.mult;
+  }
+  const suit = { m_fire: 'fire', m_water: 'water', m_wood: 'wood', m_light: 'light', m_dark: 'dark', m_atk: 'atk' }[mod.id];
+  if (suit) cs.forEach(c => { c.suit = suit; });
+}
+
+export const CHARMS = [
+  { id: 'regen', name: '重生护身符', desc: '每打出 1 张未计分牌（不含无效牌），获得回收倍率 ×0.1，战斗结束后重置', unique: true },
+  { id: 'oldcoin', name: '旧铜币', desc: '商店所有商品售价 -1', unique: true },
+  { id: 'trader', name: '行商筹码', desc: '商店所有商品售价 -1', unique: true },
+  { id: 'horse', name: '幸运马蹄', desc: '每个商店可免费刷新 1 次', unique: true },
+  { id: 'compass', name: '寻货罗盘', desc: '商店刷新费用 -1', unique: true },
+  { id: 'hammer', name: '淬火小锤', desc: '牌型升级效果翻倍（+2 级）', unique: true },
+  { id: 'dice', name: '占卜骨骰', desc: '牌型升级必定出现你最常用的牌型', unique: true },
+  { id: 'dust', name: '妖精之尘', desc: '新卡牌附带强化概率 ×2（25%→50%）', unique: true },
+  { id: 'glitter', name: '吉普赛亮片', desc: '装饰出现概率 ×2', unique: true },
+  { id: 'wallet', name: '窃贼钱袋', desc: '立即获得 15 金币（可重复刷出）', unique: false },
+  { id: 'contract', name: '贪婪契约', desc: '立即获得装备栏所有装备售价 ×2 的金币（可重复）', unique: false },
+  { id: 'bounty', name: '悬赏令', desc: '击败精英 +3 金、BOSS +5 金', unique: true },
+  { id: 'pocket', name: '次元口袋', desc: '手牌上限 +1', unique: true },
+  { id: 'magichand', name: '魔术手', desc: '每回合出牌上限 +1', unique: true },
+  { id: 'gambler', name: '赌徒指骨', desc: '每回合出牌上限 +1', unique: true },
+  { id: 'hourglass', name: '时间沙漏', desc: '每层回合数 +1', unique: true },
+  { id: 'nail', name: '锈蚀棺钉', desc: '敌人生命值 -20%', unique: true },
+];
+
+export function hasCharm(st, id) { return st.charms.includes(id); }
+export function discountOf(st) { return ['oldcoin', 'trader'].filter(id => st.charms.includes(id)).length; }
+export function priceOf(st, base) { return Math.max(0, base - discountOf(st)); }
+export function refreshPriceOf(st) {
+  if (hasCharm(st, 'horse') && !st.horseUsed) return 0;
+  return Math.max(0, 5 + (st.shopRefresh || 0) - (hasCharm(st, 'compass') ? 1 : 0));
+}
+
+export function applyCharm(st, ch) {
+  if (ch.id === 'wallet') addGold(st, 15);
+  if (ch.id === 'contract') {
+    const eq = st.equipped || [];
+    addGold(st, 2 * eq.reduce((a, e) => a + (e.price || 0), 0));
+  }
+  if (ch.id === 'pocket') st.bHand = (st.bHand || 0) + 1;
+  if (ch.id === 'magichand' || ch.id === 'gambler') st.bPlays = (st.bPlays || 0) + 1;
+  if (ch.id === 'hourglass') st.bRounds = (st.bRounds || 0) + 1;
+  if (ch.unique) st.charms.push(ch.id);
+  st.log.unshift(`护身符：${ch.name} · ${ch.desc}`);
+}
+
+export const CATS = {
+  charm: { name: '护身符', w: 10, tiers: [{ n: 2, price: 6 }] },
+  deco: { name: '装饰', w: 10, tiers: [{ n: 2, price: 5 }] },
+  type: { name: '牌型升级', w: 20, tiers: [{ n: 3, price: 3 }, { n: 5, price: 4 }, { n: 5, price: 6, pick: 2 }] },
+  mod: { name: '卡牌改造', w: 20, tiers: [{ n: 3, price: 3 }, { n: 5, price: 4 }] },
+  card: { name: '新卡牌', w: 20, tiers: [{ n: 3, price: 3 }, { n: 5, price: 4 }, { n: 5, price: 6, pick: 2 }] },
+  equip: { name: '装备', w: 20, tiers: [{ n: 2, price: 3 }, { n: 4, price: 4 }, { n: 4, price: 6, pick: 2 }] },
+};
+
+function rollShop(st) {
+  const pool = Object.keys(CATS);
+  const out = [];
+  const k = (st.enemy && st.enemy.kind) || 'normal';
+  const lo = k === 'boss' ? 3 : 2, hi = k === 'boss' ? 4 : (k === 'elite' ? 4 : 3);
+  const want = lo + Math.floor(Math.random() * (hi - lo + 1));
+  while (out.length < want) {
+    const total = pool.reduce((a, id) => a + CATS[id].w * (id === 'deco' && hasCharm(st, 'glitter') ? 2 : 1), 0);
+    let r = Math.random() * total;
+    let pick = pool[0];
+    for (const id of pool) {
+      r -= CATS[id].w * (id === 'deco' && hasCharm(st, 'glitter') ? 2 : 1);
+      if (r <= 0) { pick = id; break; }
+    }
+    pool.splice(pool.indexOf(pick), 1);
+    const meta = CATS[pick];
+    const early = st.cycle === 1 && st.floor <= 3;
+    const tiers = early ? meta.tiers.filter(t => (t.pick || 1) === 1 && t.n <= 3) : meta.tiers;
+    const t = tiers[Math.floor(Math.random() * (tiers.length || 1))] || meta.tiers[0];
+    out.push({ id: pick, name: meta.name, tierIdx: meta.tiers.indexOf(t), n: t.n, price: t.price, pick: t.pick || 1 });
+  }
+  if (st.cycle === 1 && st.floor <= 3 && !out.some(o => o.id === 'equip')) {
+    const meta = CATS.equip, t = meta.tiers[0];
+    out[out.length - 1] = { id: 'equip', name: meta.name, tierIdx: 0, n: t.n, price: t.price, pick: 1 };
+  }
+  return out;
+}
+
+export function shopRefreshCost(st) {
+  const free = equipStats(st).free > 0 && !st.equipFreeUsed;
+  return free ? 0 : refreshPriceOf(st);
+}
+
+export function openShop(st) {
+  st.phase = 'shop';
+  st.selected = [];
+  if (!st.hand || !st.hand.length) refill(st);
+  if (!st.shop || !st.shop.length) {
+    st.shop = rollShop(st);
+    st.shopUsed = [];
+    st.shopSel = 0;
+  st.floorRecycle = 0;
+  st.startRecycle = equipStats(st).recycle || 0;
+  growPlus(st, 'g_helm', 1);
+  }
+  st.shopPick = null;
+}
+
+export function swapHand(st, a, b) {
+  const i = st.hand.findIndex(c => c.uid === a);
+  const j = st.hand.findIndex(c => c.uid === b);
+  if (i < 0 || j < 0 || i === j) return { ok: false };
+  [st.hand[i], st.hand[j]] = [st.hand[j], st.hand[i]];
+  return { ok: true };
+}
+
+export function sellEquip(st, i) {
+  const it = (st.equipped || [])[i];
+  if (!it) return { ok: false, msg: '没有这件装备' };
+  const price = it.sell != null ? it.sell : 2;
+  st.equipped.splice(i, 1);
+  if (st.eqSel === i) st.eqSel = null;
+  addGold(st, price);
+  st.log.unshift(`出售 ${it.name} · 金币 +${price}`);
+  return { ok: true, price, name: it.name };
+}
+
+export function refreshShop(st) {
+  const eqFree = equipStats(st).free > 0 && !st.equipFreeUsed;
+  const price = eqFree ? 0 : refreshPriceOf(st);
+  if (st.gold < price) return { ok: false, msg: '金币不够' };
+  spendGold(st, price);
+  if (price === 0 && hasCharm(st, 'horse') && !st.horseUsed) st.horseUsed = true;
+  if (eqFree) st.equipFreeUsed = true;
+  if (price > 0) st.shopRefresh++;
+  st.shop = rollShop(st);
+  st.shopUsed = [];
+  st.shopSel = 0;
+  st.shopPick = null;
+  st.log.unshift(`刷新商店 · 金币 -${price}`);
+  return { ok: true };
+}
+
+export function openTier(st, id, idx) {
+  const o = st.shop.find(x => x.id === id);
+  if (!o) return { ok: false, msg: '没有这一项' };
+  if (idx != null && (st.shopUsed || []).includes(idx)) return { ok: false, msg: '本店这一项已买过' };
+  const cost = priceOf(st, o.price);
+  if (st.gold < cost) return { ok: false, msg: '金币不够' };
+  spendGold(st, cost);
+  if (idx != null) { st.shopUsed = st.shopUsed || []; if (!st.shopUsed.includes(idx)) st.shopUsed.push(idx); }
+  st.log.unshift(`进入 ${o.name} · 金币 -${cost}`);
+  const t = { n: o.n, price: o.price, pick: o.pick };
+  const need = t.pick || 1;
+  let options;
+  if (id === 'type') {
+    let pool = shuffle(st.unlocked.slice());
+    if (hasCharm(st, 'dice')) {
+      const top = Object.entries(st.typePlays).sort((a, b) => b[1] - a[1])[0];
+      if (top && st.unlocked.includes(top[0])) pool = [top[0], ...pool.filter(k => k !== top[0])];
+    }
+    options = pool.slice(0, t.n).map(k => ({ key: k, name: NAME_BY_KEY[k], level: (st.types[k] || { level: 1 }).level }));
+    st.shopPick = { id, need: 1, price: 0, options, chosen: [], stage: 'choice' };
+    return { ok: true };
+  } else if (id === 'card') {
+    const pEnh = hasCharm(st, 'dust') ? 0.5 : 0.25;
+    options = Array.from({ length: t.n }, () => {
+      const s = SUITS[Math.floor(Math.random() * SUITS.length)].id;
+      const r = RANKS[Math.floor(Math.random() * RANKS.length)];
+      const enh = Math.random() < pEnh;
+      return { suit: s, rank: r, value: r === 'A' ? 10 : parseInt(r), enh, enhKind: enh ? ['sticker', 'ench', 'border'][Math.floor(Math.random() * 3)] : null };
+    });
+    st.shopPick = { id, need: 1, price: 0, options, chosen: [], stage: 'choice' };
+    return { ok: true };
+  } else if (id === 'mod') {
+    options = shuffle(MODS.slice()).slice(0, t.n);
+    st.shopPick = { id, need: 1, price: 0, options, chosen: [], stage: 'mod' };
+    return { ok: true };
+  } else if (id === 'deco') {
+    options = shuffle(DECOS.slice()).slice(0, t.n);
+    st.shopPick = { id, need: 1, price: 0, options, chosen: [], stage: 'deco' };
+    return { ok: true };
+  } else if (id === 'charm') {
+    const owned = new Set(st.charms);
+    const pool = CHARMS.filter(c => !c.unique || !owned.has(c.id));
+    options = shuffle(pool.slice()).slice(0, t.n);
+    st.shopPick = { id, need: 1, price: 0, options, chosen: [], stage: 'charm' };
+    return { ok: true };
+  } else if (id === 'equip') {
+    options = rollEquip(st, t.n);
+    st.shopPick = { id, need: 1, price: 0, options, chosen: [], stage: 'equipItem' };
+    return { ok: true };
+  } else {
+    return { ok: false, msg: '这一类还没做' };
+  }
+  st.shopPick = { id, need, price: 0, options, chosen: [] };
+  return { ok: true };
+}
+
+export function selectDeco(st, idx) {
+  const p = st.shopPick;
+  if (!p || p.id !== 'deco') return;
+  p.deco = p.options[idx];
+  if (p.deco.target === 'equip') {
+    p.chosen = [];
+    p.stage = 'equip';
+    return;
+  }
+  p.stage = 'cards';
+  p.chosen = [];
+  p.need = 1;
+}
+
+export function selectMod(st, idx) {
+  const p = st.shopPick;
+  if (!p || p.id !== 'mod') return;
+  p.mod = p.options[idx];
+  p.stage = 'cards';
+  p.chosen = [];
+  p.need = p.mod.max;
+}
+
+export function toggleCardPick(st, uid) {
+  const p = st.shopPick;
+  if (!p || !['cards','mod','deco'].includes(p.stage)) return;
+  const i = p.chosen.indexOf(uid);
+  const max = (p.mod || p.deco || (p.options && p.options[p.sel||0]) || {}).max || 1;
+  if (i >= 0) p.chosen.splice(i, 1);
+  else if (p.chosen.length < max) p.chosen.push(uid);
+}
+
+export function togglePick(st, idx) {
+  const p = st.shopPick;
+  if (!p) return;
+  const i = p.chosen.indexOf(idx);
+  if (i >= 0) p.chosen.splice(i, 1);
+  else if (p.chosen.length < p.need) p.chosen.push(idx);
+}
+
+export function confirmPick(st) {
+  if (st.shopPick && st.shopPick.stage === 'equipItem') {
+    if (!st.shopPick.chosen.length) { st.shopPick = null; return { ok: true }; }
+    if (st.equipped.length >= 5) return { ok: false, msg: '装备栏已满（最多 5 件）' };
+    const e = st.shopPick.options[st.shopPick.chosen[0]];
+    st.equipped.push(e);
+    st.log.unshift(`获得装备：${e.name}`);
+    st.shopPick = null;
+    return { ok: true };
+  }
+  const p = st.shopPick;
+  if (!p) return { ok: false, msg: '没有可确认的' };
+  if (p.stage === 'cards') {
+    if (!p.chosen.length) return { ok: false, msg: '至少选 1 张手牌' };
+    const cards = p.chosen.map(uid => st.deck.find(c => c.uid === uid) || st.hand.find(c => c.uid === uid)).filter(Boolean);
+    if (p.deco) {
+      applyDeco(st, p.deco, cards);
+      st.log.unshift(`装饰：${p.deco.name} × ${cards.length} 张`);
+    } else {
+      applyMod(st, p.mod, cards);
+      st.log.unshift(`改造：${p.mod.name} × ${cards.length} 张`);
+    }
+    st.shopPick = null;
+    return { ok: true };
+  }
+  if (!p.chosen.length) return { ok: false, msg: '至少选 1 个' };
+  const picks = p.chosen.map(i => p.options[i]);
+  if (p.id === 'charm') {
+    applyCharm(st, picks[0]);
+  } else if (p.id === 'type') {
+    const step = hasCharm(st, 'hammer') ? 2 : 1;
+    for (const o of picks) {
+      st.types[o.key] = st.types[o.key] || { level: 1 };
+      st.types[o.key].level += step;
+    }
+    st.log.unshift(`牌型升级：${picks.map(o => `${o.name} → Lv.${st.types[o.key].level}`).join('、')}`);
+  } else {
+    for (const o of picks) {
+      const card = { uid: 'c' + Math.random().toString(36).slice(2, 8), suit: o.suit, rank: o.rank, value: o.value, bonus: 0, mult: 0, xmult: 1, stickers: [] };
+      if (o.enh) {
+        if (o.enhKind === 'sticker') { if (Math.random() < 0.5) card.bonus = 20; else card.mult = 3; }
+        else if (o.enhKind === 'ench') card.bonus = 10;
+        else card.stickers.push('gold');
+      }
+      st.deck.push(card);
+    }
+    st.log.unshift(`新卡牌 +${picks.length}${picks.some(o => o.enh) ? '（含强化：' + picks.filter(o => o.enh).map(o => ({ sticker: '贴纸', ench: '附魔', border: '边框' })[o.enhKind]).join('、') + '）' : ''}`);
+  }
+  st.shopPick = null;
+  return { ok: true };
+}
+
+export function nextFloor(st) {
+  resetTable(st);
+  if (st.floor >= CFG.BOSS_FLOOR) {
+    st.cycle++;
+    startFloor(st, 1);
+  } else {
+    startFloor(st, st.floor + 1);
+  }
+}
