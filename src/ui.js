@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=391';
-import { CFG, SUITS } from './config.js?v=391';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=391';
-import { HAND_TYPES, evaluateHand, scoreHand } from './cards.js?v=391';
-import { PARTS, TIERS, SETS, GROW, makeEquip } from './eq.js?v=391';
+import { fmtNum } from './num.js?v=392';
+import { CFG, SUITS } from './config.js?v=392';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=392';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=392';
+import { PARTS, TIERS, SETS, GROW, makeEquip } from './eq.js?v=392';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -393,8 +393,19 @@ function renderDeckEdit() {
 function openDeckEdit() {
   deSel = [];
   document.getElementById('dev').classList.remove('on');
+  document.getElementById('deSuit').innerHTML = SUITS.map(s => `<option value="${s.id}">${s.cn}</option>`).join('');
+  document.getElementById('deRank').innerHTML = ['2', '3', '4', '5', '6', '7', '8', '9', 'A'].map(r => `<option value="${r}">${r}</option>`).join('');
   renderDeckEdit();
   document.getElementById('deckedit').classList.add('on');
+}
+function addDeckCard() {
+  const suit = document.getElementById('deSuit').value;
+  const rank = document.getElementById('deRank').value;
+  const c = makeCard(suit, rank);
+  st.deck.push(c);
+  if (st.drawPile) st.drawPile.push(c);
+  renderDeckEdit();
+  toast(`已加入 ${SUIT[suit].cn}${rank}，牌库 ${st.deck.length} 张`);
 }
 function applyDeckEdit() {
   if (!deSel.length) { toast('先点牌选择'); return; }
@@ -460,6 +471,79 @@ function pickEquip(key) {
   render();
   toast(`${item.name} → 槽${eqSlotSel + 1}`);
 }
+
+
+const HT_ORIG = HAND_TYPES.map(h => ({ key: h.key, chips: h.chips, mult: h.mult, up: h.up.slice() }));
+function htSaved() { try { return JSON.parse(localStorage.getItem('ktp2_ht') || 'null'); } catch (e) { return null; } }
+function applyHtTable(data) {
+  if (!data) return;
+  for (const h of HAND_TYPES) {
+    const d = data[h.key];
+    if (!d) continue;
+    if (d.chips != null) h.chips = d.chips;
+    if (d.mult != null) h.mult = d.mult;
+    if (d.up) h.up = [Number(d.up[0]) || 0, Number(d.up[1]) || 0];
+  }
+}
+function restoreHtDefaults() {
+  for (const o of HT_ORIG) {
+    const h = HAND_TYPES.find(x => x.key === o.key);
+    h.chips = o.chips; h.mult = o.mult; h.up = o.up.slice();
+  }
+}
+function htRowsHtml() {
+  const head = `<div class="htrow hthead"><span>牌型</span><span>等级</span><span>基础点</span><span>基础倍</span><span>每级点</span><span>每级倍</span></div>`;
+  const rows = HAND_TYPES.map(h => {
+    const lv = (st.types[h.key] || { level: 1 }).level;
+    return `<div class="htrow" data-htkey="${h.key}">
+      <span class="htname">${h.name}</span>
+      <input data-ht="level" type="number" inputmode="numeric" value="${lv}">
+      <input data-ht="chips" type="number" inputmode="numeric" value="${h.chips}">
+      <input data-ht="mult" type="number" inputmode="numeric" value="${h.mult}">
+      <input data-ht="up0" type="number" inputmode="numeric" value="${h.up[0]}">
+      <input data-ht="up1" type="number" inputmode="numeric" value="${h.up[1]}">
+    </div>`;
+  }).join('');
+  return head + rows;
+}
+function openHtEdit() {
+  document.getElementById('dev').classList.remove('on');
+  document.getElementById('htBody').innerHTML = htRowsHtml();
+  document.getElementById('htedit').classList.add('on');
+}
+function collectHt() {
+  const out = {};
+  document.querySelectorAll('#htBody .htrow[data-htkey]').forEach(row => {
+    const key = row.dataset.htkey;
+    const num = f => { const el = row.querySelector(`[data-ht="${f}"]`); const n = Math.floor(Number(el.value)); return Number.isFinite(n) ? Math.max(0, n) : 0; };
+    out[key] = { level: Math.max(1, num('level')), chips: num('chips'), mult: num('mult'), up0: num('up0'), up1: num('up1') };
+  });
+  return out;
+}
+function applyHtEdit(persist) {
+  const d = collectHt();
+  const save = {};
+  for (const key in d) {
+    const o = d[key];
+    const h = HAND_TYPES.find(x => x.key === key);
+    if (!h) continue;
+    h.chips = o.chips; h.mult = o.mult; h.up = [o.up0, o.up1];
+    st.types[key] = Object.assign({}, st.types[key], { level: o.level });
+    save[key] = { chips: o.chips, mult: o.mult, up: [o.up0, o.up1] };
+  }
+  if (persist) { try { localStorage.setItem('ktp2_ht', JSON.stringify(save)); } catch (e) {} }
+  render();
+  document.getElementById('htBody').innerHTML = htRowsHtml();
+  toast(persist ? '已保存牌型数值' : '已应用');
+}
+function resetHtEdit() {
+  try { localStorage.removeItem('ktp2_ht'); } catch (e) {}
+  restoreHtDefaults();
+  document.getElementById('htBody').innerHTML = htRowsHtml();
+  render();
+  toast('已还原默认牌型数值');
+}
+applyHtTable(htSaved());
 
 function render() {
   $('#hud').innerHTML = `金币 <b>${st.gold}</b>
@@ -602,6 +686,12 @@ document.addEventListener('click', ev => {
   if (ev.target.id === 'gear') { openShopInfo(); return; }
   if (ev.target.id === 'shopinfoClose') { document.getElementById('shopinfo').classList.remove('on'); return; }
   if (ev.target.id === 'dvDeck') { openDeckEdit(); return; }
+  if (ev.target.id === 'deAdd') { addDeckCard(); return; }
+  if (ev.target.id === 'dvHt') { openHtEdit(); return; }
+  if (ev.target.id === 'htApply') { applyHtEdit(false); return; }
+  if (ev.target.id === 'htSave') { applyHtEdit(true); return; }
+  if (ev.target.id === 'htReset') { resetHtEdit(); return; }
+  if (ev.target.id === 'htClose') { document.getElementById('htedit').classList.remove('on'); document.getElementById('dev').classList.add('on'); return; }
   if (ev.target.id === 'dvEq') { openEqList(); return; }
   if (ev.target.id === 'deClose') { document.getElementById('deckedit').classList.remove('on'); document.getElementById('dev').classList.add('on'); return; }
   if (ev.target.id === 'deApply') { applyDeckEdit(); return; }
@@ -626,6 +716,8 @@ document.addEventListener('click', ev => {
   if (ev.target.id === 'dvReset') {
     if (confirm2 && !confirm('重置所有开发者修改？')) return;
     localStorage.removeItem(DEV_KEY);
+    try { localStorage.removeItem('ktp2_ht'); } catch (e) {}
+    restoreHtDefaults();
     delete st.devHand;
     startFloor(st, st.floor);
     st.gold = CFG.START_GOLD;
