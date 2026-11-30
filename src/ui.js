@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=389';
-import { CFG, SUITS } from './config.js?v=389';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText } from './game.js?v=389';
-import { HAND_TYPES, evaluateHand, scoreHand } from './cards.js?v=389';
-import { PARTS, TIERS } from './eq.js?v=389';
+import { fmtNum } from './num.js?v=390';
+import { CFG, SUITS } from './config.js?v=390';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText } from './game.js?v=390';
+import { HAND_TYPES, evaluateHand, scoreHand } from './cards.js?v=390';
+import { PARTS, TIERS } from './eq.js?v=390';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -195,7 +195,7 @@ let autoRec = localStorage.getItem('ktp2_auto') !== '0';
 let hintOn = localStorage.getItem('ktp2_hint') !== '0';
 let confirm2 = localStorage.getItem('ktp2_confirm') !== '0';
 let sfxOn = localStorage.getItem('ktp2_sfx') !== '0';
-let handCompact = localStorage.getItem('ktp2_hand') === '1';
+let handCompact = localStorage.getItem('ktp2_hand') !== '0';
 function isHiddenCard(c) { return !!(st.field && st.field.kind === 'meme' && st.field.suit === c.suit); }
 function bestHands() {
   const cs = st.hand.filter(c => !isHiddenCard(c)), ban = st.field && st.field.kind === 'ban' ? st.field.suit : null;
@@ -403,7 +403,6 @@ function render() {
   $('#equipbar').innerHTML = eqb.join('');
 
   const hand = st.hand || [];
-  const hm = document.getElementById('handMode'); if (hm) hm.textContent = handCompact ? '完整' : '一行';
   $('#hand').classList.toggle('compact', handCompact);
   $('#hand').style.setProperty('--n', Math.max(1, Math.min(8, hand.length)));
   const handSel = (st.phase === 'shop' && st.shopPick && st.shopPick.stage === 'cards') ? st.shopPick.chosen : st.selected;
@@ -458,6 +457,7 @@ function render() {
     return;
   } else {
     document.querySelector('.toolbar').innerHTML = TOOLBAR_HTML;
+    const hm = document.getElementById('handMode'); if (hm) hm.textContent = handCompact ? '一行' : '完整';
     $('#sortRank').classList.toggle('on', st.sortMode === 'rank');
     $('#sortSuit').classList.toggle('on', st.sortMode === 'suit');
     const battle2 = st.phase === 'battle';
@@ -613,7 +613,8 @@ document.addEventListener('click', ev => {
   }
   if (ev.target.id === 'refresh') { const r = refreshShop(st); if (!r.ok) alert(r.msg); render(); return; }
   if (ev.target.id === 'next') { nextFloor(st); render(); return; }
-  if (ev.target.id === 'restart' || ev.target.id === 'restart2') { clearSave(); st = newRun(); render(); showStart(null); return; }
+  if (ev.target.id === 'restart') { if (confirm2 && !confirm('重开会清空当前存档，确定？')) return; clearSave(); st = newRun(); render(); showStart(null); return; }
+  if (ev.target.id === 'restart2') { clearSave(); st = newRun(); render(); showStart(null); return; }
   if (ev.target.id === 'startGo') { clearSave(); st = newRun(); applyDev(loadDev()); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
   if (ev.target.id === 'startCont') { st = loadSave() || newRun(); applyDev(loadDev()); st.shop = (st.shop || []).filter(o => { const g = CATS[o && o.id]; return !!g && g.tiers.some(t => t.n === o.n && (t.pick || 1) === (o.pick || 1)); }); if (!st.shop.length) { st.shopUsed = []; st.shopSel = 0; } localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
   if (ev.target.id === 'startRestart') { if (!confirm('重新开始会清空当前存档，确定？')) return; clearSave(); st = newRun(); applyDev(loadDev()); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
