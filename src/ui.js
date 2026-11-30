@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=392';
-import { CFG, SUITS } from './config.js?v=392';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=392';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=392';
-import { PARTS, TIERS, SETS, GROW, makeEquip } from './eq.js?v=392';
+import { fmtNum } from './num.js?v=393';
+import { CFG, SUITS } from './config.js?v=393';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=393';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=393';
+import { PARTS, TIERS, SETS, GROW, makeEquip } from './eq.js?v=393';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -199,17 +199,22 @@ let handCompact = localStorage.getItem('ktp2_hand') !== '0';
 function isHiddenCard(c) { return !!(st.field && st.field.kind === 'meme' && st.field.suit === c.suit); }
 function bestHands() {
   const cs = st.hand.filter(c => !isHiddenCard(c)), ban = st.field && st.field.kind === 'ban' ? st.field.suit : null;
+  const eqs = equipStats(st);
+  const recycleBase = (st.floorRecycle || 0) + (eqs.recycle || 0);
   const all = [], seen = new Set(), pick = [];
   function rec(i) {
     if (pick.length > 5) return;
     if (i === cs.length) {
       if (!pick.length) return;
-      const cards = pick.map(k => cs[k]);
+      const scored = pick.map(k => cs[k]);
+      const cards = autoRec ? fillRecycle(scored) : scored;
       const ev = evaluateHand(cards);
       const lv = (st.types[ev.key] || { level: 1 }).level;
-      const eqs = equipStats(st);
-      const r = scoreHand(cards, { level: lv, banSuit: ban,
-        multAdd: eqs.mult + eqs.small * (cards.length <= 3 ? 1 : 0), typeMult: eqs.typeMult });
+      const r = scoreHand(cards, { level: lv, banSuit: ban, hand: st.hand,
+        recycle: recycleBase, weakSuit: st.enemy && st.enemy.weak,
+        multAdd: eqs.mult, typeMult: eqs.typeMult,
+        pts: eqs.pts, weakPts: eqs.weakPts, weakMult: eqs.weakMult, eqXmult: eqs.xmult });
+      if (!autoRec && r.discarded > 0) return;
       const uids = cards.map(c => c.uid).sort().join(',');
       if (!seen.has(uids)) { seen.add(uids); all.push({ key: ev.key, total: r.total, cards }); }
       return;
@@ -219,6 +224,24 @@ function bestHands() {
   rec(0);
   all.sort((a, b) => b.total - a.total);
   return all.slice(0, 80);
+}
+/** 自动回收：把推荐的计分牌补到 5 张，优先点数最小的单牌，其次同点数里点数最小的 */
+function fillRecycle(scored) {
+  const size = Math.min(5, st.hand.filter(c => !isHiddenCard(c)).length);
+  const out = scored.slice();
+  if (out.length >= size) return out;
+  const used = new Set(out.map(c => c.uid));
+  const cnt = {};
+  for (const c of st.hand) cnt[c.rank] = (cnt[c.rank] || 0) + 1;
+  const rest = st.hand.filter(c => !used.has(c.uid) && !isHiddenCard(c));
+  const byVal = (a, b) => a.value - b.value;
+  const singles = rest.filter(c => cnt[c.rank] === 1).sort(byVal);
+  const dup = rest.filter(c => cnt[c.rank] > 1).sort(byVal);
+  for (const c of singles.concat(dup)) {
+    if (out.length >= size) break;
+    out.push(c);
+  }
+  return out;
 }
 function hintStep() {
   if (!st.selected.length) { hintList = null; hintIdx = 0; }
@@ -728,13 +751,13 @@ document.addEventListener('click', ev => {
     const hs = document.getElementById('hintsw'); if (hs) hs.textContent = hintOn ? '开' : '关'; document.getElementById('settings').classList.add('on'); return; }
   if (ev.target.id === 'hintsw') { hintOn = !hintOn; localStorage.setItem('ktp2_hint', hintOn ? '1' : '0'); ev.target.textContent = hintOn ? '开' : '关'; render(); return; }
   if (ev.target.id === 'sfx') { sfxOn = !sfxOn; localStorage.setItem('ktp2_sfx', sfxOn ? '1' : '0'); ev.target.textContent = sfxOn ? '开' : '关'; return; }
-  if (ev.target.id === 'autorec') { autoRec = !autoRec; localStorage.setItem('ktp2_auto', autoRec ? '1' : '0'); ev.target.textContent = autoRec ? '是' : '否'; render(); return; }
+  if (ev.target.id === 'autorec') { autoRec = !autoRec; localStorage.setItem('ktp2_auto', autoRec ? '1' : '0'); ev.target.textContent = autoRec ? '是' : '否'; hintKey = ''; hintList = null; render(); return; }
   if (ev.target.id === 'confirm2') { confirm2 = !confirm2; localStorage.setItem('ktp2_confirm', confirm2 ? '1' : '0'); ev.target.textContent = confirm2 ? '开' : '关'; return; }
   if (ev.target.id === 'handMode') { handCompact = !handCompact; localStorage.setItem('ktp2_hand', handCompact ? '1' : '0'); render(); return; }
   const sl = ev.target.closest('[data-sell],[data-shopsell]');
   if (sl) { const i = Number(sl.dataset.sell ?? sl.dataset.shopsell); const it = (st.equipped || [])[i]; if (!it) return; if (confirm2 && !confirm(`出售「${it.name}」？`)) return; const r = sellEquip(st, i); if (!r.ok) alert(r.msg); render(); return; }
   if (ev.target.id === 'closeSettings') { document.getElementById('settings').classList.remove('on'); return; }
-  if (ev.target.id === 'logToggle') { logOpen = !logOpen; render(); return; }
+  if (ev.target.closest('#logbox')) { logOpen = !logOpen; render(); return; }
   if (ev.target.id === 'sortRank') { sortHand(st, 'rank'); render(); return; }
   if (ev.target.id === 'sortSuit') { sortHand(st, 'suit'); render(); return; }
   if (ev.target.id === 'hint') { hintStep(); render(); return; }
