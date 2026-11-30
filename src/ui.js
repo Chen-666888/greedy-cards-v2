@@ -1,7 +1,7 @@
-import { fmtNum } from './num.js?v=386';
-import { CFG, SUITS } from './config.js?v=386';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText } from './game.js?v=386';
-import { HAND_TYPES, evaluateHand, scoreHand } from './cards.js?v=386';
+import { fmtNum } from './num.js?v=387';
+import { CFG, SUITS } from './config.js?v=387';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText } from './game.js?v=387';
+import { HAND_TYPES, evaluateHand, scoreHand } from './cards.js?v=387';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
