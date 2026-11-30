@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=394';
-import { CFG, SUITS } from './config.js?v=394';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=394';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=394';
-import { PARTS, TIERS, SETS, GROW, makeEquip } from './eq.js?v=394';
+import { fmtNum } from './num.js?v=395';
+import { CFG, SUITS } from './config.js?v=395';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=395';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=395';
+import { PARTS, TIERS, SETS, GROW, makeEquip } from './eq.js?v=395';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -242,9 +242,11 @@ function fillRecycle(scored) {
   const rest = st.hand.filter(c => !used.has(c.uid) && !isHiddenCard(c));
   // 只补「单牌」：该点数在手里只出现 1 次；不拆对子/三条去凑回收
   const singles = rest.filter(c => cnt[c.rank] === 1).sort((a, b) => a.value - b.value);
+  const baseKey = evaluateHand(scored).key;
   for (const c of singles) {
     if (out.length >= size) break;
     out.push(c);
+    if (evaluateHand(out).key !== baseKey) out.pop(); // 补完变了牌型（比如补成同花）就不要这张
   }
   return out;
 }
