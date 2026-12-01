@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=411';
-import { CFG, SUITS, RANKS } from './config.js?v=411';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=411';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=411';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=411';
+import { fmtNum } from './num.js?v=412';
+import { CFG, SUITS, RANKS } from './config.js?v=412';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=412';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=412';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=412';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -696,6 +696,7 @@ export function openTier(st, id, idx) {
   const cost = priceOf(st, o.price);
   if (st.gold < cost) return { ok: false, msg: '金币不够' };
   spendGold(st, cost);
+  if (['charm', 'deco', 'type', 'mod', 'card', 'equip'].indexOf(id) >= 0) bumpBought(st, id);
   if (idx != null) { st.shopUsed = st.shopUsed || []; if (!st.shopUsed.includes(idx)) st.shopUsed.push(idx); }
   pushLog(st, `进入 ${o.name} · 金币 -${cost}`);
   const t = { n: o.n, price: o.price, pick: o.pick };
@@ -792,7 +793,6 @@ export function confirmPick(st) {
     if (st.equipped.length >= 5) return { ok: false, msg: '装备栏已满（最多 5 件）' };
     const e = st.shopPick.options[st.shopPick.chosen[0]];
     st.equipped.push(e);
-    bumpBought(st, 'equip');
     pushLog(st, `获得装备：${e.name}`);
     st.shopPick = null;
     return { ok: true };
@@ -804,11 +804,9 @@ export function confirmPick(st) {
     const cards = p.chosen.map(uid => st.deck.find(c => c.uid === uid) || st.hand.find(c => c.uid === uid)).filter(Boolean);
     if (p.deco) {
       applyDeco(st, p.deco, cards);
-      bumpBought(st, 'deco');
       pushLog(st, `装饰：${p.deco.name} × ${cards.length} 张`);
     } else {
       applyMod(st, p.mod, cards);
-      bumpBought(st, 'mod');
       pushLog(st, `改造：${p.mod.name} × ${cards.length} 张`);
     }
     st.shopPick = null;
@@ -817,10 +815,8 @@ export function confirmPick(st) {
   if (!p.chosen.length) return { ok: false, msg: '至少选 1 个' };
   const picks = p.chosen.map(i => p.options[i]);
   if (p.id === 'charm') {
-    bumpBought(st, 'charm');
     applyCharm(st, picks[0]);
   } else if (p.id === 'type') {
-    bumpBought(st, 'type');
     const step = hasCharm(st, 'hammer') ? 2 : 1;
     for (const o of picks) {
       st.types[o.key] = st.types[o.key] || { level: 1 };
@@ -829,7 +825,6 @@ export function confirmPick(st) {
     }
     pushLog(st, `牌型升级：${picks.map(o => `${o.name} → Lv.${st.types[o.key].level}`).join('、')}`);
   } else {
-    bumpBought(st, 'card');
     for (const o of picks) {
       const card = { uid: 'c' + Math.random().toString(36).slice(2, 8), suit: o.suit, rank: o.rank, value: o.value, bonus: 0, mult: 0, xmult: 1, stickers: [] };
       if (o.enh) {

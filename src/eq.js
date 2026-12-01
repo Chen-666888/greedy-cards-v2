@@ -209,7 +209,7 @@ export const SPECIAL_EQUIPS = [
   { id: 'sp_firstup', name: '系统升级', price: 4, sell: 3, desc: '每场战斗首次计分时，永久升级该牌型 1 级', firstUp: 1 },
   { id: 'sp_tax', name: '扣税条例', price: 3, sell: 2, desc: '每打出1张贴纸牌，移除贴纸并获得倍率×0.1', taxSticker: 0.1 },
   { id: 'sp_straight8', name: '月盈缺', price: 3, sell: 2, desc: '每打出1次顺子，获得伤害+8', mods: [{ straightPlays: 8 }] },
-  { id: 'sp_typeup', name: '牌佬之证', price: 3, sell: 2, desc: '每升级1次牌型，获得倍率×0.2', mods: [{ typeUps: 0.2 }] },
+  { id: 'sp_typeup', name: '牌佬之证', price: 3, sell: 2, desc: '每在商店购买1次牌型升级，获得倍率×0.2', mods: [{ bought: 'type', xmult: 0.2 }] },
   { id: 'sp_cardadd', name: '王之宝库', price: 3, sell: 2, desc: '每添加1张卡牌到完整牌库，获得倍率×0.15', mods: [{ cardsAdded: 0.15 }] },
   { id: 'sp_steel', name: '钢之意志', price: 3, sell: 2, desc: '每拥有1张钢铁贴纸牌，获得倍率×0.2', mods: [{ steelCards: 0.2 }] },
   { id: 'sp_book', name: '秘传书', price: 3, sell: 2, desc: '每拥有1张装备，倍率+3', mods: [{ equipCount: 3 }] },
