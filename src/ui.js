@@ -1,15 +1,24 @@
-import { fmtNum } from './num.js?v=400';
-import { CFG, SUITS } from './config.js?v=400';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=400';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=400';
-import { PARTS, TIERS, SETS, GROW, makeEquip } from './eq.js?v=400';
+import { fmtNum } from './num.js?v=401';
+import { CFG, SUITS } from './config.js?v=401';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=401';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=401';
+import { PARTS, TIERS, SETS, GROW, makeEquip } from './eq.js?v=401';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
 const $ = sel => document.querySelector(sel);
 const SAVE_KEY = 'ktp2_save', VISIT_KEY = 'ktp2_visited';
 const TOOLBAR_HTML = document.querySelector('.toolbar').innerHTML;
-function loadSave() { try { const raw = localStorage.getItem(SAVE_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
+let saveBroken = false;
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const o = JSON.parse(raw);
+    if (!o || !o.deck || !o.hand) throw new Error('bad save');
+    return o;
+  } catch (e) { saveBroken = true; clearSave(); return null; }
+}
 function saveNow() { try { if (st && st.phase !== 'start' && st.phase !== 'dead') localStorage.setItem(SAVE_KEY, JSON.stringify(st)); } catch (e) {} }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
 function fmtTime(ms) { const s = Math.max(0, Math.floor((Date.now() - ms) / 1000)); return `${Math.floor(s / 60)}分${s % 60}秒`; }
@@ -38,6 +47,10 @@ function showStart(save) {
   const box = document.getElementById('startBox');
   const rs = save && save.runStats ? save.runStats : { maxHit: 0, kills: 0 };
   box.innerHTML = `<h2>贪婪洞窟 · 坑特牌</h2>
+    ${saveBroken ? '<div class="sintro warn">回忆意外中断，挑战进度将重置…</div>' : ''}
+    <div class="squote">“…坑特牌之中，铭刻着历代冒险者前辈们的力量，蕴含着无限的可能性，一击葬送敌人亦不在话下！”</div>
+    <div class="sattr">—《坑特集设定集》</div>
+    <div class="sintro">小巧的卡片能与怪物的亡魂建立契约，他们生前的力量便被封锁其中，以卡片为媒介进行召唤，往日英姿便会重现世间！</div>
     <div class="sportrait"></div>
     <div class="srow"><span>最高伤害</span><b>${fmtNum(rs.maxHit || 0)}</b></div>
     <div class="srow"><span>最高击退敌人数量</span><b>${rs.kills || 0}</b></div>
@@ -669,6 +682,11 @@ function render() {
   $('#score').innerHTML = score;
 
   $('#frounds').textContent = st.rounds;
+  const roundKey = st.cycle + '-' + st.floor;
+  if (st.rounds === 1 && st.phase !== 'victory' && st.phase !== 'dead' && lastRoundWarn !== roundKey) {
+    lastRoundWarn = roundKey;
+    toast('最后一回合！');
+  }
   $('#fplays').textContent = st.playsLeft;
   $('#fdeck').textContent = `${st.drawPile.length}/${st.deck.length}`;
   $('#logbox').innerHTML = `<div class="logline">${(st.log || [])[0] || ''}</div><button class="mini" id="logToggle">${logOpen ? '收起记录' : '展开记录'}</button>`;
@@ -723,6 +741,7 @@ function render() {
 
 function HT_KEY(cards) { try { return evaluateHand(cards).key; } catch (e) { return 'high'; } }
 let logOpen = false;
+let lastRoundWarn = '';
 
 const toast = msg => {
   const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
@@ -804,8 +823,8 @@ document.addEventListener('click', ev => {
   if (sl) { const i = Number(sl.dataset.sell ?? sl.dataset.shopsell); const it = (st.equipped || [])[i]; if (!it) return; if (confirm2 && !confirm(`出售「${it.name}」？`)) return; const r = sellEquip(st, i); if (!r.ok) alert(r.msg); render(); return; }
   if (ev.target.id === 'closeSettings') { document.getElementById('settings').classList.remove('on'); return; }
   if (ev.target.closest('#logbox')) { logOpen = !logOpen; render(); return; }
-  if (ev.target.id === 'sortRank') { sortHand(st, 'rank'); render(); return; }
-  if (ev.target.id === 'sortSuit') { sortHand(st, 'suit'); render(); return; }
+  if (ev.target.id === 'sortRank') { sortHand(st, 'rank'); toast('按点数排序！'); render(); return; }
+  if (ev.target.id === 'sortSuit') { sortHand(st, 'suit'); toast('按花色排序！'); render(); return; }
   if (ev.target.id === 'hint') { hintStep(); render(); return; }
   const eqb = ev.target.closest('[data-eq]');
   if (eqb) { const i = Number(eqb.dataset.eq); if (st.eqSel == null) st.eqSel = i; else { swapEquip(st, st.eqSel, i); st.eqSel = null; } render(); return; }
@@ -846,8 +865,8 @@ document.addEventListener('click', ev => {
   const ch = ev.target.closest('[data-charm]');
   if (ch) { st.shopPick.chosen = [Number(ch.dataset.charm)]; render(); return; }
 
-  if (ev.target.id === 'shopSortRank') { sortHand(st, 'rank'); render(); return; }
-  if (ev.target.id === 'shopSortSuit') { sortHand(st, 'suit'); render(); return; }
+  if (ev.target.id === 'shopSortRank') { sortHand(st, 'rank'); toast('按点数排序！'); render(); return; }
+  if (ev.target.id === 'shopSortSuit') { sortHand(st, 'suit'); toast('按花色排序！'); render(); return; }
   if (ev.target.id === 'pickok') {
     if (!st.shopPick) { const o = st.shop[Math.min(st.shopSel || 0, st.shop.length - 1)]; const r = openTier(st, o.id, Math.min(st.shopSel || 0, st.shop.length - 1)); if (!r.ok) toast(r.msg); }
     else if (st.shopPick.stage === 'mod' || st.shopPick.stage === 'deco') {

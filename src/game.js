@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=400';
-import { CFG, SUITS, RANKS } from './config.js?v=400';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=400';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=400';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=400';
+import { fmtNum } from './num.js?v=401';
+import { CFG, SUITS, RANKS } from './config.js?v=401';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=401';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=401';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=401';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
