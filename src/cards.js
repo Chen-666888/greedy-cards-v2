@@ -1,5 +1,5 @@
-import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=409';
-import { SAFE_INT } from './num.js?v=409';
+import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=410';
+import { SAFE_INT } from './num.js?v=410';
 
 // 牌型：基础点数/倍率 + 每级成长（用户 2026-11-28 表）
 export const HAND_TYPES = [
@@ -131,10 +131,23 @@ export function scoreHand(cards, opts = {}) {
     if (c.stickers.includes('gold')) gold += 3; // 黄金边框
   }
 
+  const ctx = opts.ctx || {};
+  // 破损贴纸：先确定本次摧毁，供摧毁计数类装备使用
+  const destroy = [];
+  for (const c of scoredCards) if (c.stickers.includes('broken') && rnd() < 0.5) destroy.push(c.uid);
+  if (ctx.destroy && destroy.length) {
+    for (const u of destroy) {
+      const c = scoredCards.find(x => x.uid === u);
+      if (!c) continue;
+      if ((c.value || 0) % 2 === 0) ctx.destroy.even = (ctx.destroy.even || 0) + 1;
+      else ctx.destroy.odd = (ctx.destroy.odd || 0) + 1;
+      ctx.destroy.broken = (ctx.destroy.broken || 0) + 1;
+    }
+  }
+
   // —— 装备特效（计分阶段） ——
   let itemX = 1;
   const mods = opts.itemMods || [];
-  const ctx = opts.ctx || {};
   const rnd2 = opts.rnd || Math.random;
   if (mods.length) {
     const luckyN = () => scoredCards.filter(c => (c.stickers || []).includes('lucky')).length;
@@ -167,7 +180,7 @@ export function scoreHand(cards, opts = {}) {
         ok = ['fire', 'light', 'dark', 'water'].every(x => suits.indexOf(x) >= 0);
       }
       if (!ok) continue;
-      const special = m.decay || m.perPlay || m.perRound || m.random || m.handRank || m.luckyX || m.perDraw || m.perMissing || m.emptySlots || m.goldPer || m.minCard || m.leftSell || m.bought;
+      const special = m.decay || m.perPlay || m.perRound || m.random || m.handRank || m.luckyX || m.perDraw || m.perMissing || m.emptySlots || m.goldPer || m.minCard || m.leftSell || m.bought || m.destroyEven || m.destroyOdd || m.destroyBroken || m.typeUps || m.cardsAdded || m.steelCards || m.equipCount || m.straightPlays || m.valGold || m.valTypeGold || m.valRankGold || m.valSuitX;
       if (!special) {
         if (m.chips) chips += m.chips;
         if (m.mult) mult += m.mult;
@@ -186,6 +199,27 @@ export function scoreHand(cards, opts = {}) {
       if (m.goldPer) mult += Math.floor((ctx.gold || 0) / m.goldPer) * (m.mult || 0);
       if (m.minCard) { const vals = (ctx.hand || []).map(c => c.rank === 'A' ? 10 : c.value); if (vals.length) mult += m.minCard * Math.min.apply(null, vals); }
       if (m.leftSell) mult += (ctx.leftSell || 0);
+      if (m.destroyEven) itemX += m.destroyEven * ((ctx.destroy && ctx.destroy.even) || 0);
+      if (m.destroyOdd) itemX += m.destroyOdd * ((ctx.destroy && ctx.destroy.odd) || 0);
+      if (m.destroyBroken) itemX += m.destroyBroken * ((ctx.destroy && ctx.destroy.broken) || 0);
+      if (m.typeUps) itemX += m.typeUps * (ctx.typeUps || 0);
+      if (m.cardsAdded) itemX += m.cardsAdded * (ctx.cardsAdded || 0);
+      if (m.steelCards) itemX += m.steelCards * (ctx.steelCards || 0);
+      if (m.equipCount) mult += m.equipCount * (ctx.equipCount || 0);
+      if (m.straightPlays) chips += m.straightPlays * (ctx.straightPlays || 0);
+      if (m.valGold) {
+        const vs = (ctx.val && ctx.val.suit) || null;
+        if (vs) { const n2 = cards.filter(c => c.suit === vs).length; for (let i = 0; i < n2; i++) if (rnd2() < m.valGold.prob) gold += m.valGold.v; }
+      }
+      if (m.valTypeGold) { if (ctx.val && ctx.val.type === ev.key) gold += m.valTypeGold; }
+      if (m.valRankGold) {
+        const vr = (ctx.val && ctx.val.rank) || null;
+        if (vr) { const n3 = scoredCards.filter(c => c.rank === vr).length; for (let i = 0; i < n3; i++) if (rnd2() < m.valRankGold.prob) gold += m.valRankGold.v; }
+      }
+      if (m.valSuitX) {
+        const vs2 = (ctx.val && ctx.val.suit) || null;
+        if (vs2) { const n4 = scoredCards.filter(c => c.suit === vs2).length; for (let i = 0; i < n4; i++) itemX *= m.valSuitX; }
+      }
       if (m.bought) {
         const n = (ctx.bought || {})[m.bought] || 0;
         if (m.chips) chips += m.chips * n;
@@ -217,8 +251,6 @@ export function scoreHand(cards, opts = {}) {
   }
   for (const c of scoredCards) if (c.stickers.includes('broken')) xmult *= 2;
 
-  const destroy = [];
-  for (const c of scoredCards) if (c.stickers.includes('broken') && rnd() < 0.5) destroy.push(c.uid);
 
   // 精确结算：把倍率拆成整数分子/分母，超出安全整数时走 BigInt
   const recycleFac = allScore ? 0 : ((opts.recycle || 0) + recycled.length); // 一方通行：回收倍率失效

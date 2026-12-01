@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=409';
-import { CFG, SUITS, RANKS } from './config.js?v=409';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=409';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=409';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=409';
+import { fmtNum } from './num.js?v=410';
+import { CFG, SUITS, RANKS } from './config.js?v=410';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=410';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=410';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=410';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -70,6 +70,13 @@ export function eqScoreSetup(st, cards, evKey) {
       lastPlay: st.playsLeft === 1 && st.rounds === 1,
       emptySlots: Math.max(0, 5 - eqCount),
       gold: st.gold || 0,
+      val: st.val || {},
+      destroy: st.destroy || {},
+      typeUps: st.typeUps || 0,
+      cardsAdded: st.cardsAdded || 0,
+      steelCards: (st.deck || []).filter(c => (c.stickers || []).indexOf('steel') >= 0).length,
+      equipCount: eqCount,
+      straightPlays: st.straightPlays || 0,
       bought: st.bought || {},
       leftSell: (() => {
         let sum = 0;
@@ -161,6 +168,23 @@ export function newRun(rnd = Math.random) {
 
 export function startFloor(st, floor) {
   st.floor = floor;
+  // 解构与重组：开战前吞噬右侧 1 件装备
+  const eq0 = st.equipped || [];
+  for (let i = 0; i < eq0.length; i++) {
+    const it = eq0[i];
+    if (!it || !it.destructRebuild) continue;
+    let j = i + 1;
+    while (j < eq0.length && !eq0[j]) j++;
+    if (j < eq0.length && eq0[j]) {
+      const victim = eq0[j];
+      it.g = it.g || {};
+      it.g.bonusMult = (it.g.bonusMult || 0) + (victim.sell || 0) * it.destructRebuild;
+      pushLog(st, `解构与重组：吞噬 ${victim.name}（售价 ${victim.sell} ×${it.destructRebuild}）`);
+      eq0[j] = null;
+    }
+  }
+  st.val = { suit: SUITS[Math.floor(Math.random() * SUITS.length)].id, rank: RANKS[Math.floor(Math.random() * RANKS.length)], type: HAND_TYPES[Math.floor(Math.random() * HAND_TYPES.length)].key };
+  st.freeRefreshUsed = false;
   st.rounds = Math.max(1, CFG.ROUNDS + (st.bRounds || 0) + (equipStats(st).rounds || 0));
   st.playsLeft = CFG.PLAYS + (st.bPlays || 0) + equipStats(st).plays;
   st.swapsLeft = CFG.SWAPS;
@@ -283,6 +307,13 @@ export function beginBattle(st, idx) {
   return st.phase === 'battle';
 }
 
+function addDestroy(st, c) {
+  st.destroy = st.destroy || { even: 0, odd: 0, broken: 0 };
+  if ((c.value || 0) % 2 === 0) st.destroy.even++;
+  else st.destroy.odd++;
+  if ((c.stickers || []) === undefined) return;
+  if ((c.stickers || []).indexOf('broken') >= 0) st.destroy.broken++;
+}
 export function playSelected(st) {
   if (st.phase !== 'battle' || st.playsLeft <= 0) return { ok: false, msg: '现在不能出牌' };
   const cards = st.hand.filter(c => st.selected.includes(c.uid));
@@ -291,12 +322,27 @@ export function playSelected(st) {
   st.playSeq = (st.playSeq || 0) + 1;
   st.typePlays = st.typePlays || {}; st.typePlays[evKey] = (st.typePlays[evKey] || 0) + 1;
   st.typeLast = st.typeLast || {}; st.typeLast[evKey] = st.playSeq;
-  const level = (st.types[evKey] || { level: 1 }).level;
+  // 机器学习：计分前有几率本次牌型等级+1
+  let lvBonus = 0;
+  for (const it of st.equipped || []) if (it && it.chanceLevel && Math.random() < it.chanceLevel) lvBonus = 1;
+  const level = (st.types[evKey] || { level: 1 }).level + lvBonus;
   const eqs = equipStats(st);
   const banSuit = st.field && st.field.kind === 'ban' ? st.field.suit : null;
+  // 扣税条例：打出的贴纸牌移除贴纸，每张换 0.1 倍率
+  const taxItems = (st.equipped || []).filter(it => it && it.taxSticker);
+  let taxX = 1;
+  if (taxItems.length) {
+    let removed = 0;
+    for (const c of cards) {
+      const tags = (c.stickers || []).filter(t => ['broken', 'steel', 'charge', 'lucky'].indexOf(t) >= 0);
+      if (tags.length) { c.stickers = c.stickers.filter(t => tags.indexOf(t) < 0); removed++; }
+    }
+    if (removed) taxX = 1 + removed * taxItems[0].taxSticker;
+  }
+
   const recycleTotal = (st.floorRecycle || 0) + (eqs.recycle || 0);
   const setup = eqScoreSetup(st, cards, evKey);
-  const res = scoreHand(cards, { level, banSuit, hand: st.hand, recycle: recycleTotal, multAdd: eqs.mult, typeMult: eqs.typeMult, weakSuit: st.enemy && st.enemy.weak, pts: eqs.pts, weakPts: eqs.weakPts, weakMult: eqs.weakMult, eqXmult: eqs.xmult, allScore: eqs.allScore, itemMods: setup.itemMods, ctx: setup.ctx });
+  const res = scoreHand(cards, { level, banSuit, hand: st.hand, recycle: recycleTotal, multAdd: eqs.mult, typeMult: eqs.typeMult, weakSuit: st.enemy && st.enemy.weak, pts: eqs.pts, weakPts: eqs.weakPts, weakMult: eqs.weakMult, eqXmult: eqs.xmult * taxX, allScore: eqs.allScore, itemMods: setup.itemMods, ctx: setup.ctx });
 
   // —— 场地：牌型限制 ——
   const f = st.field;
@@ -305,6 +351,7 @@ export function playSelected(st) {
   if (f && f.kind === 'singleType' && st.lockType && st.lockType !== evKey) blocked = '理想乡：本层只能打出一种牌型';
   if (blocked) { res.total = 0; res.exact = 0n; res.blocked = blocked; }
   st.playsFloor = (st.playsFloor || 0) + 1;
+  if (evKey === 'straight' || evKey === 'straightFlush') st.straightPlays = (st.straightPlays || 0) + 1;
   st.fieldTypes = st.fieldTypes || [];
   if (!st.fieldTypes.includes(evKey)) st.fieldTypes.push(evKey);
   if (f && f.kind === 'singleType' && !st.lockType) st.lockType = evKey;
@@ -316,6 +363,7 @@ export function playSelected(st) {
   if (!Number.isFinite(st.enemy.hp)) st.enemy.hp = 0;
   addGold(st, res.gold || 0);
   if (res.destroy && res.destroy.length) {
+    for (const u of res.destroy) { const c = cards.find(x => x.uid === u); if (c) addDestroy(st, c); }
     const dead = new Set(res.destroy);
     st.deck = st.deck.filter(c => !dead.has(c.uid));
     st.hand = st.hand.filter(c => !dead.has(c.uid));
@@ -482,6 +530,7 @@ export function applyMod(st, mod, cards) {
     c.rank = Object.keys({ '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9, A: 10 }).find(k => (k === 'A' ? 10 : +k) === c.value) || c.rank;
   });
   if (mod.id === 'm_del') {
+    for (const c of cs) addDestroy(st, c);
     const ids = new Set(cs.map(c => c.uid));
     st.deck = st.deck.filter(c => !ids.has(c.uid));
     st.hand = st.hand.filter(c => !ids.has(c.uid));
@@ -576,7 +625,8 @@ function rollShop(st) {
 
 export function shopRefreshCost(st) {
   const free = equipStats(st).free > 0 && !st.equipFreeUsed;
-  return free ? 0 : refreshPriceOf(st);
+  const regular = (st.equipped || []).some(it => it && it.freeRefresh) && !st.freeRefreshUsed;
+  return (free || regular) ? 0 : refreshPriceOf(st);
 }
 
 export function openShop(st) {
@@ -615,11 +665,13 @@ export function sellEquip(st, i) {
 
 export function refreshShop(st) {
   const eqFree = equipStats(st).free > 0 && !st.equipFreeUsed;
-  const price = eqFree ? 0 : refreshPriceOf(st);
+  const regular = (st.equipped || []).some(it => it && it.freeRefresh) && !st.freeRefreshUsed;
+  const price = (eqFree || regular) ? 0 : refreshPriceOf(st);
   if (st.gold < price) return { ok: false, msg: '金币不够' };
   spendGold(st, price);
   if (price === 0 && hasCharm(st, 'horse') && !st.horseUsed) st.horseUsed = true;
   if (eqFree) st.equipFreeUsed = true;
+  if (regular) st.freeRefreshUsed = true;
   if (price > 0) st.shopRefresh++;
   st.shop = rollShop(st);
   st.shopUsed = [];
@@ -765,6 +817,7 @@ export function confirmPick(st) {
     for (const o of picks) {
       st.types[o.key] = st.types[o.key] || { level: 1 };
       st.types[o.key].level += step;
+    st.typeUps = (st.typeUps || 0) + step;
     }
     pushLog(st, `牌型升级：${picks.map(o => `${o.name} → Lv.${st.types[o.key].level}`).join('、')}`);
   } else {
@@ -777,6 +830,7 @@ export function confirmPick(st) {
         else card.stickers.push('gold');
       }
       st.deck.push(card);
+      st.cardsAdded = (st.cardsAdded || 0) + 1;
     }
     pushLog(st, `新卡牌 +${picks.length}${picks.some(o => o.enh) ? '（含强化：' + picks.filter(o => o.enh).map(o => ({ sticker: '贴纸', ench: '附魔', border: '边框' })[o.enhKind]).join('、') + '）' : ''}`);
   }

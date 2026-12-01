@@ -204,6 +204,23 @@ export const SPECIAL_EQUIPS = [
   { id: 'sp_buy_card', name: '打点行装', price: 4, sell: 3, desc: '每在商店购买1次新卡牌，获得倍率+5', mods: [{ bought: 'card', mult: 5 }] },
   { id: 'sp_buy_equip', name: '宗师录', price: 4, sell: 3, desc: '每在商店购买1次装备，获得倍率×0.1', mods: [{ bought: 'equip', xmult: 0.1 }] },
   { id: 'sp_buy_deco', name: '精工', price: 4, sell: 3, desc: '每在商店购买1次装饰，获得倍率+5', mods: [{ bought: 'deco', mult: 5 }] },
+  // —— 第三批：计数 / 随机占位 / 触发类 ——
+  { id: 'sp_lvlchance', name: '机器学习', price: 4, sell: 3, desc: '计分前有 1/4 几率使本次牌型等级+1', chanceLevel: 0.25 },
+  { id: 'sp_tax', name: '扣税条例', price: 3, sell: 2, desc: '每打出1张贴纸牌，移除贴纸并获得倍率×0.1', taxSticker: 0.1 },
+  { id: 'sp_straight8', name: '月盈缺', price: 3, sell: 2, desc: '每打出1次顺子，获得伤害+8', mods: [{ straightPlays: 8 }] },
+  { id: 'sp_typeup', name: '牌佬之证', price: 3, sell: 2, desc: '每升级1次牌型，获得倍率×0.2', mods: [{ typeUps: 0.2 }] },
+  { id: 'sp_cardadd', name: '王之宝库', price: 3, sell: 2, desc: '每添加1张卡牌到完整牌库，获得倍率×0.15', mods: [{ cardsAdded: 0.15 }] },
+  { id: 'sp_steel', name: '钢之意志', price: 3, sell: 2, desc: '每拥有1张钢铁贴纸牌，获得倍率×0.2', mods: [{ steelCards: 0.2 }] },
+  { id: 'sp_book', name: '秘传书', price: 3, sell: 2, desc: '每拥有1张装备，倍率+3', mods: [{ equipCount: 3 }] },
+  { id: 'sp_freefresh', name: '熟客优惠', price: 3, sell: 2, desc: '金币商店，每关可免费刷新1次', freeRefresh: true },
+  { id: 'sp_destruct', name: '解构与重组', price: 4, sell: 3, desc: '每场战斗开始前摧毁右侧1件装备，售价×4加至本装备倍率', destructRebuild: 4 },
+  { id: 'sp_breakeven', name: '偶数破坏者', price: 3, sell: 2, desc: '每摧毁1张偶数牌，获得倍率×1.0', mods: [{ destroyEven: 1 }] },
+  { id: 'sp_breakodd', name: '奇数毁灭者', price: 3, sell: 2, desc: '每摧毁1张奇数牌，获得倍率×1.0', mods: [{ destroyOdd: 1 }] },
+  { id: 'sp_breakbroken', name: '回收利用', price: 3, sell: 2, desc: '每摧毁1张破碎贴纸牌，获得倍率×0.3', mods: [{ destroyBroken: 0.3 }] },
+  { id: 'sp_valgold', name: '绘梦颜料', price: 3, sell: 2, desc: '每打出1张指定花色的牌，1/2 概率金币+1（每场重选花色）', mods: [{ valGold: { prob: 0.5, v: 1 } }] },
+  { id: 'sp_valtype', name: '水银骰子', price: 3, sell: 2, desc: '每计分1次指定牌型，金币+1（每场重选牌型）', mods: [{ valTypeGold: 1 }] },
+  { id: 'sp_valrank', name: '灌铅骰子', price: 3, sell: 2, desc: '每计分1张指定点数的牌，1/3 概率金币+1（每场重选点数）', mods: [{ valRankGold: { prob: 1 / 3, v: 1 } }] },
+  { id: 'sp_valsuitx', name: '天选', price: 3, sell: 2, desc: '每计分1张指定花色的牌，倍率×1.5（每场重选花色）', mods: [{ valSuitX: 1.5 }] },
 ];
 
 export function statsOf(items) {
@@ -226,6 +243,7 @@ export function statsOf(items) {
     if (it.hand) add('hand', it.hand);
     for (const k in it.typeMult || {}) r.typeMult[k] = (r.typeMult[k] || 0) + it.typeMult[k] * decay;
     if (it.allScore) r.allScore = 1;
+    if (it.g && it.g.bonusMult) r.mult += it.g.bonusMult;
     if (it.stat) { for (const k in it.stat) r[k] = (r[k] || 0) + it.stat[k] * decay; }
     if (it.decayMult) {
       const n = (it.g && it.g.battles) || 0;
