@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=406';
-import { CFG, SUITS, RANKS } from './config.js?v=406';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=406';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=406';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=406';
+import { fmtNum } from './num.js?v=407';
+import { CFG, SUITS, RANKS } from './config.js?v=407';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=407';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=407';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=407';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -23,18 +23,40 @@ function hash(n) {
   return h;
 }
 
+const FIELD_POOL = ['ban', 'meme', 'curse', 'curseX', 'repeatBan', 'singleType', 'forceSelect', 'flip1', 'flip2', 'flip4', 'gamble', 'miser', 'hades'];
 function makeField(floor, kind) {
   if (kind === 'normal') return null;
   const h = hash(floor * 97 + 11);
-  const roll = h % 3;
   const suit = SUITS[h % SUITS.length].id;
-  if (roll === 0) return { kind: 'ban', suit, text: `${SUIT_CN[suit]}禁令：${SUIT_CN[suit]}牌打出时不记分` };
-  if (roll === 1) return { kind: 'meme', suit, text: `${SUIT_CN[suit]}迷因：${SUIT_CN[suit]}牌翻面，看不到点数` };
-  const ratio = kind === 'elite' ? 0.5 : (h % 2 ? 0.5 : 1);
-  return { kind: 'curse', ratio, text: `血源诅咒：敌人血量 +${Math.round(ratio * 100)}%` };
+  const cn = SUIT_CN[suit];
+  switch (FIELD_POOL[(h >>> 5) % FIELD_POOL.length]) {
+    case 'ban': return { kind: 'ban', suit, text: `${cn}禁令：${cn}牌打出时不记分` };
+    case 'meme': return { kind: 'meme', suit, text: `${cn}迷因：${cn}牌翻面，看不到点数` };
+    case 'curse': {
+      const ratio = kind === 'elite' ? 0.5 : (h % 2 ? 0.5 : 1);
+      return { kind: 'curse', ratio, text: `血源诅咒：敌人血量 +${Math.round(ratio * 100)}%` };
+    }
+    case 'curseX': return { kind: 'curse', ratio: 2, text: '血源诅咒·超：敌人血量 +200%' };
+    case 'repeatBan': return { kind: 'repeatBan', text: '圣斗士：重复牌型无法造成伤害' };
+    case 'singleType': return { kind: 'singleType', text: '理想乡：本层只能打出一种牌型' };
+    case 'forceSelect': return { kind: 'forceSelect', text: '十二试炼：1 张牌会被强制选中' };
+    case 'flip1': return { kind: 'flip', n: 1, text: '离谱·超：出牌 1 次后，抽到的牌全部翻面' };
+    case 'flip2': return { kind: 'flip', n: 2, text: '离谱·改：出牌 2 次后，抽到的牌全部翻面' };
+    case 'flip4': return { kind: 'flip', n: 4, text: '离谱：出牌 4 次后，抽到的牌全部翻面' };
+    case 'gamble': return { kind: 'gamble', text: '孤注一掷：本层只有 1 回合' };
+    case 'miser': return { kind: 'miser', text: '守财奴：击杀不再获得金币' };
+    case 'hades': return { kind: 'hades', text: '冥王的注视：随机 1 件装备失效' };
+  }
+  return null;
 }
 
-export function equipStats(st) { return statsOf(st.equipped); }
+export function equipStats(st) {
+  const eq = st.equipped || [];
+  if (st.field && st.field.kind === 'hades' && st.hadesIdx != null) {
+    return statsOf(eq.map((it, i) => (i === st.hadesIdx ? null : it)));
+  }
+  return statsOf(eq);
+}
 export function addGold(st, n) {
   if (!n) return;
   st.gold += n;
@@ -122,15 +144,19 @@ export function startFloor(st, floor) {
   st.shopSel = 0;
   st.floorRecycle = 0;
   st.startRecycle = equipStats(st).recycle || 0;
+  st.playsFloor = 0;
+  st.fieldTypes = [];
+  st.lockType = null;
+  st.forcedUid = null;
+  st.hadesIdx = null;
   growPlus(st, 'g_helm', 1);
 
   const cfg = floorCfg(floor);
   const globalFloor = (st.cycle - 1) * CFG.CYCLE_LEN + floor;
   const base = Math.round(120 * Math.pow(1.22, globalFloor - 1));
   const field = makeField(globalFloor, cfg.kind);
-  let hp = field && field.kind === 'curse' ? Math.round(base * (1 + field.ratio)) : base;
-  if (hasCharm(st, 'nail')) hp = Math.round(hp * 0.8);
   st.field = field;
+  if (field && field.kind === 'gamble') st.rounds = 1;
   const FIXED_CYCLES = 10;
   let m;
   if (st.cycle <= FIXED_CYCLES) {
@@ -142,13 +168,15 @@ export function startFloor(st, floor) {
   }
   const kind = cfg.kind;
   const mult = kind === 'boss' ? 2 : kind === 'elite' ? 1.35 : 1;
-  const h = Math.round(base * mult * (hasCharm(st, 'nail') ? 0.8 : 1));
+  const h = Math.round(base * mult * (hasCharm(st, 'nail') ? 0.8 : 1) * (field && field.ratio ? (1 + field.ratio) : 1));
   st.mons = [{ ...m, kind, hp: h, maxHp: h, dead: false }];
   st.targetIdx = 0;
   st.enemy = { ...st.mons[0] };
   st.phase = 'idle'; st.monSel = false;
   refill(st);
   sortHand(st, 'rank');
+  if (field && field.kind === 'forceSelect' && st.hand.length) st.forcedUid = st.hand[Math.floor(Math.random() * st.hand.length)].uid;
+  if (field && field.kind === 'hades' && (st.equipped || []).length) st.hadesIdx = Math.floor(Math.random() * st.equipped.length);
   pushLog(st, `循环 ${st.cycle} · 第 ${floor} 层：${st.enemy.name}（${h} HP）${field ? ' · ' + field.text : ''}`);
 }
 
@@ -184,6 +212,7 @@ export function refill(st) {
 }
 
 export function toggleSelect(st, uid) {
+  if (st.forcedUid === uid && st.selected.includes(uid)) return; // 十二试炼：强制选中的牌不能取消
   const i = st.selected.indexOf(uid);
   if (i >= 0) st.selected.splice(i, 1);
   else if (st.selected.length < 5) st.selected.push(uid);
@@ -234,6 +263,17 @@ export function playSelected(st) {
   const recycleTotal = (st.floorRecycle || 0) + (eqs.recycle || 0);
   const res = scoreHand(cards, { level, banSuit, hand: st.hand, recycle: recycleTotal, multAdd: eqs.mult, typeMult: eqs.typeMult, weakSuit: st.enemy && st.enemy.weak, pts: eqs.pts, weakPts: eqs.weakPts, weakMult: eqs.weakMult, eqXmult: eqs.xmult, allScore: eqs.allScore });
 
+  // —— 场地：牌型限制 ——
+  const f = st.field;
+  let blocked = null;
+  if (f && f.kind === 'repeatBan' && (st.fieldTypes || []).includes(evKey)) blocked = '圣斗士：重复牌型无法造成伤害';
+  if (f && f.kind === 'singleType' && st.lockType && st.lockType !== evKey) blocked = '理想乡：本层只能打出一种牌型';
+  if (blocked) { res.total = 0; res.exact = 0n; res.blocked = blocked; }
+  st.playsFloor = (st.playsFloor || 0) + 1;
+  st.fieldTypes = st.fieldTypes || [];
+  if (!st.fieldTypes.includes(evKey)) st.fieldTypes.push(evKey);
+  if (f && f.kind === 'singleType' && !st.lockType) st.lockType = evKey;
+
   st.lastPlay = { cards: cards.slice(), total: res.total, name: res.name, level: res.level };
   st.floatDmg = res.total;
   st.runStats.maxHit = Math.max(st.runStats.maxHit || 0, res.total);
@@ -255,11 +295,15 @@ export function playSelected(st) {
   growPlus(st, 'g_ring', res.weakCount || 0);
   st.selected = [];
   st.playsLeft--;
-  pushLog(st, 
-    `${res.name} Lv.${res.level}：${fmtNum(res.chips)} × ${fmtNum(res.mult)} × ${res.xmult.toFixed(1)} = ${fmtNum(res.exact ?? res.total)}` +
-    (res.discarded ? ` · 回收 ${res.discarded} 张` : '')
-  );
+  pushLog(st, res.blocked
+    ? `${res.name}：${res.blocked}`
+    : `${res.name} Lv.${res.level}：${fmtNum(res.chips)} × ${fmtNum(res.mult)} × ${res.xmult.toFixed(1)} = ${fmtNum(res.exact ?? res.total)}` +
+      (res.discarded ? ` · 回收 ${res.discarded} 张` : ''));
   refill(st);
+  if (f && f.kind === 'hades' && (st.equipped || []).length) st.hadesIdx = Math.floor(Math.random() * st.equipped.length);
+  if (f && f.kind === 'forceSelect' && (!st.forcedUid || !st.hand.some(c => c.uid === st.forcedUid)) && st.hand.length) {
+    st.forcedUid = st.hand[Math.floor(Math.random() * st.hand.length)].uid;
+  }
 
   if (st.enemy.hp <= 0) {
     st.runStats.kills = (st.runStats.kills || 0) + 1;
@@ -271,7 +315,7 @@ export function playSelected(st) {
     const bounty = (st.enemy.kind === 'elite' && hasCharm(st, 'bounty') ? 3 : 0)
       + (st.enemy.kind === 'boss' && hasCharm(st, 'bounty') ? 5 : 0);
     const goldPct = (equipStats(st).gold || 0);
-    const gain = Math.round((base + roundGold + bounty) * (1 + goldPct));
+    const gain = (st.field && st.field.kind === 'miser') ? 0 : Math.round((base + roundGold + bounty) * (1 + goldPct));
     if (st.enemy.kind === 'boss') growPlus(st, 'g_charm', 1);
     addGold(st, gain);
     st.victory = { base, roundGold, bounty, gain, rounds: st.rounds };

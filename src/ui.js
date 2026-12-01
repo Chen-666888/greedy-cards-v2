@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=406';
-import { CFG, SUITS } from './config.js?v=406';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=406';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=406';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=406';
+import { fmtNum } from './num.js?v=407';
+import { CFG, SUITS } from './config.js?v=407';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=407';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=407';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=407';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -94,7 +94,7 @@ function markIcons(c) {
 }
 function cardHtml(c, sel, attr, force, off) {
   const s = SUIT[c.suit];
-  const hidden = !force && st.field && st.field.kind === 'meme' && st.field.suit === c.suit;
+  const hidden = !force && isHiddenCard(c);
   const a = attr === 'card' ? `data-card="${c.uid}"` : attr === 'decard' ? `data-decard="${c.uid}"` : `data-uid="${c.uid}"`;
   const fk=(c.stickers||[]).includes('upgrade')?'up':((c.stickers||[]).includes('gold')?'04':((c.stickers||[]).includes('combo')?'05':'01'));
   const plate=`assets/cards/plate_${fk}_${c.ench||'none'}_${c.suit}.png`;
@@ -211,7 +211,21 @@ let hintOn = localStorage.getItem('ktp2_hint') !== '0';
 let confirm2 = localStorage.getItem('ktp2_confirm') !== '0';
 let sfxOn = localStorage.getItem('ktp2_sfx') !== '0';
 let handCompact = localStorage.getItem('ktp2_hand') !== '0';
-function isHiddenCard(c) { return !!(st.field && st.field.kind === 'meme' && st.field.suit === c.suit); }
+function isHiddenCard(c) {
+  const f = st.field;
+  if (!f) return false;
+  if (f.kind === 'meme') return f.suit === c.suit;
+  if (f.kind === 'flip') return (st.playsFloor || 0) >= f.n;
+  return false;
+}
+function fieldBlockMsg(cards) {
+  const f = st.field;
+  if (!f || !cards.length) return '';
+  const k = evaluateHand(cards).key;
+  if (f.kind === 'repeatBan' && (st.fieldTypes || []).includes(k)) return '圣斗士：重复牌型无法造成伤害';
+  if (f.kind === 'singleType' && st.lockType && st.lockType !== k) return `理想乡：本层只能打出「${HT_NAME[st.lockType]}」`;
+  return '';
+}
 function bestHands() {
   const cs = st.hand.filter(c => !isHiddenCard(c)), ban = st.field && st.field.kind === 'ban' ? st.field.suit : null;
   const eqs = equipStats(st);
@@ -226,6 +240,8 @@ function bestHands() {
       const scored = pick.map(k => cs[k]);
       const cards = (autoRec && !eqs.allScore) ? fillRecycle(scored) : scored;
       const ev = evaluateHand(cards);
+      if (st.field && st.field.kind === 'repeatBan' && (st.fieldTypes || []).includes(ev.key)) return;
+      if (st.field && st.field.kind === 'singleType' && st.lockType && st.lockType !== ev.key) return;
       const lv = (st.types[ev.key] || { level: 1 }).level;
       const r = scoreHand(cards, { level: lv, banSuit: ban, hand: st.hand,
         recycle: recycleBase, weakSuit: st.enemy && st.enemy.weak,
@@ -291,6 +307,8 @@ function bestSelection() {
       if (!pick.length) return;
       const cards = pick.map(k => cs[k]);
       const ev = evaluateHand(cards);
+      if (st.field && st.field.kind === 'repeatBan' && (st.fieldTypes || []).includes(ev.key)) return;
+      if (st.field && st.field.kind === 'singleType' && st.lockType && st.lockType !== ev.key) return;
       const lv = (st.types[ev.key] || { level: 1 }).level;
       const r = scoreHand(cards, { level: lv, banSuit: ban });
       if (r.total > bestTotal) { bestTotal = r.total; best = cards.map(c => c.uid); }
@@ -659,11 +677,13 @@ function render() {
   const eqb = [];
   for (let i = 0; i < 5; i++) {
     const it = eqs[i] || null;
-    eqb.push(`<button class="eslot5 ${st.eqSel === i ? 'sel' : ''}" data-eq="${i}">${it ? `${it.name}<small>${it.grow ? growText(it) : (it.desc || '')}</small>` : '空'}</button>`);
+    const broken = !!(st.field && st.field.kind === 'hades' && st.hadesIdx === i);
+    eqb.push(`<button class="eslot5 ${st.eqSel === i ? 'sel' : ''} ${broken ? 'broken' : ''}" data-eq="${i}">${it ? `${broken ? '✕ ' : ''}${it.name}<small>${broken ? '已失效' : (it.grow ? growText(it) : (it.desc || ''))}</small>` : '空'}</button>`);
   }
   $('#equipbar').innerHTML = eqb.join('');
 
   const hand = st.hand || [];
+  if (st.phase === 'battle' && st.field && st.field.kind === 'forceSelect' && st.forcedUid && hand.some(c => c.uid === st.forcedUid) && !st.selected.includes(st.forcedUid)) st.selected.push(st.forcedUid);
   $('#hand').classList.toggle('compact', handCompact);
   $('#hand').style.setProperty('--n', Math.max(1, Math.min(8, hand.length)));
   const handSel = (st.phase === 'shop' && st.shopPick && st.shopPick.stage === 'cards') ? st.shopPick.chosen : st.selected;
@@ -688,7 +708,9 @@ function render() {
       allScore: equipStats(st).allScore,
       autoRate: 1,
     });
-    score = `${r.name}Lv.${r.level} · ${fmtNum(r.chips)}×${fmtNum(r.mult)}${r.xmult > 1 ? '×' + r.xmult.toFixed(1) : ''} = <b class="v">${fmtNum(r.exact ?? r.total)}</b>`;
+    const blk = fieldBlockMsg(cards);
+    score = blk ? `<span class="blocked">${blk}</span>`
+      : `${r.name}Lv.${r.level} · ${fmtNum(r.chips)}×${fmtNum(r.mult)}${r.xmult > 1 ? '×' + r.xmult.toFixed(1) : ''} = <b class="v">${fmtNum(r.exact ?? r.total)}</b>`;
   }
   $('#score').innerHTML = score;
 

@@ -490,3 +490,6 @@ select { background: #0f0c09; color: #e8dcc0; border: 1px solid #6b5a3c; border-
 .card.off { opacity: .3; filter: grayscale(1); }
 
 .htab tr.lock td { opacity: .45; }
+
+.blocked { color: #e08a6a; font-weight: 600; }
+.eslot5.broken { border-style: solid; border-color: #a03a2a; color: #d0674f; }
