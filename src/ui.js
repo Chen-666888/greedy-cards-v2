@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=414';
-import { CFG, SUITS } from './config.js?v=414';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=414';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=414';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=414';
+import { fmtNum } from './num.js?v=415';
+import { CFG, SUITS } from './config.js?v=415';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=415';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=415';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=415';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -933,6 +933,10 @@ document.addEventListener('click', ev => {
   if (ev.target.id === 'shopSortRank') { sortHand(st, 'rank'); toast('按点数排序！'); render(); return; }
   if (ev.target.id === 'shopSortSuit') { sortHand(st, 'suit'); toast('按花色排序！'); render(); return; }
   if (ev.target.id === 'pickok') {
+    if (st.shopPick && st.shopPick.need > 1 && st.shopPick.chosen.length < st.shopPick.need) {
+      const lack = st.shopPick.need - st.shopPick.chosen.length;
+      if (confirm2 && !confirm(`还差 ${lack} 个没选（要选 ${st.shopPick.need} 个），确定就这样？`)) return;
+    }
     if (!st.shopPick) {
       const idx0 = Math.min(st.shopSel || 0, st.shop.length - 1);
       const o = st.shop[idx0];

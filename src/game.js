@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=414';
-import { CFG, SUITS, RANKS } from './config.js?v=414';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=414';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=414';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=414';
+import { fmtNum } from './num.js?v=415';
+import { CFG, SUITS, RANKS } from './config.js?v=415';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=415';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=415';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=415';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -750,7 +750,7 @@ export function openTier(st, id, idx) {
       if (top && st.unlocked.includes(top[0])) pool = [top[0], ...pool.filter(k => k !== top[0])];
     }
     options = pool.slice(0, t.n).map(k => ({ key: k, name: NAME_BY_KEY[k], level: (st.types[k] || { level: 1 }).level }));
-    st.shopPick = { id, need: 1, price: 0, options, chosen: [], stage: 'choice' };
+    st.shopPick = { id, need: t.pick || 1, price: 0, options, chosen: [], stage: 'choice' };
     return { ok: true };
   } else if (id === 'card') {
     const pEnh = hasCharm(st, 'dust') ? 0.5 : 0.25;
@@ -760,7 +760,7 @@ export function openTier(st, id, idx) {
       const enh = Math.random() < pEnh;
       return { suit: s, rank: r, value: r === 'A' ? 10 : parseInt(r), enh, enhKind: enh ? ['sticker', 'ench', 'border'][Math.floor(Math.random() * 3)] : null };
     });
-    st.shopPick = { id, need: 1, price: 0, options, chosen: [], stage: 'choice' };
+    st.shopPick = { id, need: t.pick || 1, price: 0, options, chosen: [], stage: 'choice' };
     return { ok: true };
   } else if (id === 'mod') {
     options = shuffle(MODS.slice()).slice(0, t.n);
@@ -778,7 +778,7 @@ export function openTier(st, id, idx) {
     return { ok: true };
   } else if (id === 'equip') {
     options = rollEquip(st, t.n);
-    st.shopPick = { id, need: 1, price: 0, options, chosen: [], stage: 'equipItem' };
+    st.shopPick = { id, need: t.pick || 1, price: 0, options, chosen: [], stage: 'equipItem' };
     return { ok: true };
   } else {
     return { ok: false, msg: '这一类还没做' };
@@ -831,10 +831,13 @@ function bumpBought(st, k) { st.bought = st.bought || {}; st.bought[k] = (st.bou
 export function confirmPick(st) {
   if (st.shopPick && st.shopPick.stage === 'equipItem') {
     if (!st.shopPick.chosen.length) { st.shopPick = null; return { ok: true }; }
-    if (st.equipped.length >= 5) return { ok: false, msg: '装备栏已满（最多 5 件）' };
-    const e = st.shopPick.options[st.shopPick.chosen[0]];
-    st.equipped.push(e);
-    pushLog(st, `获得装备：${e.name}`);
+    if (st.equipped.length + st.shopPick.chosen.length > 5) return { ok: false, msg: '装备栏空间不足（最多 5 件）' };
+    for (const i of st.shopPick.chosen) {
+      const e = st.shopPick.options[i];
+      if (!e) continue;
+      st.equipped.push(e);
+      pushLog(st, `获得装备：${e.name}`);
+    }
     st.shopPick = null;
     return { ok: true };
   }
