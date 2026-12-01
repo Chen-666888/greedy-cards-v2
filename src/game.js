@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=396';
-import { CFG, SUITS, RANKS } from './config.js?v=396';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=396';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=396';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=396';
+import { fmtNum } from './num.js?v=397';
+import { CFG, SUITS, RANKS } from './config.js?v=397';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=397';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=397';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=397';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -201,7 +201,11 @@ export function playSelected(st) {
   if (st.phase !== 'battle' || st.playsLeft <= 0) return { ok: false, msg: '现在不能出牌' };
   const cards = st.hand.filter(c => st.selected.includes(c.uid));
   if (!cards.length) return { ok: false, msg: '至少选 1 张' };
-  const level = (st.types[cards.length ? evaluateHand(cards).key : 'high'] || { level: 1 }).level;
+  const evKey = cards.length ? evaluateHand(cards).key : 'high';
+  st.playSeq = (st.playSeq || 0) + 1;
+  st.typePlays = st.typePlays || {}; st.typePlays[evKey] = (st.typePlays[evKey] || 0) + 1;
+  st.typeLast = st.typeLast || {}; st.typeLast[evKey] = st.playSeq;
+  const level = (st.types[evKey] || { level: 1 }).level;
   const eqs = equipStats(st);
   const banSuit = st.field && st.field.kind === 'ban' ? st.field.suit : null;
   const recycleTotal = (st.floorRecycle || 0) + (eqs.recycle || 0);
@@ -248,6 +252,19 @@ export function playSelected(st) {
     if (st.enemy.kind === 'boss') growPlus(st, 'g_charm', 1);
     addGold(st, gain);
     st.victory = { base, roundGold, bounty, gain, rounds: st.rounds };
+    const upN = st.hand.filter(c => (c.stickers || []).includes('upgrade')).length;
+    if (upN > 0) {
+      let best = null;
+      for (const k of Object.keys(st.typePlays || {})) {
+        const v = st.typePlays[k], l = (st.typeLast && st.typeLast[k]) || 0;
+        if (!best || v > best.v || (v === best.v && l > best.l)) best = { k, v, l };
+      }
+      if (best) {
+        st.types[best.k] = st.types[best.k] || { level: 1 };
+        st.types[best.k].level += upN;
+        st.victory.up = { name: NAME_BY_KEY[best.k], level: st.types[best.k].level, n: upN };
+      }
+    }
     resetTable(st);
   st.phase = 'victory';
     st.log.unshift(`第 ${st.floor} 层通过 · 金币 +${gain}（剩余回合 ${st.rounds}）`);
@@ -272,6 +289,7 @@ export const DECOS = [
   { id: 'd_atk', name: '攻击附魔', target: 'card', desc: '攻击力 +50' },
   { id: 'd_mult', name: '倍率附魔', target: 'card', desc: '倍率 +8' },
   { id: 'd_prism', name: '棱彩附魔', target: 'card', desc: '倍率 ×1.5' },
+  { id: 'd_upgrade', name: '升级边框', target: 'card', desc: '战斗胜利时若此牌仍在手牌，升级本场最常用的牌型 1 级（多张可叠加）' },
   { id: 'd_e_atk', name: '锐利附魔', target: 'equip', desc: '装备攻击力 +50' },
   { id: 'd_e_mult', name: '倍率附魔', target: 'equip', desc: '装备倍率 +8' },
   { id: 'd_e_prism', name: '棱彩附魔', target: 'equip', desc: '装备倍率 ×1.5' },
@@ -287,6 +305,7 @@ export function applyDeco(st, deco, cards) {
     if (deco.id === 'd_atk') { clearStick(c); c.bonus = 50; c.ench = 'atk'; }
     if (deco.id === 'd_mult') { clearStick(c); c.mult = 8; c.ench = 'int'; }
     if (deco.id === 'd_prism') { setStick(c, 'prism'); c.ench = 'mp'; }
+    if (deco.id === 'd_upgrade') setStick(c, 'upgrade');
   }
 }
 

@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=396';
-import { CFG, SUITS } from './config.js?v=396';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=396';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=396';
-import { PARTS, TIERS, SETS, GROW, makeEquip } from './eq.js?v=396';
+import { fmtNum } from './num.js?v=397';
+import { CFG, SUITS } from './config.js?v=397';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=397';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=397';
+import { PARTS, TIERS, SETS, GROW, makeEquip } from './eq.js?v=397';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -22,7 +22,7 @@ function showCardDetail(c) {
   if (c.ench) rows.push(['附魔', { atk: '攻击 +50', int: '倍率 +8', mp: '倍率 ×1.5' }[c.ench]]);
   const md = Object.fromEntries(MODS.map(m => [m.id, m]));
   const dd = Object.fromEntries(DECOS.map(d => [d.id, d]));
-  const map = { broken: 'm_broken', steel: 'm_steel', charge: 'm_charge', lucky: 'm_lucky', gold: 'd_gold', combo: 'd_combo', prism: 'd_prism' };
+  const map = { broken: 'm_broken', steel: 'm_steel', charge: 'm_charge', lucky: 'm_lucky', gold: 'd_gold', combo: 'd_combo', prism: 'd_prism', upgrade: 'd_upgrade' };
   for (const s0 of c.stickers || []) {
     const src = md[map[s0]] || dd[map[s0]];
     rows.push([`贴纸 · ${src ? src.name : s0}`, src ? src.desc : '']);
@@ -81,7 +81,7 @@ function cardHtml(c, sel, attr, force) {
   const s = SUIT[c.suit];
   const hidden = !force && st.field && st.field.kind === 'meme' && st.field.suit === c.suit;
   const a = attr === 'card' ? `data-card="${c.uid}"` : attr === 'decard' ? `data-decard="${c.uid}"` : `data-uid="${c.uid}"`;
-  const fk=(c.stickers||[]).includes('gold')?'04':((c.stickers||[]).includes('combo')?'05':'01');
+  const fk=(c.stickers||[]).includes('upgrade')?'up':((c.stickers||[]).includes('gold')?'04':((c.stickers||[]).includes('combo')?'05':'01'));
   const plate=`assets/cards/plate_${fk}_${c.ench||'none'}_${c.suit}.png`;
   const st0=(c.stickers||[]).includes('gold')?'f4':((c.stickers||[]).includes('combo')?'f5':'');
   if (hidden) return `<button class="card s-${c.suit} ${st0} plate meme ${sel ? 'on' : ''}" ${a} style="background-image:url(assets/ui/cardback_02.png)"></button>`;
@@ -689,6 +689,7 @@ function render() {
       <div class="ibody">
         <div class="irow">金币 +${st.victory.base}</div>
         <div class="irow">剩余回合 ${st.victory.rounds} · 金币 +${st.victory.roundGold}</div>
+        ${st.victory.up ? `<div class="irow">升级边框：${st.victory.up.name} → Lv.${st.victory.up.level}</div>` : ''}
       </div>
       <button class="big ok" id="goShop">继续</button>`;
   }
