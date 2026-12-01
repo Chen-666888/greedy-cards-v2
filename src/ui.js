@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=399';
-import { CFG, SUITS } from './config.js?v=399';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=399';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=399';
-import { PARTS, TIERS, SETS, GROW, makeEquip } from './eq.js?v=399';
+import { fmtNum } from './num.js?v=400';
+import { CFG, SUITS } from './config.js?v=400';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=400';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=400';
+import { PARTS, TIERS, SETS, GROW, makeEquip } from './eq.js?v=400';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -394,15 +394,36 @@ function shopCatalogHtml() {
   ].map(([k, v]) => `<b>${k}</b> ${v}`).join('<br>');
   return `<b>商店价位</b><br>${cat}<br><b>可刷出的内容</b><br>${pools}`;
 }
-function openDev() {
+const DEV_PASS = 'ktp-2026';
+function fillDevInputs() {
   document.getElementById('dvGold').value = st.gold;
   document.getElementById('dvRounds').value = st.rounds;
   document.getElementById('dvPlays').value = st.playsLeft;
   document.getElementById('dvHand').value = st.devHand || CFG.HAND_SIZE;
   document.getElementById('dvFloor').value = st.floor;
   document.getElementById('deOp').innerHTML = deckOpsHtml();
+}
+function devUnlocked() { try { return sessionStorage.getItem('ktp2_dev_ok') === '1'; } catch (e) { return false; } }
+function openDev() {
+  const ok = devUnlocked();
+  document.getElementById('devGate').style.display = ok ? 'none' : 'block';
+  document.getElementById('devBody').style.display = ok ? 'block' : 'none';
+  document.getElementById('devPass').value = '';
+  document.getElementById('devGateMsg').textContent = '';
+  if (ok) fillDevInputs();
   document.getElementById('settings').classList.remove('on');
   document.getElementById('dev').classList.add('on');
+}
+function tryDevUnlock() {
+  if (document.getElementById('devPass').value !== DEV_PASS) {
+    document.getElementById('devGateMsg').textContent = '密码不正确';
+    return;
+  }
+  try { sessionStorage.setItem('ktp2_dev_ok', '1'); } catch (e) {}
+  document.getElementById('devGate').style.display = 'none';
+  document.getElementById('devBody').style.display = 'block';
+  fillDevInputs();
+  toast('已进入开发者模式');
 }
 
 function openShopInfo() {
@@ -410,44 +431,6 @@ function openShopInfo() {
   document.getElementById('shopinfo').classList.add('on');
 }
 let deSel = [];
-// —— 编辑牌库专用：贴纸 / 附魔 / 边框 三层各自独立，只覆盖同类 ——
-const STICKER_TAGS = ['broken', 'steel', 'charge', 'lucky'];
-const BORDER_TAGS = ['gold', 'combo', 'upgrade'];
-const LAYER_MODS = ['m_str', 'm_mult', 'm_broken', 'm_steel', 'm_charge', 'm_lucky'];
-const LAYER_DECOS = ['d_gold', 'd_combo', 'd_upgrade', 'd_atk', 'd_mult', 'd_prism'];
-function dropTags(c, tags) { c.stickers = (c.stickers || []).filter(t => tags.indexOf(t) < 0); }
-/** 把老式（商店写入 bonus/mult）的附魔数值挪到独立字段，避免被贴纸覆盖 */
-function normalizeCard(c) {
-  if (c.ench && c.enchBonus == null && c.enchMult == null) {
-    if (c.ench === 'atk' && c.bonus) { c.enchBonus = c.bonus; delete c.bonus; }
-    if (c.ench === 'int' && c.mult) { c.enchMult = c.mult; delete c.mult; }
-  }
-  if (!c.stickers) c.stickers = [];
-}
-function devSticker(c, mod) {
-  normalizeCard(c);
-  dropTags(c, STICKER_TAGS);
-  delete c.bonus; delete c.mult;
-  if (mod.id === 'm_str') c.bonus = 20;
-  if (mod.id === 'm_mult') c.mult = 3;
-  if (mod.id === 'm_broken') c.stickers.push('broken');
-  if (mod.id === 'm_steel') c.stickers.push('steel');
-  if (mod.id === 'm_charge') c.stickers.push('charge');
-  if (mod.id === 'm_lucky') c.stickers.push('lucky');
-}
-function devDeco(c, deco) {
-  normalizeCard(c);
-  if (deco.id === 'd_gold' || deco.id === 'd_combo' || deco.id === 'd_upgrade') {
-    dropTags(c, BORDER_TAGS);
-    c.stickers.push(deco.id === 'd_gold' ? 'gold' : deco.id === 'd_combo' ? 'combo' : 'upgrade');
-    return;
-  }
-  dropTags(c, ['prism']);
-  delete c.ench; delete c.enchBonus; delete c.enchMult;
-  if (deco.id === 'd_atk') { c.ench = 'atk'; c.enchBonus = 50; }
-  if (deco.id === 'd_mult') { c.ench = 'int'; c.enchMult = 8; }
-  if (deco.id === 'd_prism') { c.ench = 'mp'; c.stickers.push('prism'); }
-}
 function deckOpsHtml() {
   const mods = MODS.map(m => `<option value="mod:${m.id}">改造 · ${m.name}</option>`).join('');
   const decos = DECOS.filter(d => d.target === 'card').map(d => `<option value="deco:${d.id}">装饰 · ${d.name}</option>`).join('');
@@ -506,13 +489,11 @@ function applyDeckEdit() {
     const mod = MODS.find(m => 'mod:' + m.id === op);
     if (mod.id === 'm_copy' && cards.length !== 2) { toast('手牌复制需要选 2 张'); return; }
     if (mod.max && cards.length > mod.max) { toast(`最多 ${mod.max} 张`); return; }
-    if (LAYER_MODS.indexOf(mod.id) >= 0) cards.forEach(c => devSticker(c, mod));
-    else applyMod(st, mod, cards);
+    applyMod(st, mod, cards);
     toast(`改造：${mod.name} × ${cards.length}`);
   } else {
     const deco = DECOS.find(d => 'deco:' + d.id === op);
-    if (LAYER_DECOS.indexOf(deco.id) >= 0) cards.forEach(c => devDeco(c, deco));
-    else applyDeco(st, deco, cards);
+    applyDeco(st, deco, cards);
     toast(`装饰：${deco.name} × ${cards.length}`);
   }
   deSel = [];
@@ -796,6 +777,8 @@ document.addEventListener('click', ev => {
   const eqp = ev.target.closest('[data-eqpick]');
   if (eqp) { pickEquip(eqp.dataset.eqpick); return; }
   if (ev.target.id === 'devBtn') { openDev(); return; }
+  if (ev.target.id === 'devUnlock') { tryDevUnlock(); return; }
+  if (ev.target.id === 'devGateClose') { document.getElementById('dev').classList.remove('on'); return; }
   if (ev.target.id === 'dvClose') { document.getElementById('dev').classList.remove('on'); return; }
   if (ev.target.id === 'dvApply') { const d = readDev(); if (!d) return; applyDev(d); render(); toast('已应用'); return; }
   if (ev.target.id === 'dvSave') { const d = readDev(); if (!d) return; saveDev(d); applyDev(d); render(); toast('已保存，下次进入自动套用'); return; }

@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-store">
 <meta http-equiv="Pragma" content="no-cache">
 <title>贪婪洞窟 · 坑特牌 v2</title>
-<link rel="stylesheet" href="style.css?v=399">
+<link rel="stylesheet" href="style.css?v=400">
 </head>
 <body>
 <header id="hud"></header>
@@ -55,6 +55,13 @@
   <button id="closeSettings" class="big ok">关闭</button>
 </div></div>
 <div id="dev" class="ov"><div class="ovbox dbox">
+  <div id="devGate">
+    <h3>开发者</h3>
+    <div class="drow"><span>密码</span><input id="devPass" type="password" autocomplete="off"></div>
+    <div class="dht" id="devGateMsg"></div>
+    <div class="dbtns"><button id="devUnlock" class="big ok">进入</button><button id="devGateClose" class="big">取消</button></div>
+  </div>
+  <div id="devBody" style="display:none">
   <h3>开发者</h3>
   <div class="drow"><span>金币</span><input id="dvGold" type="number" inputmode="numeric"></div>
   <div class="drow"><span>本层回合</span><input id="dvRounds" type="number" inputmode="numeric"></div>
@@ -65,6 +72,7 @@
   <div class="dbtns"><button id="dvDeck" class="big">编辑牌库</button><button id="dvEq" class="big">装备列表</button></div>
   <div class="dbtns"><button id="dvHt" class="big">牌型数值</button></div>
   <div class="dbtns"><button id="dvReset" class="big no">重置全部修改</button><button id="dvClose" class="big">关闭</button></div>
+  </div>
 </div></div>
 <div id="shopinfo" class="ov"><div class="ovbox dbox">
   <h3>商店总览</h3>
@@ -92,6 +100,6 @@
   <div class="dbtns"><button id="htReset" class="big no">还原默认</button><button id="htClose" class="big">关闭</button></div>
 </div></div>
 <div id="dead"><div><h3>回合耗尽</h3><button id="restart2">再来一局</button></div></div>
-<script type="module" src="src/ui.js?v=399"></script>
+<script type="module" src="src/ui.js?v=400"></script>
 </body>
 </html>

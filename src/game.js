@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=399';
-import { CFG, SUITS, RANKS } from './config.js?v=399';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=399';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=399';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=399';
+import { fmtNum } from './num.js?v=400';
+import { CFG, SUITS, RANKS } from './config.js?v=400';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=400';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=400';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=400';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -298,14 +298,33 @@ export const DECOS = [
 
 function clearStick(c) { c.stickers = []; delete c.bonus; delete c.mult; delete c.ench; }
 function setStick(c, s) { clearStick(c); c.stickers = [s]; }
+// 贴纸 / 附魔 / 边框 三层各自独立，只覆盖同类
+export const STICKER_TAGS = ['broken', 'steel', 'charge', 'lucky'];
+export const BORDER_TAGS = ['gold', 'combo', 'upgrade'];
+export const LAYER_MODS = ['m_str', 'm_mult', 'm_broken', 'm_steel', 'm_charge', 'm_lucky'];
+function dropTags(c, tags) { c.stickers = (c.stickers || []).filter(t => tags.indexOf(t) < 0); }
+/** 旧数据兼容：以前附魔数值写在 bonus/mult 上，迁到独立字段，避免被贴纸覆盖 */
+function normalizeCard(c) {
+  if (c.ench && c.enchBonus == null && c.enchMult == null) {
+    if (c.ench === 'atk' && c.bonus) { c.enchBonus = c.bonus; delete c.bonus; }
+    if (c.ench === 'int' && c.mult) { c.enchMult = c.mult; delete c.mult; }
+  }
+  if (!c.stickers) c.stickers = [];
+}
 export function applyDeco(st, deco, cards) {
   for (const c of cards) {
-    if (deco.id === 'd_gold') setStick(c, 'gold');
-    if (deco.id === 'd_combo') setStick(c, 'combo');
-    if (deco.id === 'd_atk') { clearStick(c); c.bonus = 50; c.ench = 'atk'; }
-    if (deco.id === 'd_mult') { clearStick(c); c.mult = 8; c.ench = 'int'; }
-    if (deco.id === 'd_prism') { setStick(c, 'prism'); c.ench = 'mp'; }
-    if (deco.id === 'd_upgrade') setStick(c, 'upgrade');
+    normalizeCard(c);
+    if (deco.id === 'd_gold' || deco.id === 'd_combo' || deco.id === 'd_upgrade') {
+      dropTags(c, BORDER_TAGS);
+      c.stickers.push(deco.id === 'd_gold' ? 'gold' : deco.id === 'd_combo' ? 'combo' : 'upgrade');
+      continue;
+    }
+    if (deco.target !== 'card') continue;
+    dropTags(c, ['prism']);
+    delete c.ench; delete c.enchBonus; delete c.enchMult;
+    if (deco.id === 'd_atk') { c.ench = 'atk'; c.enchBonus = 50; }
+    if (deco.id === 'd_mult') { c.ench = 'int'; c.enchMult = 8; }
+    if (deco.id === 'd_prism') { c.ench = 'mp'; c.stickers.push('prism'); }
   }
 }
 
@@ -330,12 +349,19 @@ export const MODS = [
 
 export function applyMod(st, mod, cards) {
   const cs = cards;
-  if (mod.id === 'm_str') cs.forEach(c => { clearStick(c); c.bonus = 20; });
-  if (mod.id === 'm_mult') cs.forEach(c => { clearStick(c); c.mult = 3; });
-  if (mod.id === 'm_broken') cs.forEach(c => setStick(c, 'broken'));
-  if (mod.id === 'm_steel') cs.forEach(c => setStick(c, 'steel'));
-  if (mod.id === 'm_charge') cs.forEach(c => setStick(c, 'charge'));
-  if (mod.id === 'm_lucky') cs.forEach(c => setStick(c, 'lucky'));
+  if (LAYER_MODS.indexOf(mod.id) >= 0) {
+    for (const c of cs) {
+      normalizeCard(c);
+      dropTags(c, STICKER_TAGS);
+      delete c.bonus; delete c.mult;
+      if (mod.id === 'm_str') c.bonus = 20;
+      if (mod.id === 'm_mult') c.mult = 3;
+      if (mod.id === 'm_broken') c.stickers.push('broken');
+      if (mod.id === 'm_steel') c.stickers.push('steel');
+      if (mod.id === 'm_charge') c.stickers.push('charge');
+      if (mod.id === 'm_lucky') c.stickers.push('lucky');
+    }
+  }
   if (mod.id === 'm_plus') cs.forEach(c => {
     c.value = (c.rank === 'A' ? 10 : c.value) + 1;
     c.rank = Object.keys({ '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9, A: 10 }).find(k => (k === 'A' ? 10 : +k) === c.value) || c.rank;
