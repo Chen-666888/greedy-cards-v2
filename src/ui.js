@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=404';
-import { CFG, SUITS } from './config.js?v=404';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=404';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=404';
-import { PARTS, TIERS, SETS, GROW, makeEquip } from './eq.js?v=404';
+import { fmtNum } from './num.js?v=405';
+import { CFG, SUITS } from './config.js?v=405';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=405';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=405';
+import { PARTS, TIERS, SETS, GROW, makeEquip } from './eq.js?v=405';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -331,23 +331,26 @@ function bagDeckHtml(st) {
   const rows = SUITS.map(su => {
     const cards = bySuit[su.id] || [];
     if (!cards.length) return '';
-    return `<div class="drow ${handCompact ? '' : 'wrap'}">${cards.map(c => cardHtml(c, false, 'none', false, !full && !drawSet.has(c.uid))).join('')}</div>`;
+    return `<div class="drow wrap">${cards.map(c => cardHtml(c, false, 'none', false, !full && !drawSet.has(c.uid))).join('')}</div>`;
   }).join('');
   const changed = st.deck.filter(c => mk(c));
   const list = changed.length
     ? changed.map(c => `<div class="dline"><span class="duid">${c.uid}</span><span class="drs">${c.rank} · ${SUIT[c.suit].cn}</span><span class="dmks">${mk(c)}</span></div>`).join('')
     : '<div class="dline empty">还没有被改造的牌</div>';
-  return head + rows + `<div class="dlegend">角标：力/倍/破/钢/蓄/幸/金/连/棱 ＝ 贴纸；+N ＝ 点数加成</div>
-    <div class="dlist"><b>被改造的牌 ${changed.length} 张</b>${list}</div>`;
+  return head + rows + `<div class="dlist"><b>被改造的牌 ${changed.length} 张</b>${list}</div>`;
 }
 function openBag() {
  try {
   const eqs = (st.equipped || []).filter(it => it && it.part);
   const charms = (st.charms || []).map(id => CHARMS.find(c => c.id === id)).filter(Boolean);
-  const typeRows = HAND_TYPES.slice().sort((a, b) => (b.chips * b.mult) - (a.chips * a.mult)).filter(h => st.types[h.key] && (st.unlocked || []).includes(h.key)).map(h => {
-    const lv = st.types[h.key].level, cnt = (st.typePlays && st.typePlays[h.key]) || 0;
+  const typeRows = HAND_TYPES.slice().sort((a, b) => (b.chips * b.mult) - (a.chips * a.mult)).map(h => {
+    const on = (st.unlocked || []).includes(h.key);
+    const lv = ((st.types && st.types[h.key]) || { level: 1 }).level;
+    const cnt = (st.typePlays && st.typePlays[h.key]) || 0;
     const chips = h.chips + (lv - 1) * h.up[0], mult = h.mult + (lv - 1) * h.up[1];
-    return `<tr><td>${h.name}${lv}级</td><td>${cnt} 次</td><td>${chips}×${mult}</td></tr>`;
+    return on
+      ? `<tr><td>${h.name}${lv}级</td><td>${cnt} 次</td><td>${chips}×${mult}</td></tr>`
+      : `<tr class="lock"><td>${h.name}（未解锁）</td><td>—</td><td>${h.chips}×${h.mult}</td></tr>`;
   }).join('');
   const tabs = [['equip','装备'],['charm','护符'],['type','牌型'],['deck','牌库']];
   const tabbar = tabs.map(([k, n]) => `<button class="bagtab ${bagTab === k ? 'on' : ''}" data-bagtab="${k}">${n}</button>`).join('');
@@ -355,7 +358,7 @@ function openBag() {
   if (bagTab === 'equip') content = `<div class="bagrow">${eqs.map((e, k) => `<div class="eqline"><b>${e.name}</b> · ${e.desc}${e.grow ? `<small class="gprog">${growText(e)}</small>` : ''}<button class="mini sellbtn" data-sell="${(st.equipped || []).indexOf(e)}">出售 ${e.sell != null ? e.sell : 2} 金</button></div>`).join('') || '空'}</div>`;
   else if (bagTab === 'charm') content = `<div class="bagrow">${charms.map(c => `<b>${c.name}</b> · ${c.desc}`).join('<br>') || '空'}</div>`;
   else if (bagTab === 'type') content = `<table class="htab"><tr><th>牌型等级</th><th>出牌次数</th><th>伤害×倍率</th></tr>${typeRows}</table>`;
-  else content = `<div class="bagdeck"><div class="dhead"><span>${bagView === 'cur' ? '当前牌库一览' : '完整牌库一览'}</span><button class="mini" id="bagSwap">切换显示</button></div>${bagDeckHtml(st)}</div>`;
+  else content = `<div class="bagdeck"><div class="dhead"><span>${bagView === 'cur' ? '当前牌库一览' : '完整牌库一览'}</span><button class="mini" id="bagSwap">切换牌库</button></div>${bagDeckHtml(st)}</div>`;
   $('#bagBody').innerHTML = `<div class="bagtabs">${tabbar}</div><div class="bagcontent">${content}</div>`;
   document.getElementById('bag').classList.add('on');
  } catch (e) { const b=document.getElementById('bag'); b.classList.add('on'); document.getElementById('bagBody').textContent='OPEN ERR: '+e.message; }

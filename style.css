@@ -488,3 +488,5 @@ select { background: #0f0c09; color: #e8dcc0; border: 1px solid #6b5a3c; border-
 
 /* 当前牌库：已抽走/弃牌堆的牌灰度 */
 .card.off { opacity: .3; filter: grayscale(1); }
+
+.htab tr.lock td { opacity: .45; }
