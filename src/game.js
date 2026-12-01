@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=407';
-import { CFG, SUITS, RANKS } from './config.js?v=407';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=407';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=407';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=407';
+import { fmtNum } from './num.js?v=408';
+import { CFG, SUITS, RANKS } from './config.js?v=408';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=408';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=408';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=408';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -50,6 +50,28 @@ function makeField(floor, kind) {
   return null;
 }
 
+/** 装备在计分阶段的加成：物品 mods + 上下文 */
+export function eqScoreSetup(st, cards, evKey) {
+  const mods = (st.equipped || []).filter(Boolean).reduce((a, it) => a.concat(it.mods || []), []);
+  const key = evKey || (cards.length ? evaluateHand(cards).key : 'high');
+  const eqCount = (st.equipped || []).filter(Boolean).length;
+  return {
+    itemMods: mods,
+    ctx: {
+      hand: st.hand || [],
+      rounds: st.rounds || 0,
+      playsFloor: st.playsFloor || 0,
+      drawCount: (st.drawPile || []).length,
+      deckSize: (st.deck || []).length,
+      deckBase: 54,
+      deckStickers: (st.deck || []).filter(c => (c.stickers || []).length > 0).length,
+      typePlayedBefore: (st.fieldTypes || []).indexOf(key) >= 0,
+      firstPlay: (st.playsFloor || 0) === 0,
+      lastPlay: st.playsLeft === 1 && st.rounds === 1,
+      emptySlots: Math.max(0, 5 - eqCount),
+    },
+  };
+}
 export function equipStats(st) {
   const eq = st.equipped || [];
   if (st.field && st.field.kind === 'hades' && st.hadesIdx != null) {
@@ -261,7 +283,8 @@ export function playSelected(st) {
   const eqs = equipStats(st);
   const banSuit = st.field && st.field.kind === 'ban' ? st.field.suit : null;
   const recycleTotal = (st.floorRecycle || 0) + (eqs.recycle || 0);
-  const res = scoreHand(cards, { level, banSuit, hand: st.hand, recycle: recycleTotal, multAdd: eqs.mult, typeMult: eqs.typeMult, weakSuit: st.enemy && st.enemy.weak, pts: eqs.pts, weakPts: eqs.weakPts, weakMult: eqs.weakMult, eqXmult: eqs.xmult, allScore: eqs.allScore });
+  const setup = eqScoreSetup(st, cards, evKey);
+  const res = scoreHand(cards, { level, banSuit, hand: st.hand, recycle: recycleTotal, multAdd: eqs.mult, typeMult: eqs.typeMult, weakSuit: st.enemy && st.enemy.weak, pts: eqs.pts, weakPts: eqs.weakPts, weakMult: eqs.weakMult, eqXmult: eqs.xmult, allScore: eqs.allScore, itemMods: setup.itemMods, ctx: setup.ctx });
 
   // —— 场地：牌型限制 ——
   const f = st.field;

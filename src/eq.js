@@ -122,7 +122,57 @@ export function rollEquip(st, n, rng = Math.random) {
 }
 // 特殊装备（目前只在开发者「装备列表」里发放，供测试）
 export const SPECIAL_EQUIPS = [
-  { id: 'sp_allscore', name: '一方通行', part: 'neck', price: 3, sell: 2, allScore: true, desc: '每张打出的牌都会计分（回收倍率失效）' },
+  { id: 'sp_allscore', name: '一方通行', price: 3, sell: 2, allScore: true, desc: '每张打出的牌都会计分（回收倍率失效）' },
+  // —— 计分明细类 ——
+  { id: 'sp_fire3', name: '掘墓', price: 3, sell: 2, desc: '每计分1张火元素牌，倍率+3', mods: [{ card: { suit: 'fire' }, mult: 3 }] },
+  { id: 'sp_fire30', name: '亡者的执念', price: 3, sell: 2, desc: '每计分1张火元素牌，伤害+30', mods: [{ card: { suit: 'fire' }, chips: 30 }] },
+  { id: 'sp_water3', name: '龙血石', price: 3, sell: 2, desc: '每计分1张水元素牌，倍率+3', mods: [{ card: { suit: 'water' }, mult: 3 }] },
+  { id: 'sp_waterx', name: '龙之泪', price: 3, sell: 2, desc: '每计分1张水元素牌，1/3 的概率倍率×2.0', mods: [{ card: { suit: 'water' }, prob: 1 / 3, xmult: 2 }] },
+  { id: 'sp_light3', name: '祝福之羽', price: 3, sell: 2, desc: '每计分1张光元素牌，倍率+3', mods: [{ card: { suit: 'light' }, mult: 3 }] },
+  { id: 'sp_lightgold', name: '光翼展开', price: 3, sell: 2, desc: '每计分1张光元素牌，1/2 概率金币+1', mods: [{ card: { suit: 'light' }, prob: 1 / 2, gold: 1 }] },
+  { id: 'sp_dark3', name: '血琥珀', price: 3, sell: 2, desc: '每计分1张暗元素牌，倍率+3', mods: [{ card: { suit: 'dark' }, mult: 3 }] },
+  { id: 'sp_dark6', name: '魔血玉', price: 3, sell: 2, desc: '每计分1张暗元素牌，倍率+6', mods: [{ card: { suit: 'dark' }, mult: 6 }] },
+  { id: 'sp_atk3', name: '核磁齿轮', price: 3, sell: 2, desc: '每计分1张物攻牌，倍率+3', mods: [{ card: { suit: 'atk' }, mult: 3 }] },
+  { id: 'sp_wood3', name: '原胚', price: 3, sell: 2, desc: '每计分1张木元素牌，倍率+3', mods: [{ card: { suit: 'wood' }, mult: 3 }] },
+  { id: 'sp_woodx', name: '突变源', price: 3, sell: 2, desc: '每计分1张木元素牌，1/2 概率倍率×1.5', mods: [{ card: { suit: 'wood' }, prob: 1 / 2, xmult: 1.5 }] },
+  { id: 'sp_rank2', name: '愚者联盟', price: 3, sell: 2, desc: '每计分1张2，获得伤害+6', mods: [{ card: { ranks: ['2'] }, chips: 6 }] },
+  { id: 'sp_rank7', name: '头奖', price: 3, sell: 2, desc: '每计分1张7，伤害+27且倍率+7', mods: [{ card: { ranks: ['7'] }, chips: 27, mult: 7 }] },
+  { id: 'sp_rank82', name: '同调', price: 3, sell: 2, desc: '每计分1张8或2，伤害+8且倍率+2', mods: [{ card: { ranks: ['8', '2'] }, chips: 8, mult: 2 }] },
+  { id: 'sp_rankA', name: '十进制', price: 3, sell: 2, desc: '每计分1张A，伤害+15且倍率+3', mods: [{ card: { ranks: ['A'] }, chips: 15, mult: 3 }] },
+  { id: 'sp_even', name: '双犄角', price: 3, sell: 2, desc: '每计分1张偶数牌，倍率+2', mods: [{ card: { parity: 'even' }, mult: 2 }] },
+  { id: 'sp_odd', name: '神奇海螺', price: 3, sell: 2, desc: '每计分1张奇数牌，伤害+10', mods: [{ card: { parity: 'odd' }, chips: 10 }] },
+  { id: 'sp_luckygold', name: '双份的快乐', price: 3, sell: 2, desc: '每计分1张幸运贴纸牌，金币+1', mods: [{ card: { sticker: 'lucky' }, gold: 1 }] },
+  // —— 牌型条件 ——
+  { id: 'sp_pairm', name: '双生', price: 3, sell: 2, desc: '牌型为对子，倍率+6', mods: [{ type: 'pair', mode: 'is', mult: 6 }] },
+  { id: 'sp_pairc', name: '重锋', price: 3, sell: 2, desc: '牌型为对子，伤害+30', mods: [{ type: 'pair', mode: 'is', chips: 30 }] },
+  { id: 'sp_twopairm', name: '二律背反', price: 3, sell: 2, desc: '牌型为两对，倍率+8', mods: [{ type: 'twoPair', mode: 'is', mult: 8 }] },
+  { id: 'sp_twopairc', name: '对影成双', price: 3, sell: 2, desc: '牌型包含两对，伤害+40', mods: [{ type: 'twoPair', mode: 'contains', chips: 40 }] },
+  { id: 'sp_tripsm', name: '三重奏', price: 3, sell: 2, desc: '牌型为三条，倍率+10', mods: [{ type: 'trips', mode: 'is', mult: 10 }] },
+  { id: 'sp_tripsc', name: '三分球', price: 3, sell: 2, desc: '牌型包含三条，伤害+50', mods: [{ type: 'trips', mode: 'contains', chips: 50 }] },
+  { id: 'sp_fhm', name: '连珠', price: 3, sell: 2, desc: '牌型为葫芦，倍率+12', mods: [{ type: 'fullHouse', mode: 'is', mult: 12 }] },
+  { id: 'sp_fhc', name: '并蒂', price: 3, sell: 2, desc: '牌型包含葫芦，伤害+60', mods: [{ type: 'fullHouse', mode: 'contains', chips: 60 }] },
+  { id: 'sp_straightm', name: '序列优化', price: 3, sell: 2, desc: '牌型为顺子，倍率+15', mods: [{ type: 'straight', mode: 'is', mult: 15 }] },
+  { id: 'sp_straightc', name: '序列变异', price: 3, sell: 2, desc: '牌型包含顺子，伤害+80', mods: [{ type: 'straight', mode: 'contains', chips: 80 }] },
+  { id: 'sp_flushc', name: '集结令', price: 3, sell: 2, desc: '牌型包含同花，伤害+100', mods: [{ type: 'flush', mode: 'contains', chips: 100 }] },
+  { id: 'sp_small', name: '萃取', price: 3, sell: 2, desc: '若出牌少于等于3张，倍率+15', mods: [{ sizeMax: 3, mult: 15 }] },
+  { id: 'sp_fourcards', name: '四方晶', price: 3, sell: 2, desc: '每次出牌恰好是4张，伤害+8', mods: [{ sizeEq: 4, chips: 8 }] },
+  { id: 'sp_first', name: '巴鲁姆克', price: 3, sell: 2, desc: '每场战斗第一次出牌，倍率×2.0', mods: [{ firstPlay: true, xmult: 2 }] },
+  { id: 'sp_last', name: '时代的终结', price: 3, sell: 2, desc: '每场战斗最后一次出牌，倍率×2.5', mods: [{ lastPlay: true, xmult: 2.5 }] },
+  { id: 'sp_played', name: '智能学习', price: 3, sell: 2, desc: '若计分的牌型在本场战斗打出过，倍率×2.0', mods: [{ typePlayedBefore: true, xmult: 2 }] },
+  { id: 'sp_darklight', name: '堕天', price: 3, sell: 2, desc: '若手牌中的牌都是暗元素或光元素，倍率×3.0', mods: [{ handAll: ['dark', 'light'], xmult: 3 }] },
+  { id: 'sp_atkwater', name: '龙心反应炉', price: 3, sell: 2, desc: '若手牌中的牌都是物攻或水元素，倍率×3.0', mods: [{ handAll: ['atk', 'water'], xmult: 3 }] },
+  { id: 'sp_stickers6', name: '结晶化', price: 3, sell: 2, desc: '若完整牌库中至少 6 张贴纸牌，倍率×3.0', mods: [{ deckStickers: 6, xmult: 3 }] },
+  { id: 'sp_lastround', name: '断尾求生', price: 3, sell: 2, desc: '若剩余回合数为1，倍率+15', mods: [{ roundsEq: 1, mult: 15 }] },
+  { id: 'sp_decay', name: '吃枣药丸', price: 3, sell: 2, desc: '伤害+80，每次出牌伤害-5', mods: [{ decay: { base: 80, step: 5 } }] },
+  { id: 'sp_grow', name: '生长', price: 3, sell: 2, desc: '每次出牌伤害+15，战斗结束时清空', mods: [{ perPlay: 15 }] },
+  { id: 'sp_round40', name: '时间凝固', price: 3, sell: 2, desc: '每剩余1回合，伤害+40', mods: [{ perRound: 40 }] },
+  { id: 'sp_random', name: '请神上身', price: 3, sell: 2, desc: '每次出牌在 0–18 中随机取数加至倍率', mods: [{ random: 18 }] },
+  { id: 'sp_six', name: '666', price: 3, sell: 2, desc: '每持有1张6在手牌中，倍率+6', mods: [{ handRank: '6', mult: 6 }] },
+  { id: 'sp_luckyx', name: '好运来', price: 3, sell: 2, desc: '每触发1次幸运贴纸，倍率×0.2', mods: [{ luckyX: 0.2 }] },
+  { id: 'sp_four', name: '补天石', price: 3, sell: 2, desc: '出牌时若同时含火/光/暗/水元素，倍率×3.0', mods: [{ fourElements: true, xmult: 3 }] },
+  { id: 'sp_deckcard', name: '大胃王', price: 3, sell: 2, desc: '当前牌库每有1张牌，伤害+1', mods: [{ perDraw: 1 }] },
+  { id: 'sp_missing', name: '降本增效', price: 3, sell: 2, desc: '完整牌库每比54张少1张，倍率+2', mods: [{ perMissing: 2 }] },
+  { id: 'sp_empty', name: '物尽其用', price: 3, sell: 2, desc: '每1个空的装备槽位，获得0.5倍率', mods: [{ emptySlots: 0.5 }] },
 ];
 
 export function statsOf(items) {
@@ -130,9 +180,10 @@ export function statsOf(items) {
   const seen = {};
   const setCount = {};
   for (const it of items || []) {
-    if (!it || !it.part) continue;
-    const decay = seen[it.part] ? 0.7 : 1;
-    seen[it.part] = (seen[it.part] || 0) + 1;
+    if (!it) continue;
+    const pkey = it.part || it.id || 'x';
+    const decay = seen[pkey] ? 0.7 : 1;
+    seen[pkey] = (seen[pkey] || 0) + 1;
     if (it.set) setCount[it.set] = (setCount[it.set] || 0) + 1;
     const add = (k, v) => { r[k] = (r[k] || 0) + v * decay; };
     if (it.pts) add('pts', it.pts);

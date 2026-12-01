@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=407';
-import { CFG, SUITS } from './config.js?v=407';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=407';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=407';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=407';
+import { fmtNum } from './num.js?v=408';
+import { CFG, SUITS } from './config.js?v=408';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=408';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=408';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=408';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -243,7 +243,8 @@ function bestHands() {
       if (st.field && st.field.kind === 'repeatBan' && (st.fieldTypes || []).includes(ev.key)) return;
       if (st.field && st.field.kind === 'singleType' && st.lockType && st.lockType !== ev.key) return;
       const lv = (st.types[ev.key] || { level: 1 }).level;
-      const r = scoreHand(cards, { level: lv, banSuit: ban, hand: st.hand,
+      const bSetup = eqScoreSetup(st, cards, ev.key);
+      const r = scoreHand(cards, { level: lv, banSuit: ban, hand: st.hand, itemMods: bSetup.itemMods, ctx: bSetup.ctx,
         recycle: recycleBase, weakSuit: st.enemy && st.enemy.weak,
         multAdd: eqs.mult, typeMult: eqs.typeMult,
         pts: eqs.pts, weakPts: eqs.weakPts, weakMult: eqs.weakMult, eqXmult: eqs.xmult, allScore: eqs.allScore });
@@ -692,8 +693,11 @@ function render() {
   let score = '<span class="idle">牌型点数 × 倍率 × 弱点倍率 × 回收倍率 = 伤害</span>';
   if (st.selected.length) {
     const cards = hand.filter(c => st.selected.includes(c.uid) && !isHiddenCard(c));
+    const pvSetup = eqScoreSetup(st, cards);
     const r = scoreHand(cards, {
       level: (st.types && st.types[HT_KEY(cards)] && st.types[HT_KEY(cards)].level) || 1,
+      itemMods: pvSetup.itemMods,
+      ctx: pvSetup.ctx,
       banSuit: st.field && st.field.kind === 'ban' ? st.field.suit : null,
       hand,
       multAdd: equipStats(st).mult,

@@ -1,5 +1,5 @@
-import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=407';
-import { SAFE_INT } from './num.js?v=407';
+import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=408';
+import { SAFE_INT } from './num.js?v=408';
 
 // 牌型：基础点数/倍率 + 每级成长（用户 2026-11-28 表）
 export const HAND_TYPES = [
@@ -17,6 +17,22 @@ export const HAND_TYPES = [
   { key: 'high', name: '高牌', chips: 3, mult: 1, up: [3, 1] },
 ];
 export const HT_BY_KEY = Object.fromEntries(HAND_TYPES.map(h => [h.key, h]));
+// 牌型包含关系（用于装备的「牌型包含X」）
+const CONTAINS = {
+  pair: ['pair', 'twoPair', 'trips', 'fullHouse', 'quads', 'five', 'flushHouse', 'flushFive'],
+  twoPair: ['twoPair', 'fullHouse', 'flushHouse'],
+  trips: ['trips', 'fullHouse', 'quads', 'five', 'flushHouse', 'flushFive'],
+  straight: ['straight', 'straightFlush'],
+  flush: ['flush', 'flushHouse', 'flushFive', 'straightFlush'],
+};
+function cardMatch(c, m) {
+  if (m.suit && c.suit !== m.suit) return false;
+  if (m.ranks && m.ranks.indexOf(c.rank) < 0) return false;
+  if (m.parity === 'even' && (c.value % 2) !== 0) return false;
+  if (m.parity === 'odd' && (c.value % 2) === 0) return false;
+  if (m.sticker && (c.stickers || []).indexOf(m.sticker) < 0) return false;
+  return true;
+}
 
 let uidSeq = 1;
 export function makeCard(suit, rank) {
@@ -115,6 +131,61 @@ export function scoreHand(cards, opts = {}) {
     if (c.stickers.includes('gold')) gold += 3; // 黄金边框
   }
 
+  // —— 装备特效（计分阶段） ——
+  let itemX = 1;
+  const mods = opts.itemMods || [];
+  const ctx = opts.ctx || {};
+  const rnd2 = opts.rnd || Math.random;
+  if (mods.length) {
+    const luckyN = () => scoredCards.filter(c => (c.stickers || []).includes('lucky')).length;
+    for (const m of mods) {
+      if (m.card) {
+        let n = 0;
+        for (const c of scoredCards) if (cardMatch(c, m.card)) n++;
+        if (!n) continue;
+        if (m.chips) chips += m.chips * n;
+        if (m.mult) mult += m.mult * n;
+        if (m.gold) {
+          if (m.prob) { for (let i = 0; i < n; i++) if (rnd2() < m.prob) gold += m.gold; }
+          else gold += m.gold * n;
+        }
+        if (m.xmult) { for (let i = 0; i < n; i++) if (!m.prob || rnd2() < m.prob) itemX *= m.xmult; }
+        continue;
+      }
+      let ok = true;
+      if (m.type) ok = (m.mode === 'contains') ? (CONTAINS[m.type] || []).indexOf(ev.key) >= 0 : ev.key === m.type;
+      if (ok && m.sizeMax != null) ok = cards.length <= m.sizeMax;
+      if (ok && m.sizeEq != null) ok = cards.length === m.sizeEq;
+      if (ok && m.firstPlay) ok = !!ctx.firstPlay;
+      if (ok && m.lastPlay) ok = !!ctx.lastPlay;
+      if (ok && m.typePlayedBefore) ok = !!ctx.typePlayedBefore;
+      if (ok && m.handAll) ok = (ctx.hand || []).every(c => m.handAll.indexOf(c.suit) >= 0);
+      if (ok && m.deckStickers != null) ok = (ctx.deckStickers || 0) >= m.deckStickers;
+      if (ok && m.roundsEq != null) ok = ctx.rounds === m.roundsEq;
+      if (ok && m.fourElements) {
+        const suits = cards.map(c => c.suit);
+        ok = ['fire', 'light', 'dark', 'water'].every(x => suits.indexOf(x) >= 0);
+      }
+      if (!ok) continue;
+      const special = m.decay || m.perPlay || m.perRound || m.random || m.handRank || m.luckyX || m.perDraw || m.perMissing || m.emptySlots;
+      if (!special) {
+        if (m.chips) chips += m.chips;
+        if (m.mult) mult += m.mult;
+        if (m.xmult) itemX *= m.xmult;
+        if (m.gold) gold += m.gold;
+      }
+      if (m.decay) chips += m.decay.base - m.decay.step * (ctx.playsFloor || 0);
+      if (m.perPlay) chips += m.perPlay * (ctx.playsFloor || 0);
+      if (m.perRound) chips += m.perRound * (ctx.rounds || 0);
+      if (m.random) mult += Math.floor(rnd2() * (m.random + 1));
+      if (m.handRank) mult += (ctx.hand || []).filter(c => c.rank === m.handRank).length * m.mult;
+      if (m.luckyX) itemX += m.luckyX * luckyN();
+      if (m.perDraw) chips += m.perDraw * (ctx.drawCount || 0);
+      if (m.perMissing) mult += m.perMissing * Math.max(0, (ctx.deckBase || 54) - (ctx.deckSize || 0));
+      if (m.emptySlots) itemX += m.emptySlots * (ctx.emptySlots || 0);
+    }
+  }
+
   const recycled = (opts.excludeNow || allScore) ? [] : cards.filter(c => !ev.scored.has(c.uid) && !c.dead && !c.invalid);
   let weakCount = 0;
   if (opts.weakSuit) {
@@ -126,7 +197,7 @@ export function scoreHand(cards, opts = {}) {
   const weakMult = 1 + 0.1 * weakCount;
   const recycleMult = allScore ? 1 : 1 + 0.1 * ((opts.recycle || 0) + recycled.length);
   const eqWeak = opts.weakMult || 1, eqX = opts.eqXmult || 1;
-  let xmult = weakMult * recycleMult * eqWeak * eqX;
+  let xmult = weakMult * recycleMult * eqWeak * eqX * itemX;
   for (const c of scoredCards) if (c.stickers.includes('prism')) xmult *= 1.5;
   for (const c of hand) {
     if (c.stickers.includes('steel')) xmult *= 1.5;
@@ -150,6 +221,7 @@ export function scoreHand(cards, opts = {}) {
   if (eqX !== 1) fac.push({ n: Math.round(eqX * 100), d: 100 });
   let approx = chips * mult;
   for (const f of fac) approx = approx * f.n / f.d;
+  approx *= itemX;
   let exact = null;
   let total;
   if (approx <= SAFE_INT) {
@@ -158,6 +230,8 @@ export function scoreHand(cards, opts = {}) {
     let bn = BigInt(chips) * BigInt(mult);
     let bd = 1n;
     for (const f of fac) { bn *= BigInt(f.n); bd *= BigInt(f.d); }
+    bn *= BigInt(Math.round(itemX * 1000));
+    bd *= 1000n;
     exact = bn / bd;
     total = Number(exact);
     if (!Number.isFinite(total)) total = Number.MAX_VALUE;
