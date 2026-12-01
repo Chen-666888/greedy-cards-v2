@@ -101,6 +101,18 @@ export function makeEquip(partId, tierId, setId, rng = Math.random, growId = nul
   return item;
 }
 export function rollEquip(st, n, rng = Math.random) {
+  // 新装备池：从设计表里随机抽，不带部位限制
+  const pool = SPECIAL_EQUIPS.filter(e => e.id !== 'sp_allscore' || true);
+  const picked = [];
+  const idx = pool.map((_, i) => i);
+  for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
+  for (let i = 0; i < n; i++) {
+    const src = pool[idx[i % idx.length]];
+    picked.push(Object.assign({}, src, { id: src.id + '_' + Math.floor(rng() * 1e6), g: {} }));
+  }
+  return picked;
+}
+function oldRollEquip(st, n, rng = Math.random) {
   const out = [];
   const cyc = st.cycle || 1;
   const parts = PARTS.map(p => p.id);
@@ -173,10 +185,29 @@ export const SPECIAL_EQUIPS = [
   { id: 'sp_deckcard', name: '大胃王', price: 3, sell: 2, desc: '当前牌库每有1张牌，伤害+1', mods: [{ perDraw: 1 }] },
   { id: 'sp_missing', name: '降本增效', price: 3, sell: 2, desc: '完整牌库每比54张少1张，倍率+2', mods: [{ perMissing: 2 }] },
   { id: 'sp_empty', name: '物尽其用', price: 3, sell: 2, desc: '每1个空的装备槽位，获得0.5倍率', mods: [{ emptySlots: 0.5 }] },
+  // —— 属性 / 售价 / 金币 / 商店计数类 ——
+  { id: 'sp_flat3', name: '原石', price: 3, sell: 2, desc: '倍率+3', stat: { mult: 3 } },
+  { id: 'sp_decay15', name: '轰天炮', price: 4, sell: 2, desc: '倍率+15，每场战斗结束时倍率-3', decayMult: { start: 15, step: 3 } },
+  { id: 'sp_plays1', name: '兴奋剂', price: 4, sell: 2, desc: '出牌次数+1', stat: { plays: 1 } },
+  { id: 'sp_plays2', name: '岁月神偷', price: 4, sell: 2, desc: '出牌次数+2，手牌上限-1', stat: { plays: 2, hand: -1 } },
+  { id: 'sp_plays3', name: '高利贷', price: 4, sell: 3, desc: '出牌次数+3，回合数-1', stat: { plays: 3, rounds: -1 } },
+  { id: 'sp_endgold', name: '蜗式老方', price: 3, sell: 2, desc: '战斗结束时，金币+2', endGold: 2 },
+  { id: 'sp_selfsell', name: '传家宝', price: 3, sell: 2, desc: '战斗结束时，本装备售价+2', endSelfSell: 2 },
+  { id: 'sp_allsell', name: '加码', price: 3, sell: 2, desc: '战斗结束时，持有的每件装备售价+1', endAllSell: 1 },
+  { id: 'sp_sellatk', name: '纳米嵌合轮', price: 3, sell: 2, desc: '每计分1张物攻牌，1/2 概率本装备售价+1', sellOnAtk: { prob: 0.5, v: 1 } },
+  { id: 'sp_gold5', name: '丰收', price: 3, sell: 2, desc: '每拥有5金币，倍率+3', mods: [{ goldPer: 5, mult: 3 }] },
+  { id: 'sp_mincard', name: '点金', price: 3, sell: 2, desc: '将手牌中最小牌的点数翻倍，并添加至倍率', mods: [{ minCard: 2 }] },
+  { id: 'sp_leftsell', name: '噶韭菜', price: 3, sell: 2, desc: '将左侧所有装备的总售价添加至倍率', mods: [{ leftSell: true }] },
+  { id: 'sp_buy_charm', name: '先祖的传承', price: 4, sell: 3, desc: '每在商店购买1次护符，获得倍率×0.3', mods: [{ bought: 'charm', xmult: 0.3 }] },
+  { id: 'sp_buy_mod', name: '改造工艺', price: 4, sell: 3, desc: '每在商店购买1次卡牌改造，获得伤害+15', mods: [{ bought: 'mod', chips: 15 }] },
+  { id: 'sp_buy_type', name: '牌佬指南', price: 4, sell: 3, desc: '每在商店购买1次牌型升级，获得伤害+10', mods: [{ bought: 'type', chips: 10 }] },
+  { id: 'sp_buy_card', name: '打点行装', price: 4, sell: 3, desc: '每在商店购买1次新卡牌，获得倍率+5', mods: [{ bought: 'card', mult: 5 }] },
+  { id: 'sp_buy_equip', name: '宗师录', price: 4, sell: 3, desc: '每在商店购买1次装备，获得倍率×0.1', mods: [{ bought: 'equip', xmult: 0.1 }] },
+  { id: 'sp_buy_deco', name: '精工', price: 4, sell: 3, desc: '每在商店购买1次装饰，获得倍率+5', mods: [{ bought: 'deco', mult: 5 }] },
 ];
 
 export function statsOf(items) {
-  const r = { pts: 0, mult: 0, typeMult: {}, xmult: 1, gold: 0, recycle: 0, weakPts: 0, weakMult: 1, shopOff: 0, hand: 0, plays: 0, free: 0, freePlay: 0, extraPlay: 0, allScore: 0 };
+  const r = { pts: 0, mult: 0, typeMult: {}, xmult: 1, gold: 0, recycle: 0, weakPts: 0, weakMult: 1, shopOff: 0, hand: 0, plays: 0, rounds: 0, free: 0, freePlay: 0, extraPlay: 0, allScore: 0 };
   const seen = {};
   const setCount = {};
   for (const it of items || []) {
@@ -195,6 +226,11 @@ export function statsOf(items) {
     if (it.hand) add('hand', it.hand);
     for (const k in it.typeMult || {}) r.typeMult[k] = (r.typeMult[k] || 0) + it.typeMult[k] * decay;
     if (it.allScore) r.allScore = 1;
+    if (it.stat) { for (const k in it.stat) r[k] = (r[k] || 0) + it.stat[k] * decay; }
+    if (it.decayMult) {
+      const n = (it.g && it.g.battles) || 0;
+      r.mult += Math.max(0, it.decayMult.start - it.decayMult.step * n);
+    }
     if (it.sub) {
       const k = it.sub.k, v = it.sub.v;
       if (k === 'xmult') r.xmult *= (1 + v * decay);

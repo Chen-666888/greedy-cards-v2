@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=408';
-import { CFG, SUITS } from './config.js?v=408';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=408';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=408';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=408';
+import { fmtNum } from './num.js?v=409';
+import { CFG, SUITS } from './config.js?v=409';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=409';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=409';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=409';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -546,10 +546,8 @@ function renderEqSlots() {
   }).join('');
 }
 function eqListHtml() {
-  const parts = PARTS.map(p => `<div class="deqrow"><b>${p.name}</b>${TIERS.map(t => `<button class="deqbtn" data-eqpick="eq:${p.id}:${t.id}">${t.name}</button>`).join('')}</div>`).join('');
-  const grows = GROW.map(g => `<button class="deqbtn" data-eqpick="grow:${g.id}">${g.name}</button>`).join('');
-  const specials = SPECIAL_EQUIPS.map(e => `<button class="deqbtn" data-eqpick="sp:${e.id}">${e.name}</button>`).join('');
-  return parts + `<div class="deqrow"><b>特殊</b>${specials}</div><div class="deqrow"><b>成长</b>${grows}</div>`;
+  const sp = SPECIAL_EQUIPS.map(e => `<button class="deqbtn" data-eqpick="sp:${e.id}" title="${e.desc}">${e.name}</button>`).join('');
+  return `<div class="deqrow"><b>新装备</b>${sp}</div>`;
 }
 function openEqList() {
   document.getElementById('dev').classList.remove('on');
@@ -561,7 +559,7 @@ function pickEquip(key) {
   let item = null;
   if (key.indexOf('sp:') === 0) {
     const e = SPECIAL_EQUIPS.find(x => 'sp:' + x.id === key);
-    if (e) item = Object.assign({}, e, { id: e.id + '_' + Date.now() });
+    if (e) item = Object.assign({}, e, { id: e.id + '_' + Date.now(), g: {} });
   } else if (key.indexOf('grow:') === 0) {
     const g = GROW.find(x => 'grow:' + x.id === key);
     if (g) item = makeEquip(g.part, 'dark', null, Math.random, g.id);

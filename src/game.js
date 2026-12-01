@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=408';
-import { CFG, SUITS, RANKS } from './config.js?v=408';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=408';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=408';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=408';
+import { fmtNum } from './num.js?v=409';
+import { CFG, SUITS, RANKS } from './config.js?v=409';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=409';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=409';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=409';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -69,6 +69,18 @@ export function eqScoreSetup(st, cards, evKey) {
       firstPlay: (st.playsFloor || 0) === 0,
       lastPlay: st.playsLeft === 1 && st.rounds === 1,
       emptySlots: Math.max(0, 5 - eqCount),
+      gold: st.gold || 0,
+      bought: st.bought || {},
+      leftSell: (() => {
+        let sum = 0;
+        (st.equipped || []).forEach((it, i) => {
+          if (!it) return;
+          if ((it.mods || []).some(m => m.leftSell)) {
+            for (let j = 0; j < i; j++) { const x = st.equipped[j]; if (x) sum += (x.sell || 0); }
+          }
+        });
+        return sum;
+      })(),
     },
   };
 }
@@ -149,7 +161,7 @@ export function newRun(rnd = Math.random) {
 
 export function startFloor(st, floor) {
   st.floor = floor;
-  st.rounds = CFG.ROUNDS + (st.bRounds || 0);
+  st.rounds = Math.max(1, CFG.ROUNDS + (st.bRounds || 0) + (equipStats(st).rounds || 0));
   st.playsLeft = CFG.PLAYS + (st.bPlays || 0) + equipStats(st).plays;
   st.swapsLeft = CFG.SWAPS;
   st.phase = 'battle';
@@ -222,7 +234,7 @@ export function resetTable(st) {
 }
 
 export function refill(st) {
-  const size = (st.devHand || CFG.HAND_SIZE) + (st.bHand || 0);
+  const size = (st.devHand || CFG.HAND_SIZE) + (st.bHand || 0) + (equipStats(st).hand || 0);
   while (st.hand.length < size) {
     if (!st.drawPile.length) {
       if (!st.discardPile.length) break;
@@ -322,6 +334,12 @@ export function playSelected(st) {
     ? `${res.name}：${res.blocked}`
     : `${res.name} Lv.${res.level}：${fmtNum(res.chips)} × ${fmtNum(res.mult)} × ${res.xmult.toFixed(1)} = ${fmtNum(res.exact ?? res.total)}` +
       (res.discarded ? ` · 回收 ${res.discarded} 张` : ''));
+  const sellItems = (st.equipped || []).filter(it => it && it.sellOnAtk);
+  if (sellItems.length) {
+    const evS = evaluateHand(cards);
+    const atkN = eqs.allScore ? cards.filter(c => c.suit === 'atk').length : cards.filter(c => evS.scored.has(c.uid) && c.suit === 'atk').length;
+    for (const it of sellItems) for (let i = 0; i < atkN; i++) if (Math.random() < it.sellOnAtk.prob) it.sell = (it.sell || 0) + it.sellOnAtk.v;
+  }
   refill(st);
   if (f && f.kind === 'hades' && (st.equipped || []).length) st.hadesIdx = Math.floor(Math.random() * st.equipped.length);
   if (f && f.kind === 'forceSelect' && (!st.forcedUid || !st.hand.some(c => c.uid === st.forcedUid)) && st.hand.length) {
@@ -339,6 +357,13 @@ export function playSelected(st) {
       + (st.enemy.kind === 'boss' && hasCharm(st, 'bounty') ? 5 : 0);
     const goldPct = (equipStats(st).gold || 0);
     const gain = (st.field && st.field.kind === 'miser') ? 0 : Math.round((base + roundGold + bounty) * (1 + goldPct));
+    for (const it of st.equipped || []) {
+      if (!it) continue;
+      if (it.endGold) addGold(st, it.endGold);
+      if (it.endSelfSell) it.sell = (it.sell || 0) + it.endSelfSell;
+      if (it.endAllSell) for (const x of st.equipped) if (x) x.sell = (x.sell || 0) + it.endAllSell;
+      if (it.decayMult) { it.g = it.g || {}; it.g.battles = (it.g.battles || 0) + 1; }
+    }
     if (st.enemy.kind === 'boss') growPlus(st, 'g_charm', 1);
     addGold(st, gain);
     st.victory = { base, roundGold, bounty, gain, rounds: st.rounds };
@@ -700,12 +725,14 @@ export function togglePick(st, idx) {
   else if (p.chosen.length < p.need) p.chosen.push(idx);
 }
 
+function bumpBought(st, k) { st.bought = st.bought || {}; st.bought[k] = (st.bought[k] || 0) + 1; }
 export function confirmPick(st) {
   if (st.shopPick && st.shopPick.stage === 'equipItem') {
     if (!st.shopPick.chosen.length) { st.shopPick = null; return { ok: true }; }
     if (st.equipped.length >= 5) return { ok: false, msg: '装备栏已满（最多 5 件）' };
     const e = st.shopPick.options[st.shopPick.chosen[0]];
     st.equipped.push(e);
+    bumpBought(st, 'equip');
     pushLog(st, `获得装备：${e.name}`);
     st.shopPick = null;
     return { ok: true };
@@ -717,9 +744,11 @@ export function confirmPick(st) {
     const cards = p.chosen.map(uid => st.deck.find(c => c.uid === uid) || st.hand.find(c => c.uid === uid)).filter(Boolean);
     if (p.deco) {
       applyDeco(st, p.deco, cards);
+      bumpBought(st, 'deco');
       pushLog(st, `装饰：${p.deco.name} × ${cards.length} 张`);
     } else {
       applyMod(st, p.mod, cards);
+      bumpBought(st, 'mod');
       pushLog(st, `改造：${p.mod.name} × ${cards.length} 张`);
     }
     st.shopPick = null;
@@ -728,8 +757,10 @@ export function confirmPick(st) {
   if (!p.chosen.length) return { ok: false, msg: '至少选 1 个' };
   const picks = p.chosen.map(i => p.options[i]);
   if (p.id === 'charm') {
+    bumpBought(st, 'charm');
     applyCharm(st, picks[0]);
   } else if (p.id === 'type') {
+    bumpBought(st, 'type');
     const step = hasCharm(st, 'hammer') ? 2 : 1;
     for (const o of picks) {
       st.types[o.key] = st.types[o.key] || { level: 1 };
@@ -737,6 +768,7 @@ export function confirmPick(st) {
     }
     pushLog(st, `牌型升级：${picks.map(o => `${o.name} → Lv.${st.types[o.key].level}`).join('、')}`);
   } else {
+    bumpBought(st, 'card');
     for (const o of picks) {
       const card = { uid: 'c' + Math.random().toString(36).slice(2, 8), suit: o.suit, rank: o.rank, value: o.value, bonus: 0, mult: 0, xmult: 1, stickers: [] };
       if (o.enh) {

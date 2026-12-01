@@ -1,5 +1,5 @@
-import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=408';
-import { SAFE_INT } from './num.js?v=408';
+import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=409';
+import { SAFE_INT } from './num.js?v=409';
 
 // 牌型：基础点数/倍率 + 每级成长（用户 2026-11-28 表）
 export const HAND_TYPES = [
@@ -167,7 +167,7 @@ export function scoreHand(cards, opts = {}) {
         ok = ['fire', 'light', 'dark', 'water'].every(x => suits.indexOf(x) >= 0);
       }
       if (!ok) continue;
-      const special = m.decay || m.perPlay || m.perRound || m.random || m.handRank || m.luckyX || m.perDraw || m.perMissing || m.emptySlots;
+      const special = m.decay || m.perPlay || m.perRound || m.random || m.handRank || m.luckyX || m.perDraw || m.perMissing || m.emptySlots || m.goldPer || m.minCard || m.leftSell || m.bought;
       if (!special) {
         if (m.chips) chips += m.chips;
         if (m.mult) mult += m.mult;
@@ -183,6 +183,15 @@ export function scoreHand(cards, opts = {}) {
       if (m.perDraw) chips += m.perDraw * (ctx.drawCount || 0);
       if (m.perMissing) mult += m.perMissing * Math.max(0, (ctx.deckBase || 54) - (ctx.deckSize || 0));
       if (m.emptySlots) itemX += m.emptySlots * (ctx.emptySlots || 0);
+      if (m.goldPer) mult += Math.floor((ctx.gold || 0) / m.goldPer) * (m.mult || 0);
+      if (m.minCard) { const vals = (ctx.hand || []).map(c => c.rank === 'A' ? 10 : c.value); if (vals.length) mult += m.minCard * Math.min.apply(null, vals); }
+      if (m.leftSell) mult += (ctx.leftSell || 0);
+      if (m.bought) {
+        const n = (ctx.bought || {})[m.bought] || 0;
+        if (m.chips) chips += m.chips * n;
+        if (m.mult) mult += m.mult * n;
+        if (m.xmult) itemX += m.xmult * n;
+      }
     }
   }
 
