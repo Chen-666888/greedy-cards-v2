@@ -205,7 +205,8 @@ export const SPECIAL_EQUIPS = [
   { id: 'sp_buy_equip', name: '宗师录', price: 4, sell: 3, desc: '每在商店购买1次装备，获得倍率×0.1', mods: [{ bought: 'equip', xmult: 0.1 }] },
   { id: 'sp_buy_deco', name: '精工', price: 4, sell: 3, desc: '每在商店购买1次装饰，获得倍率+5', mods: [{ bought: 'deco', mult: 5 }] },
   // —— 第三批：计数 / 随机占位 / 触发类 ——
-  { id: 'sp_lvlchance', name: '机器学习', price: 4, sell: 3, desc: '计分前有 1/4 几率使本次牌型等级+1', chanceLevel: 0.25 },
+  { id: 'sp_lvlchance', name: '机器学习', price: 4, sell: 3, desc: '计分前有 1/4 几率永久升级本次牌型 1 级', chanceLevel: 0.25 },
+  { id: 'sp_firstup', name: '系统升级', price: 4, sell: 3, desc: '每场战斗首次计分时，永久升级该牌型 1 级', firstUp: 1 },
   { id: 'sp_tax', name: '扣税条例', price: 3, sell: 2, desc: '每打出1张贴纸牌，移除贴纸并获得倍率×0.1', taxSticker: 0.1 },
   { id: 'sp_straight8', name: '月盈缺', price: 3, sell: 2, desc: '每打出1次顺子，获得伤害+8', mods: [{ straightPlays: 8 }] },
   { id: 'sp_typeup', name: '牌佬之证', price: 3, sell: 2, desc: '每升级1次牌型，获得倍率×0.2', mods: [{ typeUps: 0.2 }] },

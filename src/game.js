@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=410';
-import { CFG, SUITS, RANKS } from './config.js?v=410';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=410';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=410';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=410';
+import { fmtNum } from './num.js?v=411';
+import { CFG, SUITS, RANKS } from './config.js?v=411';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=411';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=411';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=411';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -322,10 +322,18 @@ export function playSelected(st) {
   st.playSeq = (st.playSeq || 0) + 1;
   st.typePlays = st.typePlays || {}; st.typePlays[evKey] = (st.typePlays[evKey] || 0) + 1;
   st.typeLast = st.typeLast || {}; st.typeLast[evKey] = st.playSeq;
-  // 机器学习：计分前有几率本次牌型等级+1
-  let lvBonus = 0;
-  for (const it of st.equipped || []) if (it && it.chanceLevel && Math.random() < it.chanceLevel) lvBonus = 1;
-  const level = (st.types[evKey] || { level: 1 }).level + lvBonus;
+  // 机器学习：计分前有 1/4 几率永久升级该牌型
+  const upType = () => {
+    st.types = st.types || {};
+    st.types[evKey] = st.types[evKey] || { level: 1 };
+    st.types[evKey].level += 1;
+    st.typeUps = (st.typeUps || 0) + 1;
+    pushLog(st, `牌型升级：${NAME_BY_KEY[evKey]} → Lv.${st.types[evKey].level}`);
+  };
+  for (const it of st.equipped || []) if (it && it.chanceLevel && Math.random() < it.chanceLevel) upType();
+  // 系统升级：每场战斗首次计分时升级该牌型
+  if ((st.playsFloor || 0) === 0) for (const it of st.equipped || []) if (it && it.firstUp) { upType(); break; }
+  const level = (st.types[evKey] || { level: 1 }).level;
   const eqs = equipStats(st);
   const banSuit = st.field && st.field.kind === 'ban' ? st.field.suit : null;
   // 扣税条例：打出的贴纸牌移除贴纸，每张换 0.1 倍率
