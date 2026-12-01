@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=413';
-import { CFG, SUITS, RANKS } from './config.js?v=413';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=413';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=413';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=413';
+import { fmtNum } from './num.js?v=414';
+import { CFG, SUITS, RANKS } from './config.js?v=414';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=414';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=414';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=414';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -23,11 +23,12 @@ function hash(n) {
   return h;
 }
 
-const FIELD_POOL = ['ban', 'meme', 'curse', 'curseX', 'repeatBan', 'singleType', 'forceSelect', 'flip1', 'flip2', 'flip4', 'gamble', 'miser', 'hades', 'fiveOnly'];
+// 随机启用的场地（其余效果保留在开发者面板里手动测试）
+const FIELD_POOL = ['ban', 'meme', 'curse', 'miser', 'fiveOnly'];
 export const FIELD_NAMES = {
   ban: '禁令', meme: '迷因', curse: '血源诅咒', curseX: '血源诅咒·超', repeatBan: '圣斗士',
   singleType: '理想乡', forceSelect: '十二试炼', flip1: '离谱·超', flip2: '离谱·改', flip4: '离谱',
-  gamble: '孤注一掷', miser: '守财奴', hades: '冥王的注视', fiveOnly: '非5条不计分',
+  gamble: '孤注一掷', miser: '守财奴', hades: '冥王的注视', fiveOnly: '五芒星',
 };
 /** 按 key 生成场地（开发者手动控制用） */
 export function buildField(id, suitOverride) {
@@ -47,7 +48,7 @@ export function buildField(id, suitOverride) {
     case 'gamble': return { kind: 'gamble', text: '孤注一掷：本层只有 1 回合' };
     case 'miser': return { kind: 'miser', text: '守财奴：击杀不再获得金币' };
     case 'hades': return { kind: 'hades', text: '冥王的注视：随机 1 件装备失效' };
-    case 'fiveOnly': return { kind: 'fiveOnly', text: '阵型要求：出牌不足 5 张无法计分' };
+    case 'fiveOnly': return { kind: 'fiveOnly', text: '五芒星：出牌不足 5 张无法计分' };
   }
   return null;
 }
@@ -84,6 +85,7 @@ function makeField(floor, kind) {
     case 'gamble': return { kind: 'gamble', text: '孤注一掷：本层只有 1 回合' };
     case 'miser': return { kind: 'miser', text: '守财奴：击杀不再获得金币' };
     case 'hades': return { kind: 'hades', text: '冥王的注视：随机 1 件装备失效' };
+    case 'fiveOnly': return { kind: 'fiveOnly', text: '五芒星：出牌不足 5 张无法计分' };
   }
   return null;
 }

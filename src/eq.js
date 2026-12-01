@@ -191,7 +191,7 @@ export const SPECIAL_EQUIPS = [
   { id: 'sp_plays1', name: '兴奋剂', price: 4, sell: 2, desc: '出牌次数+1', stat: { plays: 1 } },
   { id: 'sp_plays2', name: '岁月神偷', price: 4, sell: 2, desc: '出牌次数+2，手牌上限-1', stat: { plays: 2, hand: -1 } },
   { id: 'sp_plays3', name: '高利贷', price: 4, sell: 3, desc: '出牌次数+3，回合数-1', stat: { plays: 3, rounds: -1 } },
-  { id: 'sp_endgold', name: '蜗式老方', price: 3, sell: 2, desc: '战斗结束时，金币+2', endGold: 2 },
+  { id: 'sp_endgold', name: '额外收入', price: 3, sell: 2, desc: '战斗结束时，金币+2', endGold: 2 },
   { id: 'sp_selfsell', name: '传家宝', price: 3, sell: 2, desc: '战斗结束时，本装备售价+2', endSelfSell: 2 },
   { id: 'sp_allsell', name: '加码', price: 3, sell: 2, desc: '战斗结束时，持有的每件装备售价+1', endAllSell: 1 },
   { id: 'sp_sellatk', name: '纳米嵌合轮', price: 3, sell: 2, desc: '每计分1张物攻牌，1/2 概率本装备售价+1', sellOnAtk: { prob: 0.5, v: 1 } },
