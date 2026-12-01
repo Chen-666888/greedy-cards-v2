@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=416';
-import { CFG, SUITS } from './config.js?v=416';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=416';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=416';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=416';
+import { fmtNum } from './num.js?v=417';
+import { CFG, SUITS } from './config.js?v=417';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=417';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=417';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=417';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -507,6 +507,11 @@ function tryDevUnlock() {
   toast('已进入开发者模式');
 }
 
+function openLogPanel() {
+  const list = (st.log || []).slice(0, 30).map((x, i) => `<div class="logitem"><span>${i + 1}</span><em>${x}</em></div>`).join('') || '<div class="dline empty">还没有记录</div>';
+  document.getElementById('logList').innerHTML = list;
+  document.getElementById('logpanel').classList.add('on');
+}
 function openShopInfo() {
   document.getElementById('shopinfoBody').innerHTML = shopCatalogHtml();
   document.getElementById('shopinfo').classList.add('on');
@@ -769,10 +774,7 @@ function render() {
   $('#fplays').textContent = st.playsLeft;
   $('#fswaps').textContent = st.swapsLeft == null ? CFG.SWAPS : st.swapsLeft;
   $('#fdeck').textContent = `${st.drawPile.length}/${st.deck.length}`;
-  $('#logbox').innerHTML = `<div class="logline">${(st.log || [])[0] || ''}</div><button class="mini" id="logToggle">${logOpen ? '收起记录' : '展开记录'}</button>`;
-  const lbEl = document.getElementById('logbox');
-  if (lbEl) lbEl.classList.toggle('on', logOpen);
-  if (logOpen) $('#logbox').innerHTML += `<div class="logall">${(st.log || []).slice(0, 30).map(x => `<div>${x}</div>`).join('')}</div>`;
+  $('#logbox').innerHTML = `<div class="logline">${(st.log || [])[0] || ''}</div><button class="mini" id="logOpen">打开记录</button>`;
 
   const inShop = st.phase === 'shop';
   document.body.classList.toggle('shopmode', inShop);
@@ -914,15 +916,8 @@ document.addEventListener('click', ev => {
   const sl = ev.target.closest('[data-sell],[data-shopsell]');
   if (sl) { const i = Number(sl.dataset.sell ?? sl.dataset.shopsell); const it = (st.equipped || [])[i]; if (!it) return; if (confirm2 && !confirm(`出售「${it.name}」？`)) return; const r = sellEquip(st, i); if (!r.ok) alert(r.msg); render(); return; }
   if (ev.target.id === 'closeSettings') { document.getElementById('settings').classList.remove('on'); return; }
-  if (ev.target.closest('#logbox')) {
-    logOpen = !logOpen;
-    render();
-    if (logOpen) {
-      const lb = document.getElementById('logbox');
-      if (lb && lb.scrollIntoView) { try { lb.scrollIntoView({ block: 'end', behavior: 'smooth' }); } catch (e) {} }
-    }
-    return;
-  }
+  if (ev.target.closest('#logbox')) { openLogPanel(); return; }
+  if (ev.target.id === 'logClose') { document.getElementById('logpanel').classList.remove('on'); return; }
   if (ev.target.id === 'sortRank') { sortHand(st, 'rank'); toast('按点数排序！'); render(); return; }
   if (ev.target.id === 'sortSuit') { sortHand(st, 'suit'); toast('按花色排序！'); render(); return; }
   if (ev.target.id === 'hint') { hintStep(); render(); return; }
