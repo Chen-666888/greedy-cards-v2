@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=415';
-import { CFG, SUITS, RANKS } from './config.js?v=415';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=415';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=415';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=415';
+import { fmtNum } from './num.js?v=416';
+import { CFG, SUITS, RANKS } from './config.js?v=416';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=416';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=416';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=416';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -332,6 +332,7 @@ export function swapCards(st) {
   st.discardPile.push(...cards);
   st.selected = [];
   st.swapsLeft--;
+  st.swapCount = (st.swapCount || 0) + 1;
   refill(st);
   sortHand(st, st.sortMode || 'rank');
   pushLog(st, `换牌 ${cards.length} 张（剩余 ${st.swapsLeft} 次）`);

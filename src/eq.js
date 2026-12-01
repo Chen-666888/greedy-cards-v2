@@ -101,8 +101,9 @@ export function makeEquip(partId, tierId, setId, rng = Math.random, growId = nul
   return item;
 }
 export function rollEquip(st, n, rng = Math.random) {
-  // 新装备池：从设计表里随机抽，不带部位限制
-  const pool = SPECIAL_EQUIPS.filter(e => e.id !== 'sp_allscore' || true);
+  // 新装备池：从设计表里随机抽，不带部位限制；已穿戴的同名装备不再出现
+  const owned = new Set((st.equipped || []).filter(Boolean).map(e => e.name));
+  const pool = SPECIAL_EQUIPS.filter(e => !owned.has(e.name));
   const picked = [];
   const idx = pool.map((_, i) => i);
   for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = idx[i]; idx[i] = idx[j]; idx[j] = t; }

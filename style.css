@@ -493,3 +493,9 @@ select { background: #0f0c09; color: #e8dcc0; border: 1px solid #6b5a3c; border-
 
 .blocked { color: #e08a6a; font-weight: 600; }
 .eslot5.broken { border-style: solid; border-color: #a03a2a; color: #d0674f; }
+
+.logall { max-height: 40vh; overflow-y: auto; }
+
+/* 展开记录时浮在底部，避免被页面滚动吃掉 */
+#logbox.on { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 60; max-height: 60vh; overflow-y: auto;
+  background: #1a1512; border: 1px solid #5a4526; box-shadow: 0 -6px 24px rgba(0, 0, 0, .6); }

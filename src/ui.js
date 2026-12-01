@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=415';
-import { CFG, SUITS } from './config.js?v=415';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=415';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=415';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=415';
+import { fmtNum } from './num.js?v=416';
+import { CFG, SUITS } from './config.js?v=416';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=416';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=416';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=416';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -366,6 +366,37 @@ function bagDeckHtml(st) {
     : '<div class="dline empty">还没有被改造的牌</div>';
   return head + rows + `<div class="dlist"><b>被改造的牌 ${changed.length} 张</b>${list}</div>`;
 }
+function statsHtml() {
+  const rs = st.runStats || {};
+  const mins = Math.floor((Date.now() - (st.startedAt || Date.now())) / 60000);
+  const bought = st.bought || {};
+  const boughtAll = Object.keys(bought).reduce((a, k) => a + bought[k], 0);
+  const d = st.destroy || {};
+  const typeRows = Object.keys(st.typePlays || {}).sort((a, b) => st.typePlays[b] - st.typePlays[a])
+    .map(k => `<div class="dline"><span class="drs">${HT_NAME[k] || k}</span><span>${st.typePlays[k]} 次</span></div>`).join('') || '<div class="dline empty">还没有出牌</div>';
+  const row = (k, v) => `<div class="dline"><span class="drs">${k}</span><span>${v}</span></div>`;
+  return `<div class="bagrow">
+    ${row('当前进度', `循环 ${st.cycle} · 第 ${st.floor} 层`)}
+    ${row('游戏时长', `${mins} 分钟`)}
+    ${row('最高单次伤害', fmtNum(rs.maxHit || 0))}
+    ${row('击杀数', rs.kills || 0)}
+    ${row('出牌次数', st.playSeq || 0)}
+    ${row('换牌次数', st.swapCount || 0)}
+    ${row('金币获得', st.goldEarned || 0)}
+    ${row('金币花费', st.goldSpent || 0)}
+    ${row('当前金币', st.gold || 0)}
+  </div>
+  <div class="bagrow">
+    ${row('牌型升级次数', st.typeUps || 0)}
+    ${row('新卡加入牌库', st.cardsAdded || 0)}
+    ${row('打出的顺子', st.straightPlays || 0)}
+    ${row('摧毁（偶数/奇数/破损）', `${d.even || 0} / ${d.odd || 0} / ${d.broken || 0}`)}
+    ${row('商店购买总数', boughtAll)}
+    ${row('牌库张数', st.deck.length)}
+    ${row('装备 / 护符', `${(st.equipped || []).filter(Boolean).length} / ${(st.charms || []).length}`)}
+  </div>
+  <div class="bagrow"><b>牌型使用次数</b>${typeRows}</div>`;
+}
 function openBag() {
  try {
   const eqs = (st.equipped || []).filter(it => it && it.part);
@@ -379,12 +410,13 @@ function openBag() {
       ? `<tr><td>${h.name}${lv}级</td><td>${cnt} 次</td><td>${chips}×${mult}</td></tr>`
       : `<tr class="lock"><td>${h.name}（未解锁）</td><td>—</td><td>${h.chips}×${h.mult}</td></tr>`;
   }).join('');
-  const tabs = [['equip','装备'],['charm','护符'],['type','牌型'],['deck','牌库']];
+  const tabs = [['equip','装备'],['charm','护符'],['type','牌型'],['deck','牌库'],['stats','统计']];
   const tabbar = tabs.map(([k, n]) => `<button class="bagtab ${bagTab === k ? 'on' : ''}" data-bagtab="${k}">${n}</button>`).join('');
   let content = '';
   if (bagTab === 'equip') content = `<div class="bagrow">${eqs.map((e, k) => `<div class="eqline"><b>${e.name}</b> · ${e.desc}${e.grow ? `<small class="gprog">${growText(e)}</small>` : ''}<button class="mini sellbtn" data-sell="${(st.equipped || []).indexOf(e)}">出售 ${e.sell != null ? e.sell : 2} 金</button></div>`).join('') || '空'}</div>`;
   else if (bagTab === 'charm') content = `<div class="bagrow">${charms.map(c => `<b>${c.name}</b> · ${c.desc}`).join('<br>') || '空'}</div>`;
   else if (bagTab === 'type') content = `<table class="htab"><tr><th>牌型等级</th><th>出牌次数</th><th>伤害×倍率</th></tr>${typeRows}</table>`;
+  else if (bagTab === 'stats') content = statsHtml();
   else content = `<div class="bagdeck"><div class="dhead"><span>${bagView === 'cur' ? '当前牌库一览' : '完整牌库一览'}</span><button class="mini" id="bagSwap">切换牌库</button></div>${bagDeckHtml(st)}</div>`;
   $('#bagBody').innerHTML = `<div class="bagtabs">${tabbar}</div><div class="bagcontent">${content}</div>`;
   document.getElementById('bag').classList.add('on');
@@ -738,6 +770,8 @@ function render() {
   $('#fswaps').textContent = st.swapsLeft == null ? CFG.SWAPS : st.swapsLeft;
   $('#fdeck').textContent = `${st.drawPile.length}/${st.deck.length}`;
   $('#logbox').innerHTML = `<div class="logline">${(st.log || [])[0] || ''}</div><button class="mini" id="logToggle">${logOpen ? '收起记录' : '展开记录'}</button>`;
+  const lbEl = document.getElementById('logbox');
+  if (lbEl) lbEl.classList.toggle('on', logOpen);
   if (logOpen) $('#logbox').innerHTML += `<div class="logall">${(st.log || []).slice(0, 30).map(x => `<div>${x}</div>`).join('')}</div>`;
 
   const inShop = st.phase === 'shop';
@@ -880,7 +914,15 @@ document.addEventListener('click', ev => {
   const sl = ev.target.closest('[data-sell],[data-shopsell]');
   if (sl) { const i = Number(sl.dataset.sell ?? sl.dataset.shopsell); const it = (st.equipped || [])[i]; if (!it) return; if (confirm2 && !confirm(`出售「${it.name}」？`)) return; const r = sellEquip(st, i); if (!r.ok) alert(r.msg); render(); return; }
   if (ev.target.id === 'closeSettings') { document.getElementById('settings').classList.remove('on'); return; }
-  if (ev.target.closest('#logbox')) { logOpen = !logOpen; render(); return; }
+  if (ev.target.closest('#logbox')) {
+    logOpen = !logOpen;
+    render();
+    if (logOpen) {
+      const lb = document.getElementById('logbox');
+      if (lb && lb.scrollIntoView) { try { lb.scrollIntoView({ block: 'end', behavior: 'smooth' }); } catch (e) {} }
+    }
+    return;
+  }
   if (ev.target.id === 'sortRank') { sortHand(st, 'rank'); toast('按点数排序！'); render(); return; }
   if (ev.target.id === 'sortSuit') { sortHand(st, 'suit'); toast('按花色排序！'); render(); return; }
   if (ev.target.id === 'hint') { hintStep(); render(); return; }
