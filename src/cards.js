@@ -1,5 +1,5 @@
-import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=398';
-import { SAFE_INT } from './num.js?v=398';
+import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=399';
+import { SAFE_INT } from './num.js?v=399';
 
 // 牌型：基础点数/倍率 + 每级成长（用户 2026-11-28 表）
 export const HAND_TYPES = [
@@ -107,10 +107,10 @@ export function scoreHand(cards, opts = {}) {
   const scoredCards = cards.filter(c => ev.scored.has(c.uid));
   for (const c of scoredCards) {
     if (banSuit && c.suit === banSuit) continue; // 禁令：不记分
-    const v = (c.rank === 'A' ? 10 : c.value) + (c.bonus || 0);
+    const v = (c.rank === 'A' ? 10 : c.value) + (c.bonus || 0) + (c.enchBonus || 0);
     chips += v;
     if (c.stickers.includes('combo')) chips += v; // 连击边框：重新触发 1 次
-    mult += c.mult || 0;
+    mult += (c.mult || 0) + (c.enchMult || 0);
     if (c.stickers.includes('gold')) gold += 3; // 黄金边框
   }
 

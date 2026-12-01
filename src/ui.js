@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=398';
-import { CFG, SUITS } from './config.js?v=398';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=398';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=398';
-import { PARTS, TIERS, SETS, GROW, makeEquip } from './eq.js?v=398';
+import { fmtNum } from './num.js?v=399';
+import { CFG, SUITS } from './config.js?v=399';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=399';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=399';
+import { PARTS, TIERS, SETS, GROW, makeEquip } from './eq.js?v=399';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -20,6 +20,8 @@ function showCardDetail(c) {
   if (c.bonus) rows.push(['贴纸 · 力量', `攻击点数 +${c.bonus}`]);
   if (c.mult) rows.push(['贴纸 · 倍率', `倍率 +${c.mult}`]);
   if (c.ench) rows.push(['附魔', { atk: '攻击 +50', int: '倍率 +8', mp: '倍率 ×1.5' }[c.ench]]);
+  if (c.enchBonus) rows.push(['附魔 · 攻击', `攻击点数 +${c.enchBonus}`]);
+  if (c.enchMult) rows.push(['附魔 · 倍率', `倍率 +${c.enchMult}`]);
   const md = Object.fromEntries(MODS.map(m => [m.id, m]));
   const dd = Object.fromEntries(DECOS.map(d => [d.id, d]));
   const map = { broken: 'm_broken', steel: 'm_steel', charge: 'm_charge', lucky: 'm_lucky', gold: 'd_gold', combo: 'd_combo', prism: 'd_prism', upgrade: 'd_upgrade' };
@@ -408,6 +410,44 @@ function openShopInfo() {
   document.getElementById('shopinfo').classList.add('on');
 }
 let deSel = [];
+// —— 编辑牌库专用：贴纸 / 附魔 / 边框 三层各自独立，只覆盖同类 ——
+const STICKER_TAGS = ['broken', 'steel', 'charge', 'lucky'];
+const BORDER_TAGS = ['gold', 'combo', 'upgrade'];
+const LAYER_MODS = ['m_str', 'm_mult', 'm_broken', 'm_steel', 'm_charge', 'm_lucky'];
+const LAYER_DECOS = ['d_gold', 'd_combo', 'd_upgrade', 'd_atk', 'd_mult', 'd_prism'];
+function dropTags(c, tags) { c.stickers = (c.stickers || []).filter(t => tags.indexOf(t) < 0); }
+/** 把老式（商店写入 bonus/mult）的附魔数值挪到独立字段，避免被贴纸覆盖 */
+function normalizeCard(c) {
+  if (c.ench && c.enchBonus == null && c.enchMult == null) {
+    if (c.ench === 'atk' && c.bonus) { c.enchBonus = c.bonus; delete c.bonus; }
+    if (c.ench === 'int' && c.mult) { c.enchMult = c.mult; delete c.mult; }
+  }
+  if (!c.stickers) c.stickers = [];
+}
+function devSticker(c, mod) {
+  normalizeCard(c);
+  dropTags(c, STICKER_TAGS);
+  delete c.bonus; delete c.mult;
+  if (mod.id === 'm_str') c.bonus = 20;
+  if (mod.id === 'm_mult') c.mult = 3;
+  if (mod.id === 'm_broken') c.stickers.push('broken');
+  if (mod.id === 'm_steel') c.stickers.push('steel');
+  if (mod.id === 'm_charge') c.stickers.push('charge');
+  if (mod.id === 'm_lucky') c.stickers.push('lucky');
+}
+function devDeco(c, deco) {
+  normalizeCard(c);
+  if (deco.id === 'd_gold' || deco.id === 'd_combo' || deco.id === 'd_upgrade') {
+    dropTags(c, BORDER_TAGS);
+    c.stickers.push(deco.id === 'd_gold' ? 'gold' : deco.id === 'd_combo' ? 'combo' : 'upgrade');
+    return;
+  }
+  dropTags(c, ['prism']);
+  delete c.ench; delete c.enchBonus; delete c.enchMult;
+  if (deco.id === 'd_atk') { c.ench = 'atk'; c.enchBonus = 50; }
+  if (deco.id === 'd_mult') { c.ench = 'int'; c.enchMult = 8; }
+  if (deco.id === 'd_prism') { c.ench = 'mp'; c.stickers.push('prism'); }
+}
 function deckOpsHtml() {
   const mods = MODS.map(m => `<option value="mod:${m.id}">改造 · ${m.name}</option>`).join('');
   const decos = DECOS.filter(d => d.target === 'card').map(d => `<option value="deco:${d.id}">装饰 · ${d.name}</option>`).join('');
@@ -466,11 +506,13 @@ function applyDeckEdit() {
     const mod = MODS.find(m => 'mod:' + m.id === op);
     if (mod.id === 'm_copy' && cards.length !== 2) { toast('手牌复制需要选 2 张'); return; }
     if (mod.max && cards.length > mod.max) { toast(`最多 ${mod.max} 张`); return; }
-    applyMod(st, mod, cards);
+    if (LAYER_MODS.indexOf(mod.id) >= 0) cards.forEach(c => devSticker(c, mod));
+    else applyMod(st, mod, cards);
     toast(`改造：${mod.name} × ${cards.length}`);
   } else {
     const deco = DECOS.find(d => 'deco:' + d.id === op);
-    applyDeco(st, deco, cards);
+    if (LAYER_DECOS.indexOf(deco.id) >= 0) cards.forEach(c => devDeco(c, deco));
+    else applyDeco(st, deco, cards);
     toast(`装饰：${deco.name} × ${cards.length}`);
   }
   deSel = [];
