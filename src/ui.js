@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=412';
-import { CFG, SUITS } from './config.js?v=412';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=412';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=412';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=412';
+import { fmtNum } from './num.js?v=413';
+import { CFG, SUITS } from './config.js?v=413';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=413';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=413';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=413';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -224,9 +224,13 @@ function fieldBlockMsg(cards) {
   const k = evaluateHand(cards).key;
   if (f.kind === 'repeatBan' && (st.fieldTypes || []).includes(k)) return '圣斗士：重复牌型无法造成伤害';
   if (f.kind === 'singleType' && st.lockType && st.lockType !== k) return `理想乡：本层只能打出「${HT_NAME[st.lockType]}」`;
+  if (f.kind === 'fiveOnly' && cards.length < 5) return '打出的牌数量不足5张，无法计分！';
   return '';
 }
+let hintFillCap = 5;
 function bestHands() {
+  const fourEq0 = (st.equipped || []).some(it => it && (it.mods || []).some(m => m.sizeEq === 4));
+  hintFillCap = (st.field && st.field.kind === 'fiveOnly') ? 5 : (fourEq0 ? 4 : 5);
   const cs = st.hand.filter(c => !isHiddenCard(c)), ban = st.field && st.field.kind === 'ban' ? st.field.suit : null;
   const eqs = equipStats(st);
   const recycleBase = (st.floorRecycle || 0) + (eqs.recycle || 0);
@@ -238,7 +242,7 @@ function bestHands() {
     if (i === cs.length) {
       if (!pick.length) return;
       const scored = pick.map(k => cs[k]);
-      const cards = (autoRec && !eqs.allScore) ? fillRecycle(scored) : scored;
+      const cards = (autoRec && !eqs.allScore) ? fillRecycle(scored, hintFillCap) : scored;
       const ev = evaluateHand(cards);
       if (st.field && st.field.kind === 'repeatBan' && (st.fieldTypes || []).includes(ev.key)) return;
       if (st.field && st.field.kind === 'singleType' && st.lockType && st.lockType !== ev.key) return;
@@ -260,14 +264,18 @@ function bestHands() {
     rec(i + 1); pick.push(i); rec(i + 1); pick.pop();
   }
   rec(0);
+  const fourEq = (st.equipped || []).some(it => it && (it.mods || []).some(m => m.sizeEq === 4));
+  const prefSize = (st.field && st.field.kind === 'fiveOnly') ? 5 : (fourEq ? 4 : 0);
+  let pool = all;
+  if (prefSize) { const fit = all.filter(x => x.cards.length === prefSize); if (fit.length) pool = fit; }
   const bestByType = {};
-  for (const x of all) bestByType[x.key] = Math.max(bestByType[x.key] || 0, x.total);
-  all.sort((a, b) => (bestByType[b.key] - bestByType[a.key]) || (b.total - a.total));
-  return all.slice(0, 80);
+  for (const x of pool) bestByType[x.key] = Math.max(bestByType[x.key] || 0, x.total);
+  pool.sort((a, b) => (bestByType[b.key] - bestByType[a.key]) || (b.total - a.total));
+  return pool.slice(0, 80);
 }
 /** 自动回收：把推荐的计分牌补到 5 张，优先点数最小的单牌，其次同点数里点数最小的 */
-function fillRecycle(scored) {
-  const size = Math.min(5, st.hand.filter(c => !isHiddenCard(c)).length);
+function fillRecycle(scored, cap) {
+  const size = Math.min(cap || 5, st.hand.filter(c => !isHiddenCard(c)).length);
   const out = scored.slice();
   if (out.length >= size) return out;
   const used = new Set(out.map(c => c.uid));
@@ -440,6 +448,9 @@ function fillDevInputs() {
   document.getElementById('dvHand').value = st.devHand || CFG.HAND_SIZE;
   document.getElementById('dvFloor').value = st.floor;
   document.getElementById('deOp').innerHTML = deckOpsHtml();
+  const fsel = document.getElementById('dvField');
+  fsel.innerHTML = '<option value="">无</option>' + Object.keys(FIELD_NAMES).map(k => `<option value="${k}">${FIELD_NAMES[k]}</option>`).join('');
+  if (st.field && st.field.kind === 'flip') fsel.value = 'flip' + (st.field.n || 1);
 }
 function devUnlocked() { try { return sessionStorage.getItem('ktp2_dev_ok') === '1'; } catch (e) { return false; } }
 function openDev() {
@@ -837,6 +848,15 @@ document.addEventListener('click', ev => {
   if (ev.target.id === 'devUnlock') { tryDevUnlock(); return; }
   if (ev.target.id === 'devGateClose') { document.getElementById('dev').classList.remove('on'); return; }
   if (ev.target.id === 'dvClose') { document.getElementById('dev').classList.remove('on'); return; }
+  if (ev.target.id === 'dvFieldApply') {
+    const id = document.getElementById('dvField').value;
+    st.field = id ? buildField(id) : null;
+    refreshFieldState(st);
+    if (st.field && st.field.kind === 'gamble') st.rounds = 1;
+    render();
+    toast(st.field ? `场地：${st.field.text}` : '已清除场地');
+    return;
+  }
   if (ev.target.id === 'dvApply') { const d = readDev(); if (!d) return; applyDev(d); render(); toast('已应用'); return; }
   if (ev.target.id === 'dvSave') { const d = readDev(); if (!d) return; saveDev(d); applyDev(d); render(); toast('已保存，下次进入自动套用'); return; }
   if (ev.target.id === 'dvReset') {
@@ -913,7 +933,14 @@ document.addEventListener('click', ev => {
   if (ev.target.id === 'shopSortRank') { sortHand(st, 'rank'); toast('按点数排序！'); render(); return; }
   if (ev.target.id === 'shopSortSuit') { sortHand(st, 'suit'); toast('按花色排序！'); render(); return; }
   if (ev.target.id === 'pickok') {
-    if (!st.shopPick) { const o = st.shop[Math.min(st.shopSel || 0, st.shop.length - 1)]; const r = openTier(st, o.id, Math.min(st.shopSel || 0, st.shop.length - 1)); if (!r.ok) toast(r.msg); }
+    if (!st.shopPick) {
+      const idx0 = Math.min(st.shopSel || 0, st.shop.length - 1);
+      const o = st.shop[idx0];
+      const cost = priceOf(st, o.price);
+      if (confirm2 && !confirm(`花 ${cost} 金进入「${o.name}」？进入后不再退款`)) return;
+      const r = openTier(st, o.id, idx0);
+      if (!r.ok) toast(r.msg);
+    }
     else if (st.shopPick.stage === 'mod' || st.shopPick.stage === 'deco') {
       const p = st.shopPick, opt = p.options[p.sel || 0];
       if (!p.chosen.length) { toast('至少要选 1 张牌'); render(); return; }
@@ -944,7 +971,13 @@ document.addEventListener('click', ev => {
     else { st.phase = 'idle'; }
     render(); return;
   }
-  if (ev.target.id === 'refresh') { const r = refreshShop(st); if (!r.ok) alert(r.msg); render(); return; }
+  if (ev.target.id === 'refresh') {
+    const rc = shopRefreshCost(st);
+    if (confirm2 && !confirm(rc === 0 ? '免费刷新商店？' : `花 ${rc} 金刷新商店？`)) return;
+    const r = refreshShop(st);
+    if (!r.ok) alert(r.msg);
+    render(); return;
+  }
   if (ev.target.id === 'next') { nextFloor(st); render(); return; }
   if (ev.target.id === 'restart') { if (confirm2 && !confirm('重开会清空当前存档，确定？')) return; clearSave(); st = newRun(); render(); showStart(null); return; }
   if (ev.target.id === 'restart2') { clearSave(); st = newRun(); render(); showStart(null); return; }

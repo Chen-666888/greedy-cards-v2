@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=412';
-import { CFG, SUITS, RANKS } from './config.js?v=412';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=412';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=412';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=412';
+import { fmtNum } from './num.js?v=413';
+import { CFG, SUITS, RANKS } from './config.js?v=413';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=413';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=413';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=413';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -23,7 +23,45 @@ function hash(n) {
   return h;
 }
 
-const FIELD_POOL = ['ban', 'meme', 'curse', 'curseX', 'repeatBan', 'singleType', 'forceSelect', 'flip1', 'flip2', 'flip4', 'gamble', 'miser', 'hades'];
+const FIELD_POOL = ['ban', 'meme', 'curse', 'curseX', 'repeatBan', 'singleType', 'forceSelect', 'flip1', 'flip2', 'flip4', 'gamble', 'miser', 'hades', 'fiveOnly'];
+export const FIELD_NAMES = {
+  ban: '禁令', meme: '迷因', curse: '血源诅咒', curseX: '血源诅咒·超', repeatBan: '圣斗士',
+  singleType: '理想乡', forceSelect: '十二试炼', flip1: '离谱·超', flip2: '离谱·改', flip4: '离谱',
+  gamble: '孤注一掷', miser: '守财奴', hades: '冥王的注视', fiveOnly: '非5条不计分',
+};
+/** 按 key 生成场地（开发者手动控制用） */
+export function buildField(id, suitOverride) {
+  const suit = suitOverride || SUITS[0].id;
+  const cn = SUIT_CN[suit];
+  switch (id) {
+    case 'ban': return { kind: 'ban', suit, text: `${cn}禁令：${cn}牌打出时不记分` };
+    case 'meme': return { kind: 'meme', suit, text: `${cn}迷因：${cn}牌翻面，看不到点数` };
+    case 'curse': return { kind: 'curse', ratio: 1, text: '血源诅咒：敌人血量 +100%' };
+    case 'curseX': return { kind: 'curse', ratio: 2, text: '血源诅咒·超：敌人血量 +200%' };
+    case 'repeatBan': return { kind: 'repeatBan', text: '圣斗士：重复牌型无法造成伤害' };
+    case 'singleType': return { kind: 'singleType', text: '理想乡：本层只能打出一种牌型' };
+    case 'forceSelect': return { kind: 'forceSelect', text: '十二试炼：1 张牌会被强制选中' };
+    case 'flip1': return { kind: 'flip', n: 1, text: '离谱·超：出牌 1 次后，抽到的牌全部翻面' };
+    case 'flip2': return { kind: 'flip', n: 2, text: '离谱·改：出牌 2 次后，抽到的牌全部翻面' };
+    case 'flip4': return { kind: 'flip', n: 4, text: '离谱：出牌 4 次后，抽到的牌全部翻面' };
+    case 'gamble': return { kind: 'gamble', text: '孤注一掷：本层只有 1 回合' };
+    case 'miser': return { kind: 'miser', text: '守财奴：击杀不再获得金币' };
+    case 'hades': return { kind: 'hades', text: '冥王的注视：随机 1 件装备失效' };
+    case 'fiveOnly': return { kind: 'fiveOnly', text: '阵型要求：出牌不足 5 张无法计分' };
+  }
+  return null;
+}
+/** 切换场地后重置本层相关状态 */
+export function refreshFieldState(st) {
+  st.fieldTypes = [];
+  st.lockType = null;
+  st.forcedUid = null;
+  st.hadesIdx = null;
+  st.playsFloor = 0;
+  const f = st.field;
+  if (f && f.kind === 'forceSelect' && st.hand && st.hand.length) st.forcedUid = st.hand[Math.floor(Math.random() * st.hand.length)].uid;
+  if (f && f.kind === 'hades' && (st.equipped || []).length) st.hadesIdx = Math.floor(Math.random() * st.equipped.length);
+}
 function makeField(floor, kind) {
   if (kind === 'normal') return null;
   const h = hash(floor * 97 + 11);
@@ -357,6 +395,7 @@ export function playSelected(st) {
   let blocked = null;
   if (f && f.kind === 'repeatBan' && (st.fieldTypes || []).includes(evKey)) blocked = '圣斗士：重复牌型无法造成伤害';
   if (f && f.kind === 'singleType' && st.lockType && st.lockType !== evKey) blocked = '理想乡：本层只能打出一种牌型';
+  if (f && f.kind === 'fiveOnly' && cards.length < 5) blocked = '打出的牌数量不足5张，无法计分！';
   if (blocked) { res.total = 0; res.exact = 0n; res.blocked = blocked; }
   st.playsFloor = (st.playsFloor || 0) + 1;
   if (evKey === 'straight' || evKey === 'straightFlush') st.straightPlays = (st.straightPlays || 0) + 1;
