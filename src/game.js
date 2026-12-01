@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=402';
-import { CFG, SUITS, RANKS } from './config.js?v=402';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=402';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=402';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=402';
+import { fmtNum } from './num.js?v=403';
+import { CFG, SUITS, RANKS } from './config.js?v=403';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=403';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=403';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=403';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -149,7 +149,7 @@ export function startFloor(st, floor) {
   st.phase = 'idle'; st.monSel = false;
   refill(st);
   sortHand(st, 'rank');
-  st.log.unshift(`循环 ${st.cycle} · 第 ${floor} 层：${st.enemy.name}（${h} HP）${field ? ' · ' + field.text : ''}`);
+  pushLog(st, `循环 ${st.cycle} · 第 ${floor} 层：${st.enemy.name}（${h} HP）${field ? ' · ' + field.text : ''}`);
 }
 
 export function sortHand(st, mode) {
@@ -189,6 +189,11 @@ export function toggleSelect(st, uid) {
   else if (st.selected.length < 5) st.selected.push(uid);
 }
 
+function pushLog(st, msg) {
+  st.log.unshift(msg);
+  if (st.log.length > 30) st.log.length = 30;
+}
+
 export function swapCards(st) {
   if (st.phase !== 'battle') return { ok: false, msg: '现在不能换牌' };
   if (!st.swapsLeft) return { ok: false, msg: '换牌次数不足！' };
@@ -202,7 +207,7 @@ export function swapCards(st) {
   st.swapsLeft--;
   refill(st);
   sortHand(st, st.sortMode || 'rank');
-  st.log.unshift(`换牌 ${cards.length} 张（剩余 ${st.swapsLeft} 次）`);
+  pushLog(st, `换牌 ${cards.length} 张（剩余 ${st.swapsLeft} 次）`);
   return { ok: true, n: cards.length };
 }
 
@@ -250,7 +255,7 @@ export function playSelected(st) {
   growPlus(st, 'g_ring', res.weakCount || 0);
   st.selected = [];
   st.playsLeft--;
-  st.log.unshift(
+  pushLog(st, 
     `${res.name} Lv.${res.level}：${fmtNum(res.chips)} × ${fmtNum(res.mult)} × ${res.xmult.toFixed(1)} = ${fmtNum(res.exact ?? res.total)}` +
     (res.discarded ? ` · 回收 ${res.discarded} 张` : '')
   );
@@ -285,18 +290,17 @@ export function playSelected(st) {
     }
     resetTable(st);
   st.phase = 'victory';
-    st.log.unshift(`第 ${st.floor} 层通过 · 金币 +${gain}（剩余回合 ${st.rounds}）`);
+    pushLog(st, `第 ${st.floor} 层通过 · 金币 +${gain}（剩余回合 ${st.rounds}）`);
     return { ok: true, res };
   }
   if (st.playsLeft <= 0) {
     st.rounds--;
     if (st.rounds <= 0) {
       st.phase = 'dead';
-      st.log.unshift('回合耗尽 · 挑战失败');
+      pushLog(st, '回合耗尽 · 挑战失败');
     } else {
       st.playsLeft = CFG.PLAYS;
-      st.swapsLeft = CFG.SWAPS;
-      st.log.unshift(`本回合结束，剩余 ${st.rounds} 回合`);
+      pushLog(st, `本回合结束，剩余 ${st.rounds} 回合`);
     }
   }
   return { ok: true, res };
@@ -438,7 +442,7 @@ export function applyCharm(st, ch) {
   if (ch.id === 'magichand' || ch.id === 'gambler') st.bPlays = (st.bPlays || 0) + 1;
   if (ch.id === 'hourglass') st.bRounds = (st.bRounds || 0) + 1;
   if (ch.unique) st.charms.push(ch.id);
-  st.log.unshift(`护身符：${ch.name} · ${ch.desc}`);
+  pushLog(st, `护身符：${ch.name} · ${ch.desc}`);
 }
 
 export const CATS = {
@@ -513,7 +517,7 @@ export function sellEquip(st, i) {
   st.equipped.splice(i, 1);
   if (st.eqSel === i) st.eqSel = null;
   addGold(st, price);
-  st.log.unshift(`出售 ${it.name} · 金币 +${price}`);
+  pushLog(st, `出售 ${it.name} · 金币 +${price}`);
   return { ok: true, price, name: it.name };
 }
 
@@ -529,7 +533,7 @@ export function refreshShop(st) {
   st.shopUsed = [];
   st.shopSel = 0;
   st.shopPick = null;
-  st.log.unshift(`刷新商店 · 金币 -${price}`);
+  pushLog(st, `刷新商店 · 金币 -${price}`);
   return { ok: true };
 }
 
@@ -541,7 +545,7 @@ export function openTier(st, id, idx) {
   if (st.gold < cost) return { ok: false, msg: '金币不够' };
   spendGold(st, cost);
   if (idx != null) { st.shopUsed = st.shopUsed || []; if (!st.shopUsed.includes(idx)) st.shopUsed.push(idx); }
-  st.log.unshift(`进入 ${o.name} · 金币 -${cost}`);
+  pushLog(st, `进入 ${o.name} · 金币 -${cost}`);
   const t = { n: o.n, price: o.price, pick: o.pick };
   const need = t.pick || 1;
   let options;
@@ -635,7 +639,7 @@ export function confirmPick(st) {
     if (st.equipped.length >= 5) return { ok: false, msg: '装备栏已满（最多 5 件）' };
     const e = st.shopPick.options[st.shopPick.chosen[0]];
     st.equipped.push(e);
-    st.log.unshift(`获得装备：${e.name}`);
+    pushLog(st, `获得装备：${e.name}`);
     st.shopPick = null;
     return { ok: true };
   }
@@ -646,10 +650,10 @@ export function confirmPick(st) {
     const cards = p.chosen.map(uid => st.deck.find(c => c.uid === uid) || st.hand.find(c => c.uid === uid)).filter(Boolean);
     if (p.deco) {
       applyDeco(st, p.deco, cards);
-      st.log.unshift(`装饰：${p.deco.name} × ${cards.length} 张`);
+      pushLog(st, `装饰：${p.deco.name} × ${cards.length} 张`);
     } else {
       applyMod(st, p.mod, cards);
-      st.log.unshift(`改造：${p.mod.name} × ${cards.length} 张`);
+      pushLog(st, `改造：${p.mod.name} × ${cards.length} 张`);
     }
     st.shopPick = null;
     return { ok: true };
@@ -664,7 +668,7 @@ export function confirmPick(st) {
       st.types[o.key] = st.types[o.key] || { level: 1 };
       st.types[o.key].level += step;
     }
-    st.log.unshift(`牌型升级：${picks.map(o => `${o.name} → Lv.${st.types[o.key].level}`).join('、')}`);
+    pushLog(st, `牌型升级：${picks.map(o => `${o.name} → Lv.${st.types[o.key].level}`).join('、')}`);
   } else {
     for (const o of picks) {
       const card = { uid: 'c' + Math.random().toString(36).slice(2, 8), suit: o.suit, rank: o.rank, value: o.value, bonus: 0, mult: 0, xmult: 1, stickers: [] };
@@ -675,7 +679,7 @@ export function confirmPick(st) {
       }
       st.deck.push(card);
     }
-    st.log.unshift(`新卡牌 +${picks.length}${picks.some(o => o.enh) ? '（含强化：' + picks.filter(o => o.enh).map(o => ({ sticker: '贴纸', ench: '附魔', border: '边框' })[o.enhKind]).join('、') + '）' : ''}`);
+    pushLog(st, `新卡牌 +${picks.length}${picks.some(o => o.enh) ? '（含强化：' + picks.filter(o => o.enh).map(o => ({ sticker: '贴纸', ench: '附魔', border: '边框' })[o.enhKind]).join('、') + '）' : ''}`);
   }
   st.shopPick = null;
   return { ok: true };

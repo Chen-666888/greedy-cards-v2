@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=402';
-import { CFG, SUITS } from './config.js?v=402';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=402';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=402';
-import { PARTS, TIERS, SETS, GROW, makeEquip } from './eq.js?v=402';
+import { fmtNum } from './num.js?v=403';
+import { CFG, SUITS } from './config.js?v=403';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=403';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=403';
+import { PARTS, TIERS, SETS, GROW, makeEquip } from './eq.js?v=403';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -205,7 +205,7 @@ function shopHtml() {
     </div>`;
 }
 
-let hintList = null, hintIdx = 0, hintKey = '';
+let hintList = null, hintIdx = 0, hintKey = '', hintLastSel = '';
 let autoRec = localStorage.getItem('ktp2_auto') !== '0';
 let hintOn = localStorage.getItem('ktp2_hint') !== '0';
 let confirm2 = localStorage.getItem('ktp2_confirm') !== '0';
@@ -243,7 +243,9 @@ function bestHands() {
     rec(i + 1); pick.push(i); rec(i + 1); pick.pop();
   }
   rec(0);
-  all.sort((a, b) => b.total - a.total);
+  const bestByType = {};
+  for (const x of all) bestByType[x.key] = Math.max(bestByType[x.key] || 0, x.total);
+  all.sort((a, b) => (bestByType[b.key] - bestByType[a.key]) || (b.total - a.total));
   return all.slice(0, 80);
 }
 /** 自动回收：把推荐的计分牌补到 5 张，优先点数最小的单牌，其次同点数里点数最小的 */
@@ -266,13 +268,16 @@ function fillRecycle(scored) {
   return out;
 }
 function hintStep() {
-  if (!st.selected.length) { hintList = null; hintIdx = 0; }
   const key = st.hand.map(c => c.uid).join(',');
   if (hintKey !== key) { hintList = null; hintIdx = 0; hintKey = key; }
+  const cur = st.selected.slice().sort().join(',');
+  // 收起选择、或当前选择不是上一次推荐 → 从最高伤害重新开始
+  if (!cur || cur !== hintLastSel) { hintList = null; hintIdx = 0; }
   if (!hintList) hintList = bestHands();
   if (!hintList.length) return;
   const h = hintList[hintIdx % hintList.length]; hintIdx++;
   st.selected = h.cards.map(c => c.uid);
+  hintLastSel = st.selected.slice().sort().join(',');
 }
 function bestSelection() {
   const cs = st.hand;
@@ -325,7 +330,7 @@ function bagDeckHtml(st) {
     const cards = bySuit[su.id] || [];
     const list = full ? cards : RANK_ORDER.map(r => ({ rank: r, suit: su.id, key: su.id + '|' + r, off: !cnt[su.id + '|' + r] }));
     if (!list.length) return '';
-    return `<div class="drow">${list.map(c => {
+    return `<div class="drow ${handCompact ? '' : 'wrap'}">${list.map(c => {
       if (c.off) return `<span class="dcard off">${c.rank}</span>`;
       return cardHtml(c, false, 'none');
     }).join('')}</div>`;
@@ -681,6 +686,7 @@ function render() {
   }
   $('#score').innerHTML = score;
 
+  if (st.log && st.log.length > 30) st.log.length = 30;
   $('#frounds').textContent = st.rounds;
   const roundKey = st.cycle + '-' + st.floor;
   if (st.rounds === 1 && st.phase !== 'victory' && st.phase !== 'dead' && lastRoundWarn !== roundKey) {
@@ -691,7 +697,7 @@ function render() {
   $('#fswaps').textContent = st.swapsLeft == null ? CFG.SWAPS : st.swapsLeft;
   $('#fdeck').textContent = `${st.drawPile.length}/${st.deck.length}`;
   $('#logbox').innerHTML = `<div class="logline">${(st.log || [])[0] || ''}</div><button class="mini" id="logToggle">${logOpen ? '收起记录' : '展开记录'}</button>`;
-  if (logOpen) $('#logbox').innerHTML += `<div class="logall">${(st.log || []).slice(0, 40).map(x => `<div>${x}</div>`).join('')}</div>`;
+  if (logOpen) $('#logbox').innerHTML += `<div class="logall">${(st.log || []).slice(0, 30).map(x => `<div>${x}</div>`).join('')}</div>`;
 
   const inShop = st.phase === 'shop';
   document.body.classList.toggle('shopmode', inShop);
