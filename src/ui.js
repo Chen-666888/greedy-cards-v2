@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=401';
-import { CFG, SUITS } from './config.js?v=401';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=401';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=401';
-import { PARTS, TIERS, SETS, GROW, makeEquip } from './eq.js?v=401';
+import { fmtNum } from './num.js?v=402';
+import { CFG, SUITS } from './config.js?v=402';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=402';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=402';
+import { PARTS, TIERS, SETS, GROW, makeEquip } from './eq.js?v=402';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -688,6 +688,7 @@ function render() {
     toast('最后一回合！');
   }
   $('#fplays').textContent = st.playsLeft;
+  $('#fswaps').textContent = st.swapsLeft == null ? CFG.SWAPS : st.swapsLeft;
   $('#fdeck').textContent = `${st.drawPile.length}/${st.deck.length}`;
   $('#logbox').innerHTML = `<div class="logline">${(st.log || [])[0] || ''}</div><button class="mini" id="logToggle">${logOpen ? '收起记录' : '展开记录'}</button>`;
   if (logOpen) $('#logbox').innerHTML += `<div class="logall">${(st.log || []).slice(0, 40).map(x => `<div>${x}</div>`).join('')}</div>`;
@@ -721,6 +722,7 @@ function render() {
     $('#sortSuit').disabled = !battle2;
     $('#hint').disabled = !battle2 || !hintOn;
     $('#play').disabled = !battle2 || !st.selected.length;
+    const swb = document.getElementById('swapBtn'); if (swb) swb.disabled = !battle2 || !st.swapsLeft || !st.selected.length;
   }
   const vic = document.getElementById('victory');
   vic.classList.toggle('on', st.phase === 'victory');
@@ -832,6 +834,13 @@ document.addEventListener('click', ev => {
   if (card && card.dataset.card) {
     if (st.phase === 'shop' && st.shopPick && ['cards','mod','deco'].includes(st.shopPick.stage)) toggleCardPick(st, card.dataset.card);
     else toggleSelect(st, card.dataset.card);
+    render(); return;
+  }
+  if (ev.target.id === 'swapBtn') {
+    if (st.selected.length > 3) { toast('一次最多换 3 张'); return; }
+    const sr = swapCards(st);
+    if (!sr.ok) { toast(sr.msg); render(); return; }
+    toast(`换牌 ${sr.n} 张，剩余 ${st.swapsLeft} 次`);
     render(); return;
   }
   if (ev.target.id === 'play') { const r = playSelected(st); if (!r.ok) alert(r.msg); render(); return; }

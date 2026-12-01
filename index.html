@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-store">
 <meta http-equiv="Pragma" content="no-cache">
 <title>贪婪洞窟 · 坑特牌 v2</title>
-<link rel="stylesheet" href="style.css?v=401">
+<link rel="stylesheet" href="style.css?v=402">
 </head>
 <body>
 <header id="hud"></header>
@@ -26,7 +26,7 @@
       <span class="tl">排序</span>
       <button id="sortRank" class="mini">点数</button>
       <button id="sortSuit" class="mini">元素</button>
-      <button id="handMode" class="mini">一行</button>
+      <button id="swapBtn" class="mini">换牌</button>
       <button id="hint" class="mini">推荐</button>
       <button id="play">出牌</button>
     </div>
@@ -36,7 +36,7 @@
     <div id="score" class="score"></div>
     <div id="slots" class="slots"></div>
   </section>
-  <div class="foot"><span>剩余回合 <b id="frounds"></b></span><span>剩余出牌 <b id="fplays"></b></span><span>剩余牌库 <b id="fdeck"></b></span></div>
+  <div class="foot"><span>剩余回合 <b id="frounds"></b></span><span>剩余出牌 <b id="fplays"></b></span><span>剩余换牌 <b id="fswaps"></b></span><span>剩余牌库 <b id="fdeck"></b></span></div>
   <div id="logbox" class="logbox"></div>
 <div id="start" class="ov"><div class="ovbox" id="startBox"></div></div>
 <div id="intel" class="ov"><div class="ovbox" id="intelBox"></div></div>
@@ -49,6 +49,7 @@
   <div class="srow">音效 <button class="mini" id="sfx">开</button></div>
 <div class="srow">推荐牌型 <button class="mini" id="hintsw">开</button></div>
   <div class="srow">推荐牌型时自动回收 <button class="mini" id="autorec">是</button></div>
+  <div class="srow">手牌显示 <button class="mini" id="handMode">一行</button></div>
   <div class="srow">二次确认 <button class="mini" id="confirm2">开</button></div>
   <div class="srow">版本 <b>v386</b></div>
   <div class="srow">开发者 <button class="mini" id="devBtn">打开</button></div>
@@ -100,6 +101,6 @@
   <div class="dbtns"><button id="htReset" class="big no">还原默认</button><button id="htClose" class="big">关闭</button></div>
 </div></div>
 <div id="dead"><div><h3>回合耗尽</h3><button id="restart2">再来一局</button></div></div>
-<script type="module" src="src/ui.js?v=401"></script>
+<script type="module" src="src/ui.js?v=402"></script>
 </body>
 </html>

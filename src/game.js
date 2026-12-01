@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=401';
-import { CFG, SUITS, RANKS } from './config.js?v=401';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=401';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=401';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=401';
+import { fmtNum } from './num.js?v=402';
+import { CFG, SUITS, RANKS } from './config.js?v=402';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=402';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=402';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=402';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -107,6 +107,7 @@ export function startFloor(st, floor) {
   st.floor = floor;
   st.rounds = CFG.ROUNDS + (st.bRounds || 0);
   st.playsLeft = CFG.PLAYS + (st.bPlays || 0) + equipStats(st).plays;
+  st.swapsLeft = CFG.SWAPS;
   st.phase = 'battle';
   st.selected = [];
   st.discardPile = [];
@@ -186,6 +187,23 @@ export function toggleSelect(st, uid) {
   const i = st.selected.indexOf(uid);
   if (i >= 0) st.selected.splice(i, 1);
   else if (st.selected.length < 5) st.selected.push(uid);
+}
+
+export function swapCards(st) {
+  if (st.phase !== 'battle') return { ok: false, msg: '现在不能换牌' };
+  if (!st.swapsLeft) return { ok: false, msg: '换牌次数不足！' };
+  const cards = st.hand.filter(c => st.selected.includes(c.uid));
+  if (!cards.length) return { ok: false, msg: '需至少选择一张牌！' };
+  if (cards.length > 3) return { ok: false, msg: '一次最多换 3 张' };
+  const used = new Set(cards.map(c => c.uid));
+  st.hand = st.hand.filter(c => !used.has(c.uid));
+  st.discardPile.push(...cards);
+  st.selected = [];
+  st.swapsLeft--;
+  refill(st);
+  sortHand(st, st.sortMode || 'rank');
+  st.log.unshift(`换牌 ${cards.length} 张（剩余 ${st.swapsLeft} 次）`);
+  return { ok: true, n: cards.length };
 }
 
 export function beginBattle(st, idx) {
@@ -277,6 +295,7 @@ export function playSelected(st) {
       st.log.unshift('回合耗尽 · 挑战失败');
     } else {
       st.playsLeft = CFG.PLAYS;
+      st.swapsLeft = CFG.SWAPS;
       st.log.unshift(`本回合结束，剩余 ${st.rounds} 回合`);
     }
   }
