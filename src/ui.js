@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=403';
-import { CFG, SUITS } from './config.js?v=403';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=403';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=403';
-import { PARTS, TIERS, SETS, GROW, makeEquip } from './eq.js?v=403';
+import { fmtNum } from './num.js?v=404';
+import { CFG, SUITS } from './config.js?v=404';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=404';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=404';
+import { PARTS, TIERS, SETS, GROW, makeEquip } from './eq.js?v=404';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -92,15 +92,15 @@ function markIcons(c) {
   for (const s0 of c.stickers || []) if (ICONM[s0]) out.push(ICONM[s0]);
   return out;
 }
-function cardHtml(c, sel, attr, force) {
+function cardHtml(c, sel, attr, force, off) {
   const s = SUIT[c.suit];
   const hidden = !force && st.field && st.field.kind === 'meme' && st.field.suit === c.suit;
   const a = attr === 'card' ? `data-card="${c.uid}"` : attr === 'decard' ? `data-decard="${c.uid}"` : `data-uid="${c.uid}"`;
   const fk=(c.stickers||[]).includes('upgrade')?'up':((c.stickers||[]).includes('gold')?'04':((c.stickers||[]).includes('combo')?'05':'01'));
   const plate=`assets/cards/plate_${fk}_${c.ench||'none'}_${c.suit}.png`;
   const st0=(c.stickers||[]).includes('gold')?'f4':((c.stickers||[]).includes('combo')?'f5':'');
-  if (hidden) return `<button class="card s-${c.suit} ${st0} plate meme ${sel ? 'on' : ''}" ${a} style="background-image:url(assets/ui/cardback_02.png)"></button>`;
-  return `<button class="card s-${c.suit} ${st0} plate ${sel ? 'on' : ''}" ${a} style="background-image:url(${plate})">
+  if (hidden) return `<button class="card s-${c.suit} ${st0} plate meme ${sel ? 'on' : ''} ${off ? 'off' : ''}" ${a} style="background-image:url(assets/ui/cardback_02.png)"></button>`;
+  return `<button class="card s-${c.suit} ${st0} plate ${sel ? 'on' : ''} ${off ? 'off' : ''}" ${a} style="background-image:url(${plate})">
     <b>${c.rank}</b>
     ${(() => { const ic = markIcons(c), tx = ''; if (!ic.length) return ''; const show = ic.slice(0, 2), more = ic.length - show.length; return `<u class="mk">${show.map(k => `<img src="assets/ui/stick_${k}.png">`).join('')}${more > 0 ? `<i>+${more}</i>` : ''}</u>`; })()}
   </button>`;
@@ -128,7 +128,7 @@ function shopHtml() {
   } else if (p.stage === 'charm') {
     const idx = p.chosen.length ? p.chosen[0] : 0;
     const sel = p.options[idx];
-    title = `护身符（${p.options.length} 选 1）`;
+    title = `护符（${p.options.length} 选 1）`;
     tiles = p.options.map((m, i) => `<button class="tile ${i === idx ? 'sel' : ''}" data-charm="${i}">
         <i class="tname">${m.name}</i><em>${m.unique ? '唯一' : '可重复'}</em></button>`).join('');
     desc = `<h4>${sel.name}</h4><p>${sel.desc}</p><div class="hint">已付入场费，选中后确认</div>`;
@@ -308,7 +308,9 @@ let bagTab = 'equip';
 const RANK_ORDER = ['A','9','8','7','6','5','4','3','2'];
 function bagDeckHtml(st) {
   const full = bagView !== 'cur';
-  const src = full ? st.deck : st.drawPile;
+  const deckSrc = st.deck;
+  const drawSet = new Set((st.drawPile || []).map(c => c.uid));
+  const src = full ? deckSrc : (st.drawPile || []);
   const cnt = {}; for (const c of src) { const k = c.suit + '|' + c.rank; cnt[k] = (cnt[k] || 0) + 1; }
   const suitCnt = {}; const rankCnt = {};
   for (const c of src) { suitCnt[c.suit] = (suitCnt[c.suit] || 0) + 1; rankCnt[c.rank] = (rankCnt[c.rank] || 0) + 1; }
@@ -324,16 +326,12 @@ function bagDeckHtml(st) {
     return mk(hit) + (arr.filter(c => mk(c)).length > 1 ? '…' : '');
   };
   const bySuit = {};
-  for (const c of src) (bySuit[c.suit] = bySuit[c.suit] || []).push(c);
+  for (const c of deckSrc) (bySuit[c.suit] = bySuit[c.suit] || []).push(c);
   for (const k in bySuit) bySuit[k].sort((a, b) => RANK_ORDER.indexOf(a.rank) - RANK_ORDER.indexOf(b.rank));
   const rows = SUITS.map(su => {
     const cards = bySuit[su.id] || [];
-    const list = full ? cards : RANK_ORDER.map(r => ({ rank: r, suit: su.id, key: su.id + '|' + r, off: !cnt[su.id + '|' + r] }));
-    if (!list.length) return '';
-    return `<div class="drow ${handCompact ? '' : 'wrap'}">${list.map(c => {
-      if (c.off) return `<span class="dcard off">${c.rank}</span>`;
-      return cardHtml(c, false, 'none');
-    }).join('')}</div>`;
+    if (!cards.length) return '';
+    return `<div class="drow ${handCompact ? '' : 'wrap'}">${cards.map(c => cardHtml(c, false, 'none', false, !full && !drawSet.has(c.uid))).join('')}</div>`;
   }).join('');
   const changed = st.deck.filter(c => mk(c));
   const list = changed.length
@@ -351,7 +349,7 @@ function openBag() {
     const chips = h.chips + (lv - 1) * h.up[0], mult = h.mult + (lv - 1) * h.up[1];
     return `<tr><td>${h.name}${lv}级</td><td>${cnt} 次</td><td>${chips}×${mult}</td></tr>`;
   }).join('');
-  const tabs = [['equip','装备'],['charm','护身符'],['type','牌型'],['deck','牌库']];
+  const tabs = [['equip','装备'],['charm','护符'],['type','牌型'],['deck','牌库']];
   const tabbar = tabs.map(([k, n]) => `<button class="bagtab ${bagTab === k ? 'on' : ''}" data-bagtab="${k}">${n}</button>`).join('');
   let content = '';
   if (bagTab === 'equip') content = `<div class="bagrow">${eqs.map((e, k) => `<div class="eqline"><b>${e.name}</b> · ${e.desc}${e.grow ? `<small class="gprog">${growText(e)}</small>` : ''}<button class="mini sellbtn" data-sell="${(st.equipped || []).indexOf(e)}">出售 ${e.sell != null ? e.sell : 2} 金</button></div>`).join('') || '空'}</div>`;
@@ -403,7 +401,7 @@ function shopCatalogHtml() {
     return `<b>${c.name}</b> ${c.tiers.map(t => `${t.n}选${t.pick || 1}·${t.price}金`).join(' / ')}`;
   }).join('<br>');
   const pools = [
-    ['护身符', CHARMS.map(c => c.name).join('、')],
+    ['护符', CHARMS.map(c => c.name).join('、')],
     ['装饰', DECOS.map(d => d.name).join('、')],
     ['卡牌改造', MODS.map(m => m.name).join('、')],
     ['牌型升级', HAND_TYPES.map(h => h.name).join('、')],

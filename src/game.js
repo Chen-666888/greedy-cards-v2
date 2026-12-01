@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=403';
-import { CFG, SUITS, RANKS } from './config.js?v=403';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=403';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=403';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=403';
+import { fmtNum } from './num.js?v=404';
+import { CFG, SUITS, RANKS } from './config.js?v=404';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=404';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=404';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=404';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -405,7 +405,7 @@ export function applyMod(st, mod, cards) {
 }
 
 export const CHARMS = [
-  { id: 'regen', name: '重生护身符', desc: '每打出 1 张未计分牌（不含无效牌），获得回收倍率 ×0.1，战斗结束后重置', unique: true },
+  { id: 'regen', name: '重生护符', desc: '不是被丢弃，而是新生。每打出 1 张未计分牌（不含无效牌），获得回收倍率 ×0.1，战斗结束后重置', unique: true },
   { id: 'oldcoin', name: '旧铜币', desc: '商店所有商品售价 -1', unique: true },
   { id: 'trader', name: '行商筹码', desc: '商店所有商品售价 -1', unique: true },
   { id: 'horse', name: '幸运马蹄', desc: '每个商店可免费刷新 1 次', unique: true },
@@ -442,11 +442,11 @@ export function applyCharm(st, ch) {
   if (ch.id === 'magichand' || ch.id === 'gambler') st.bPlays = (st.bPlays || 0) + 1;
   if (ch.id === 'hourglass') st.bRounds = (st.bRounds || 0) + 1;
   if (ch.unique) st.charms.push(ch.id);
-  pushLog(st, `护身符：${ch.name} · ${ch.desc}`);
+  pushLog(st, `护符：${ch.name} · ${ch.desc}`);
 }
 
 export const CATS = {
-  charm: { name: '护身符', w: 10, tiers: [{ n: 2, price: 6 }] },
+  charm: { name: '护符', w: 10, tiers: [{ n: 2, price: 6 }] },
   deco: { name: '装饰', w: 10, tiers: [{ n: 2, price: 5 }] },
   type: { name: '牌型升级', w: 20, tiers: [{ n: 3, price: 3 }, { n: 5, price: 4 }, { n: 5, price: 6, pick: 2 }] },
   mod: { name: '卡牌改造', w: 20, tiers: [{ n: 3, price: 3 }, { n: 5, price: 4 }] },
