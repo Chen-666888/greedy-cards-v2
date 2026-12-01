@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=405';
-import { CFG, SUITS } from './config.js?v=405';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=405';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=405';
-import { PARTS, TIERS, SETS, GROW, makeEquip } from './eq.js?v=405';
+import { fmtNum } from './num.js?v=406';
+import { CFG, SUITS } from './config.js?v=406';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=406';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=406';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=406';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -224,13 +224,13 @@ function bestHands() {
     if (i === cs.length) {
       if (!pick.length) return;
       const scored = pick.map(k => cs[k]);
-      const cards = autoRec ? fillRecycle(scored) : scored;
+      const cards = (autoRec && !eqs.allScore) ? fillRecycle(scored) : scored;
       const ev = evaluateHand(cards);
       const lv = (st.types[ev.key] || { level: 1 }).level;
       const r = scoreHand(cards, { level: lv, banSuit: ban, hand: st.hand,
         recycle: recycleBase, weakSuit: st.enemy && st.enemy.weak,
         multAdd: eqs.mult, typeMult: eqs.typeMult,
-        pts: eqs.pts, weakPts: eqs.weakPts, weakMult: eqs.weakMult, eqXmult: eqs.xmult });
+        pts: eqs.pts, weakPts: eqs.weakPts, weakMult: eqs.weakMult, eqXmult: eqs.xmult, allScore: eqs.allScore });
       if (!autoRec && r.discarded > 0) return;
       if (autoRec) {
         const scoredSet = new Set(r.scored);
@@ -529,7 +529,8 @@ function renderEqSlots() {
 function eqListHtml() {
   const parts = PARTS.map(p => `<div class="deqrow"><b>${p.name}</b>${TIERS.map(t => `<button class="deqbtn" data-eqpick="eq:${p.id}:${t.id}">${t.name}</button>`).join('')}</div>`).join('');
   const grows = GROW.map(g => `<button class="deqbtn" data-eqpick="grow:${g.id}">${g.name}</button>`).join('');
-  return parts + `<div class="deqrow"><b>成长</b>${grows}</div>`;
+  const specials = SPECIAL_EQUIPS.map(e => `<button class="deqbtn" data-eqpick="sp:${e.id}">${e.name}</button>`).join('');
+  return parts + `<div class="deqrow"><b>特殊</b>${specials}</div><div class="deqrow"><b>成长</b>${grows}</div>`;
 }
 function openEqList() {
   document.getElementById('dev').classList.remove('on');
@@ -539,7 +540,10 @@ function openEqList() {
 }
 function pickEquip(key) {
   let item = null;
-  if (key.indexOf('grow:') === 0) {
+  if (key.indexOf('sp:') === 0) {
+    const e = SPECIAL_EQUIPS.find(x => 'sp:' + x.id === key);
+    if (e) item = Object.assign({}, e, { id: e.id + '_' + Date.now() });
+  } else if (key.indexOf('grow:') === 0) {
     const g = GROW.find(x => 'grow:' + x.id === key);
     if (g) item = makeEquip(g.part, 'dark', null, Math.random, g.id);
   } else {
@@ -681,6 +685,7 @@ function render() {
       weakPts: equipStats(st).weakPts,
       weakMult: equipStats(st).weakMult,
       eqXmult: equipStats(st).xmult,
+      allScore: equipStats(st).allScore,
       autoRate: 1,
     });
     score = `${r.name}Lv.${r.level} · ${fmtNum(r.chips)}×${fmtNum(r.mult)}${r.xmult > 1 ? '×' + r.xmult.toFixed(1) : ''} = <b class="v">${fmtNum(r.exact ?? r.total)}</b>`;

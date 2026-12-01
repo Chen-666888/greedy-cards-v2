@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=405';
-import { CFG, SUITS, RANKS } from './config.js?v=405';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=405';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=405';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=405';
+import { fmtNum } from './num.js?v=406';
+import { CFG, SUITS, RANKS } from './config.js?v=406';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=406';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=406';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=406';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -232,7 +232,7 @@ export function playSelected(st) {
   const eqs = equipStats(st);
   const banSuit = st.field && st.field.kind === 'ban' ? st.field.suit : null;
   const recycleTotal = (st.floorRecycle || 0) + (eqs.recycle || 0);
-  const res = scoreHand(cards, { level, banSuit, hand: st.hand, recycle: recycleTotal, multAdd: eqs.mult, typeMult: eqs.typeMult, weakSuit: st.enemy && st.enemy.weak, pts: eqs.pts, weakPts: eqs.weakPts, weakMult: eqs.weakMult, eqXmult: eqs.xmult });
+  const res = scoreHand(cards, { level, banSuit, hand: st.hand, recycle: recycleTotal, multAdd: eqs.mult, typeMult: eqs.typeMult, weakSuit: st.enemy && st.enemy.weak, pts: eqs.pts, weakPts: eqs.weakPts, weakMult: eqs.weakMult, eqXmult: eqs.xmult, allScore: eqs.allScore });
 
   st.lastPlay = { cards: cards.slice(), total: res.total, name: res.name, level: res.level };
   st.floatDmg = res.total;

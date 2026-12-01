@@ -120,8 +120,13 @@ export function rollEquip(st, n, rng = Math.random) {
   }
   return out;
 }
+// 特殊装备（目前只在开发者「装备列表」里发放，供测试）
+export const SPECIAL_EQUIPS = [
+  { id: 'sp_allscore', name: '一方通行', part: 'neck', price: 3, sell: 2, allScore: true, desc: '每张打出的牌都会计分（回收倍率失效）' },
+];
+
 export function statsOf(items) {
-  const r = { pts: 0, mult: 0, typeMult: {}, xmult: 1, gold: 0, recycle: 0, weakPts: 0, weakMult: 1, shopOff: 0, hand: 0, plays: 0, free: 0, freePlay: 0, extraPlay: 0 };
+  const r = { pts: 0, mult: 0, typeMult: {}, xmult: 1, gold: 0, recycle: 0, weakPts: 0, weakMult: 1, shopOff: 0, hand: 0, plays: 0, free: 0, freePlay: 0, extraPlay: 0, allScore: 0 };
   const seen = {};
   const setCount = {};
   for (const it of items || []) {
@@ -138,6 +143,7 @@ export function statsOf(items) {
     if (it.weakPts) add('weakPts', it.weakPts);
     if (it.hand) add('hand', it.hand);
     for (const k in it.typeMult || {}) r.typeMult[k] = (r.typeMult[k] || 0) + it.typeMult[k] * decay;
+    if (it.allScore) r.allScore = 1;
     if (it.sub) {
       const k = it.sub.k, v = it.sub.v;
       if (k === 'xmult') r.xmult *= (1 + v * decay);

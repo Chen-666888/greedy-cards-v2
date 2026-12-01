@@ -1,5 +1,5 @@
-import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=405';
-import { SAFE_INT } from './num.js?v=405';
+import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=406';
+import { SAFE_INT } from './num.js?v=406';
 
 // 牌型：基础点数/倍率 + 每级成长（用户 2026-11-28 表）
 export const HAND_TYPES = [
@@ -95,6 +95,7 @@ export function scoreHand(cards, opts = {}) {
   const chipsBase = base.chips + base.up[0] * (lv - 1);
   const multBase = base.mult + base.up[1] * (lv - 1);
   const banSuit = opts.banSuit || null;
+  const allScore = !!opts.allScore; // 一方通行：打出的每张牌都计分
   const hand = opts.hand || cards;
   const rnd = opts.rnd || Math.random;
 
@@ -104,9 +105,9 @@ export function scoreHand(cards, opts = {}) {
   let chips = chipsBase;
   let mult = multBase + (opts.multAdd || 0) + ((opts.typeMult || {})[ev.key] || 0);
   let gold = 0;
-  const scoredCards = cards.filter(c => ev.scored.has(c.uid));
+  const scoredCards = allScore ? cards.filter(c => !c.dead) : cards.filter(c => ev.scored.has(c.uid));
   for (const c of scoredCards) {
-    if (banSuit && c.suit === banSuit) continue; // 禁令：不记分
+    if (!allScore && banSuit && c.suit === banSuit) continue; // 禁令：不记分（一方通行时照常计分）
     const v = (c.rank === 'A' ? 10 : c.value) + (c.bonus || 0) + (c.enchBonus || 0);
     chips += v;
     if (c.stickers.includes('combo')) chips += v; // 连击边框：重新触发 1 次
@@ -114,7 +115,7 @@ export function scoreHand(cards, opts = {}) {
     if (c.stickers.includes('gold')) gold += 3; // 黄金边框
   }
 
-  const recycled = opts.excludeNow ? [] : cards.filter(c => !ev.scored.has(c.uid) && !c.dead && !c.invalid);
+  const recycled = (opts.excludeNow || allScore) ? [] : cards.filter(c => !ev.scored.has(c.uid) && !c.dead && !c.invalid);
   let weakCount = 0;
   if (opts.weakSuit) {
     for (const c of scoredCards) {
@@ -123,7 +124,7 @@ export function scoreHand(cards, opts = {}) {
   }
   chips += (opts.pts || 0) + (opts.weakPts || 0) * weakCount;
   const weakMult = 1 + 0.1 * weakCount;
-  const recycleMult = 1 + 0.1 * ((opts.recycle || 0) + recycled.length);
+  const recycleMult = allScore ? 1 : 1 + 0.1 * ((opts.recycle || 0) + recycled.length);
   const eqWeak = opts.weakMult || 1, eqX = opts.eqXmult || 1;
   let xmult = weakMult * recycleMult * eqWeak * eqX;
   for (const c of scoredCards) if (c.stickers.includes('prism')) xmult *= 1.5;
@@ -140,7 +141,8 @@ export function scoreHand(cards, opts = {}) {
   for (const c of scoredCards) if (c.stickers.includes('broken') && rnd() < 0.5) destroy.push(c.uid);
 
   // 精确结算：把倍率拆成整数分子/分母，超出安全整数时走 BigInt
-  const fac = [{ n: 10 + weakCount, d: 10 }, { n: 10 + (opts.recycle || 0) + recycled.length, d: 10 }];
+  const recycleFac = allScore ? 0 : ((opts.recycle || 0) + recycled.length); // 一方通行：回收倍率失效
+  const fac = [{ n: 10 + weakCount, d: 10 }, { n: 10 + recycleFac, d: 10 }];
   for (const c of scoredCards) if (c.stickers.includes('prism')) fac.push({ n: 15, d: 10 });
   for (const c of hand) if (c.stickers.includes('steel')) fac.push({ n: 15, d: 10 });
   for (const c of scoredCards) if (c.stickers.includes('broken')) fac.push({ n: 2, d: 1 });
