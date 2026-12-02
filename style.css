@@ -536,3 +536,9 @@ select { background: #0f0c09; color: #e8dcc0; border: 1px solid #6b5a3c; border-
 .cardtip.equip { max-width: 200px; }
 .cardtip .first { color: #ffd479; font-weight: 700; }
 .cardtip.equip { border-color: #6b5a3c; }
+
+/* 装备槽：名称对比度 + 空槽样式 */
+.eslot5.filled, .eslot5.emptybox { background-size: 100% 100%; background-repeat: no-repeat; border-color: transparent; }
+.eslot5.filled { color: #2a1c10; font-weight: 700; text-shadow: 0 1px 0 rgba(255,255,255,.35); }
+.eslot5.emptybox { color: #6b5a44; }
+.eslot5.sel { outline: 2px solid #4ee07a; outline-offset: -1px; }

@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=431';
-import { CFG, SUITS } from './config.js?v=431';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=431';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=431';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=431';
+import { fmtNum } from './num.js?v=432';
+import { CFG, SUITS } from './config.js?v=432';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=432';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=432';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=432';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -190,9 +190,8 @@ function shopHtml() {
   const shopSlots = maxSlots(st);
   const eq = Array.from({ length: shopSlots }, (_, i) => {
     const it = (st.equipped || [])[i];
-    if (!it) return '<span class="eslot">空</span>';
-    const box = TIER_BOX[it.tier] || 2;
-    return `<button class="eslot5 selleq filled" data-shopsell="${i}" style="background-image:url(assets/ui/box_quality_${box}.png)">${it.name}</button>`;
+    if (!it) return `<button class="eslot5 selleq emptybox" style="background-image:url(assets/ui/box_quality_1.png)">空</button>`;
+    return `<button class="eslot5 selleq filled" data-shopsell="${i}" style="background-image:url(assets/ui/box_quality_${equipBox(it)}.png)">${it.name}</button>`;
   }).join('');
   return `
     <div class="goldbar"><span class="coin">✹</span>金币 <b>${st.gold}</b><button class="gear" id="gear">⚙</button></div>
@@ -794,6 +793,14 @@ function resetHtEdit() {
 }
 applyHtTable(htSaved());
 
+function equipBox(it) {
+  if (!it) return '1';
+  if (it.slotBonus) return '7';
+  if (it.extra && it.extra.xmult) return 'transmogrify';
+  if (it.extra && it.extra.mult) return '5';
+  if (it.extra && it.extra.pts) return '4';
+  return String(TIER_BOX[it.tier] || 2);
+}
 function render() {
   $('#hud').innerHTML = `金币 <b>${st.gold}</b>
     <span class="hact"><button class="mini" id="shopBtn" ${(st.phase === 'battle' || (st.cycle === 1 && st.floor === 1)) ? 'disabled' : ''}>商店</button><button class="mini" id="bagBtn">背包</button><button class="mini" id="setBtn">设置</button><button class="mini" id="restart">重开</button></span>`;
@@ -824,9 +831,9 @@ function render() {
   for (let i = 0; i < nSlot; i++) {
     const it = eqs[i] || null;
     const broken = !!(st.field && st.field.kind === 'hades' && st.hadesIdx === i);
-    const box = it ? (TIER_BOX[it.tier] || 2) : null;
-    const bg = it ? ` style="background-image:url(assets/ui/box_quality_${box}.png)"` : '';
-    eqb.push(`<button class="eslot5 ${st.eqSel === i ? 'sel' : ''} ${broken ? 'broken' : ''} ${it ? 'filled' : ''} n${nSlot}" data-eq="${i}"${bg}>${it ? `${broken ? '✕' : ''}${it.name}` : '空'}</button>`);
+    const box = equipBox(it);
+    const bg = ` style="background-image:url(assets/ui/box_quality_${box}.png)"`;
+    eqb.push(`<button class="eslot5 ${st.eqSel === i ? 'sel' : ''} ${broken ? 'broken' : ''} ${it ? 'filled' : 'emptybox'} n${nSlot}" data-eq="${i}"${bg}>${it ? `${broken ? '✕' : ''}${it.name}` : '空'}</button>`);
   }
   $('#equipbar').innerHTML = eqb.join('');
 

@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=431';
-import { CFG, SUITS, RANKS } from './config.js?v=431';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=431';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=431';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=431';
+import { fmtNum } from './num.js?v=432';
+import { CFG, SUITS, RANKS } from './config.js?v=432';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=432';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=432';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=432';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -140,6 +140,8 @@ export function maxSlots(st) {
 export function applyEquipDeco(deco, it) {
   if (!deco || !it) return { ok: false, msg: '没有目标装备' };
   it.extra = it.extra || {};
+  if (it.slotBonus && deco.id !== 'd_e_slot') return { ok: false, msg: '负重附魔不可被替换' };
+  if (deco.id === 'd_e_slot' && (it.slotBonus || 0) >= 3) return { ok: false, msg: '负重附魔最多 3 层' };
   if (deco.id === 'd_e_atk') it.extra.pts = (it.extra.pts || 0) + 50;
   else if (deco.id === 'd_e_mult') it.extra.mult = (it.extra.mult || 0) + 8;
   else if (deco.id === 'd_e_prism') it.extra.xmult = (it.extra.xmult || 1) * 1.5;
@@ -232,7 +234,7 @@ export function startFloor(st, floor) {
     const it = eq0[i];
     if (!it || !it.destructRebuild) continue;
     let j = i + 1;
-    while (j < eq0.length && !eq0[j]) j++;
+    while (j < eq0.length && (!eq0[j] || eq0[j].bound)) j++;
     if (j < eq0.length && eq0[j]) {
       const victim = eq0[j];
       it.g = it.g || {};
