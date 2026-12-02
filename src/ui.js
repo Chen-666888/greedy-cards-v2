@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=418';
-import { CFG, SUITS } from './config.js?v=418';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=418';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=418';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=418';
+import { fmtNum } from './num.js?v=419';
+import { CFG, SUITS } from './config.js?v=419';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=419';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=419';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=419';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -146,9 +146,9 @@ function shopHtml() {
     const idx = p.chosen.length ? p.chosen[0] : 0;
     const sel = p.options[idx];
     title = `装备（${p.options.length} 选 1）`;
-    tiles = p.options.map((m, i) => `<button class="tile ${i === idx ? 'sel' : ''}" data-eqopt="${i}">
+    tiles = p.options.map((m, i) => `<button class="tile ${p.chosen.includes(i) ? 'sel' : ''}" data-eqopt="${i}">
         <i class="tname">${m.name}</i></button>`).join('');
-    desc = `<h4>${sel.name}</h4><p>${sel.desc}</p><div class="hint">装备栏 ${st.equipped.length}/5 · 选中后确认</div>`;
+    desc = `<h4>${sel.name}</h4><p>${sel.desc}</p><div class="hint">已选 ${p.chosen.length}/${p.need || 1} · 装备栏 ${st.equipped.length}/5 · 再点一次取消</div>`;
   } else if (p.stage === 'choice') {
     const need = p.need || 1;
     const sel = p.chosen.length ? p.options[p.chosen[0]] : p.options[0];
@@ -162,9 +162,10 @@ function shopHtml() {
       return `<button class="tile ${p.chosen.includes(i) ? 'sel' : ''}" data-opt="${i}">
         <i class="tname">${o.rank} · ${cn}</i><em>${o.enh ? '强化：' + ({ sticker: '贴纸', ench: '附魔', border: '边框' })[o.enhKind] : '普通卡'}</em></button>`;
     }).join('');
-    desc = p.id === 'type'
-      ? `<h4>${sel.name}</h4><p>Lv.${sel.level} → Lv.${sel.level + 1}</p><div class="hint">选定后确认</div>`
-      : `<h4>${sel.rank} · ${SUIT[sel.suit].cn}</h4><p>${sel.enh ? '这张卡会附带随机强化（贴纸 / 附魔 / 边框）' : '普通卡，加入牌库'}</p><div class="hint">选定后确认</div>`;
+    desc = (p.id === 'type'
+      ? `<h4>${sel.name}</h4><p>Lv.${sel.level} → Lv.${sel.level + 1}</p>`
+      : `<h4>${sel.rank} · ${SUIT[sel.suit].cn}</h4><p>${sel.enh ? '这张卡会附带随机强化（贴纸 / 附魔 / 边框）' : '普通卡，加入牌库'}</p>`)
+      + `<div class="hint">已选 ${p.chosen.length}/${need} · 点其他项可继续选，再点一次取消</div>`;
   } else if (p.stage === 'cards') {
     const m = p.mod || p.deco;
     const max = m.max || 1;
@@ -948,7 +949,15 @@ document.addEventListener('click', ev => {
   const opt = ev.target.closest('[data-opt]');
   if (opt) { togglePick(st, Number(opt.dataset.opt)); render(); return; }
   const eqo = ev.target.closest('[data-eqopt]');
-  if (eqo) { st.shopPick.chosen = [Number(eqo.dataset.eqopt)]; render(); return; }
+  if (eqo) {
+    const p2 = st.shopPick;
+    const i = Number(eqo.dataset.eqopt);
+    const at = p2.chosen.indexOf(i);
+    if (at >= 0) p2.chosen.splice(at, 1);
+    else if (p2.chosen.length < (p2.need || 1)) p2.chosen.push(i);
+    else toast(`最多选 ${p2.need || 1} 个`);
+    render(); return;
+  }
   const applyWithCards = idx => {
     const p = st.shopPick, opt = p && p.options[idx];
     window.__ap = { idx, stage: p&&p.stage, sel: (st.selected||[]).length, opt: opt&&opt.id, ok: !!(p&&opt&&!(opt.target&&opt.target!=='card')&&(st.selected||[]).length) };
