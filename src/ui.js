@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=436';
-import { CFG, SUITS } from './config.js?v=436';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=436';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=436';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=436';
+import { fmtNum } from './num.js?v=437';
+import { CFG, SUITS } from './config.js?v=437';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=437';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=437';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=437';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -223,12 +223,12 @@ let sfxOn = localStorage.getItem('ktp2_sfx') !== '0';
 let handCompact = localStorage.getItem('ktp2_hand') !== '0';
 let animMode = localStorage.getItem('ktp2_anim') || 'normal';
 let animating = false;
-function animLabel() { return animMode === 'off' ? '关' : animMode === 'fast' ? '快' : '正常'; }
+function animLabel() { return animMode === 'off' ? '关' : animMode === 'ultra' ? '极快' : animMode === 'fast' ? '快' : '正常'; }
 function playAnim(sel, res) {
   if (animMode === 'off' || !res) { render(); return; }
   animating = true;
-  const dur = animMode === 'fast' ? 200 : 340;
-  const stepMs = animMode === 'fast' ? 70 : 130;
+  const dur = animMode === 'ultra' ? 220 : animMode === 'fast' ? 400 : 600;
+  const stepMs = animMode === 'ultra' ? 250 : animMode === 'fast' ? 500 : 1000;
   const scoreEl = document.getElementById('score');
   const enemyEl = document.getElementById('enemy');
   const trace = res.trace || [];
@@ -664,6 +664,15 @@ function deckOpsHtml() {
   const decos = DECOS.filter(d => d.target === 'card').map(d => `<option value="deco:${d.id}">装饰 · ${d.name}</option>`).join('');
   return `<option value="del">销毁所选（移出牌库）</option>${mods}${decos}`;
 }
+function deSelectFiltered() {
+  const fs1 = document.getElementById('deFilterSuit');
+  const fr1 = document.getElementById('deFilterRank');
+  const suit = fs1 ? fs1.value : '';
+  const rank = fr1 ? fr1.value : '';
+  deSel = st.deck.filter(c => (!suit || c.suit === suit) && (!rank || c.rank === rank)).map(c => c.uid);
+  renderDeckEdit();
+  toast(`已选中 ${deSel.length} 张`);
+}
 function updateDeHint() {
   document.getElementById('deHint').textContent = `已选 ${deSel.length} 张 · 牌库 ${st.deck.length} 张`;
 }
@@ -688,6 +697,10 @@ function openDeckEdit() {
   deSel = [];
   document.getElementById('dev').classList.remove('on');
   document.getElementById('deSuit').innerHTML = SUITS.map(s => `<option value="${s.id}">${s.cn}</option>`).join('');
+  const fs2 = document.getElementById('deFilterSuit');
+  if (fs2) fs2.innerHTML = '<option value="">全部花色</option>' + SUITS.map(s => `<option value="${s.id}">${s.cn}</option>`).join('');
+  const fr2 = document.getElementById('deFilterRank');
+  if (fr2) fr2.innerHTML = '<option value="">全部点数</option>' + ['A','9','8','7','6','5','4','3','2'].map(r => `<option value="${r}">${r}</option>`).join('');
   document.getElementById('deRank').innerHTML = ['2', '3', '4', '5', '6', '7', '8', '9', 'A'].map(r => `<option value="${r}">${r}</option>`).join('');
   renderDeckEdit();
   document.getElementById('deckedit').classList.add('on');
@@ -716,7 +729,7 @@ function applyDeckEdit() {
   } else if (op.indexOf('mod:') === 0) {
     const mod = MODS.find(m => 'mod:' + m.id === op);
     if (mod.id === 'm_copy' && cards.length !== 2) { toast('手牌复制需要选 2 张'); return; }
-    if (mod.max && cards.length > mod.max) { toast(`最多 ${mod.max} 张`); return; }
+
     applyMod(st, mod, cards);
     toast(`改造：${mod.name} × ${cards.length}`);
   } else {
@@ -1021,6 +1034,8 @@ document.addEventListener('click', ev => {
   if (ev.target.id === 'shopinfoClose') { document.getElementById('shopinfo').classList.remove('on'); return; }
   if (ev.target.id === 'dvDeck') { openDeckEdit(); return; }
   if (ev.target.id === 'deAdd') { addDeckCard(); return; }
+  if (ev.target.id === 'deSelectAll') { deSelectFiltered(); return; }
+  if (ev.target.id === 'deClearSel') { deSel = []; renderDeckEdit(); return; }
   if (ev.target.id === 'dvHt') { openHtEdit(); return; }
   if (ev.target.id === 'htApply') { applyHtEdit(false); return; }
   if (ev.target.id === 'htSave') { applyHtEdit(true); return; }
@@ -1099,7 +1114,7 @@ document.addEventListener('click', ev => {
   if (ev.target.id === 'sfx') { sfxOn = !sfxOn; localStorage.setItem('ktp2_sfx', sfxOn ? '1' : '0'); ev.target.textContent = sfxOn ? '开' : '关'; return; }
   if (ev.target.id === 'autorec') { autoRec = !autoRec; localStorage.setItem('ktp2_auto', autoRec ? '1' : '0'); ev.target.textContent = autoRec ? '是' : '否'; hintKey = ''; hintList = null; render(); return; }
   if (ev.target.id === 'animSw') {
-    animMode = animMode === 'normal' ? 'fast' : animMode === 'fast' ? 'off' : 'normal';
+    animMode = animMode === 'normal' ? 'fast' : animMode === 'fast' ? 'ultra' : animMode === 'ultra' ? 'off' : 'normal';
     localStorage.setItem('ktp2_anim', animMode);
     ev.target.textContent = animLabel();
     return;
