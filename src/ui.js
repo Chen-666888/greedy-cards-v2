@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=441';
-import { CFG, SUITS } from './config.js?v=441';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=441';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=441';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=441';
+import { fmtNum } from './num.js?v=442';
+import { CFG, SUITS } from './config.js?v=442';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=442';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=442';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=442';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -230,8 +230,10 @@ function burnCard(el) {
   const r = el.getBoundingClientRect();
   const c = el.cloneNode(true);
   c.classList.add('anim-clone', 'burning');
+  c.classList.remove('counting', 'on');
   c.style.left = r.left + 'px'; c.style.top = r.top + 'px';
   c.style.width = r.width + 'px'; c.style.height = r.height + 'px';
+  c.style.opacity = '1';
   document.body.appendChild(c);
   playSfx('burn');
   setTimeout(() => c.remove(), 800);
@@ -244,8 +246,10 @@ function sliceCard(el) {
   [['inset(0 0 50% 0)', -14, -14], ['inset(50% 0 0 0)', 14, 14]].forEach(([clip, dx, rot], i) => {
     const c = el.cloneNode(true);
     c.classList.add('anim-clone');
+    c.classList.remove('counting', 'on');
     c.style.left = r.left + 'px'; c.style.top = r.top + 'px';
     c.style.width = r.width + 'px'; c.style.height = r.height + 'px';
+    c.style.opacity = '1';
     c.style.clipPath = clip;
     document.body.appendChild(c);
     if (c.animate) c.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx}px, ${46 + i * 10}px) rotate(${rot}deg)`, opacity: 0 }], { duration: 430, easing: 'ease-in', fill: 'forwards' });
@@ -282,10 +286,12 @@ function playAnim(sel, res, handBefore) {
     const r = el.getBoundingClientRect();
     const c = el.cloneNode(true);
     c.classList.add('anim-clone');
+    c.classList.remove('counting', 'on');
     c.style.left = r.left + 'px';
     c.style.top = r.top + 'px';
     c.style.width = r.width + 'px';
     c.style.height = r.height + 'px';
+    c.style.opacity = '1';
     document.body.appendChild(c);
     c._home = r;
     c._slot = { x: handRect.left + handRect.width / 2 + (i - (n - 1) / 2) * cardW * 0.85, y: handRect.top - cardH * 0.3 };
