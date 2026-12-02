@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=442';
-import { CFG, SUITS, RANKS } from './config.js?v=442';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=442';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=442';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=442';
+import { fmtNum } from './num.js?v=443';
+import { CFG, SUITS, RANKS } from './config.js?v=443';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=443';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=443';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=443';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -387,6 +387,11 @@ export function playSelected(st) {
   const cards = st.hand.filter(c => st.selected.includes(c.uid));
   if (!cards.length) return { ok: false, msg: '至少选 1 张' };
   const evKey = cards.length ? evaluateHand(cards).key : 'high';
+  if (!st.unlocked) st.unlocked = [];
+  if (!st.unlocked.includes(evKey)) {
+    st.unlocked.push(evKey);
+    pushLog(st, `解锁牌型：${NAME_BY_KEY[evKey] || evKey}`);
+  }
   st.playSeq = (st.playSeq || 0) + 1;
   st.typePlays = st.typePlays || {}; st.typePlays[evKey] = (st.typePlays[evKey] || 0) + 1;
   st.typeLast = st.typeLast || {}; st.typeLast[evKey] = st.playSeq;

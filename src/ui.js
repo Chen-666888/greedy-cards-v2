@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=442';
-import { CFG, SUITS } from './config.js?v=442';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=442';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=442';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=442';
+import { fmtNum } from './num.js?v=443';
+import { CFG, SUITS } from './config.js?v=443';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=443';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=443';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=443';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -1046,14 +1046,23 @@ function render() {
       allScore: equipStats(st).allScore,
       autoRate: 1,
     };
-    const rMin = scoreHand(cards, Object.assign({}, pvOpts, { rnd: () => 0.99999 }));
+    const pvTrace = [];
+    pvOpts.trace = pvTrace;
+    const rMin = scoreHand(cards, Object.assign({}, pvOpts, { rnd: () => 0.99999, trace: [] }));
     const rMax = scoreHand(cards, Object.assign({}, pvOpts, { rnd: () => 0.00001 }));
+    const eqParts = pvTrace.filter(t => t.t === 'equip').map(t => {
+      const x = t.xAfter > t.xBefore ? `×${(t.xAfter / t.xBefore).toFixed(2).replace(/0$/, '')}` : '';
+      const c = t.dChips ? `+${fmtNum(t.dChips)}` : '';
+      const m = t.dMult ? `+${fmtNum(t.dMult)}` : '';
+      return `${t.src}${c}${m}${x}`;
+    });
     const r = rMax;
     const blk = fieldBlockMsg(cards);
     const lo = rMin.total, hi = rMax.total;
     const range = lo !== hi ? `<span class="prange">参考</span> <b class="v">${fmtNum(lo)}–${fmtNum(hi)}</b>` : `<b class="v">${fmtNum(hi)}</b>`;
+    const partsLine = eqParts.length ? `<span class="eqparts">${eqParts.join(' · ')}</span>` : '';
     score = blk ? `<span class="blocked">${blk}</span>`
-      : `${r.name}Lv.${r.level} · ${fmtNum(r.chips)}×${fmtNum(r.mult)}${r.xmult > 1 ? '×' + r.xmult.toFixed(1) : ''} = ${range}`;
+      : `${r.name}Lv.${r.level} · ${fmtNum(r.chips)}×${fmtNum(r.mult)}${r.xmult > 1 ? '×' + r.xmult.toFixed(1) : ''} = ${range}${partsLine}`;
   }
   const scoreEl = $('#score');
   scoreEl.innerHTML = score;

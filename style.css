@@ -572,3 +572,5 @@ select { background: #0f0c09; color: #e8dcc0; border: 1px solid #6b5a3c; border-
 .anim-clone.burning { animation: burnOut .75s ease-in forwards; }
 @keyframes drawIn { from { opacity: 0; transform: translateY(26px) scale(.7); } to { opacity: 1; transform: none; } }
 .card.drawin { animation: drawIn .35s ease-out both; }
+
+.eqparts { display: block; font-size: 10.5px; color: #9c8a6c; margin-top: 2px; line-height: 1.3; }
