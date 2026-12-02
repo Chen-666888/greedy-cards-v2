@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=430';
-import { CFG, SUITS, RANKS } from './config.js?v=430';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=430';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=430';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=430';
+import { fmtNum } from './num.js?v=431';
+import { CFG, SUITS, RANKS } from './config.js?v=431';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=431';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=431';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=431';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -131,6 +131,23 @@ export function eqScoreSetup(st, cards, evKey) {
       })(),
     },
   };
+}
+export function maxSlots(st) {
+  const extra = (st.equipped || []).filter(Boolean).reduce((a, e) => a + (e.slotBonus || 0), 0);
+  return Math.min(8, 5 + extra);
+}
+/** 装备饰品：只作用于已装备的道具 */
+export function applyEquipDeco(deco, it) {
+  if (!deco || !it) return { ok: false, msg: '没有目标装备' };
+  it.extra = it.extra || {};
+  if (deco.id === 'd_e_atk') it.extra.pts = (it.extra.pts || 0) + 50;
+  else if (deco.id === 'd_e_mult') it.extra.mult = (it.extra.mult || 0) + 8;
+  else if (deco.id === 'd_e_prism') it.extra.xmult = (it.extra.xmult || 1) * 1.5;
+  else if (deco.id === 'd_e_slot') {
+    it.slotBonus = (it.slotBonus || 0) + 1;
+    it.bound = true;
+  } else return { ok: false, msg: '这件饰品不能装在装备上' };
+  return { ok: true };
 }
 export function equipStats(st) {
   const eq = st.equipped || [];
@@ -726,6 +743,7 @@ export function swapHand(st, a, b) {
 export function sellEquip(st, i) {
   const it = (st.equipped || [])[i];
   if (!it) return { ok: false, msg: '没有这件装备' };
+  if (it.bound) return { ok: false, msg: '负重附魔绑定了这件装备，无法出售' };
   const price = it.sell != null ? it.sell : 2;
   st.equipped.splice(i, 1);
   if (st.eqSel === i) st.eqSel = null;
@@ -857,7 +875,7 @@ export function confirmPick(st) {
   if (st.shopPick && st.shopPick.stage === 'equipItem') {
     if (!st.shopPick.chosen.length) { st.shopPick = null; return { ok: true }; }
     const have = (st.equipped || []).filter(Boolean).length;
-    if (have + st.shopPick.chosen.length > 5) return { ok: false, msg: '装备栏空间不足（最多 5 件）' };
+    if (have + st.shopPick.chosen.length > maxSlots(st)) return { ok: false, msg: `装备栏空间不足（最多 ${maxSlots(st)} 件）` };
 
     st.equipped = st.equipped || [];
     for (const i of st.shopPick.chosen) {
@@ -865,7 +883,7 @@ export function confirmPick(st) {
       if (!e) continue;
       const hole = st.equipped.indexOf(null);
       if (hole >= 0) st.equipped[hole] = e;
-      else if (st.equipped.length < 5) st.equipped.push(e);
+      else if (st.equipped.length < maxSlots(st)) st.equipped.push(e);
       else st.equipped.push(e);
       pushLog(st, `获得装备：${e.name}`);
     }
@@ -874,6 +892,15 @@ export function confirmPick(st) {
   }
   const p = st.shopPick;
   if (!p) return { ok: false, msg: '没有可确认的' };
+  if (p.stage === 'equip') {
+    if (!p.chosen.length) return { ok: false, msg: '先选一件装备' };
+    const it = (st.equipped || [])[p.chosen[0]];
+    const r2 = applyEquipDeco(p.deco, it);
+    if (!r2.ok) return r2;
+    pushLog(st, `装备饰品：${it.name} · ${p.deco.name}`);
+    st.shopPick = null;
+    return { ok: true };
+  }
   if (p.stage === 'cards') {
     if (!p.chosen.length) return { ok: false, msg: '至少选 1 张手牌' };
     const cards = p.chosen.map(uid => st.deck.find(c => c.uid === uid) || st.hand.find(c => c.uid === uid)).filter(Boolean);

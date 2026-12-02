@@ -529,3 +529,10 @@ select { background: #0f0c09; color: #e8dcc0; border: 1px solid #6b5a3c; border-
 /* 卡牌内元素不越界（贴纸图标不能浮到相邻牌上） */
 .card { isolation: isolate; overflow: hidden; }
 .card .mk { z-index: 1; }
+
+/* 装备品质边框 */
+.eslot5.filled { background-size: 100% 100%; background-repeat: no-repeat; border-style: solid; border-color: transparent; }
+.eslot5.n8, .eslot5.n7, .eslot5.n6 { font-size: 9.5px; padding: 1px; }
+.cardtip.equip { max-width: 200px; }
+.cardtip .first { color: #ffd479; font-weight: 700; }
+.cardtip.equip { border-color: #6b5a3c; }

@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=430';
-import { CFG, SUITS } from './config.js?v=430';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=430';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=430';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=430';
+import { fmtNum } from './num.js?v=431';
+import { CFG, SUITS } from './config.js?v=431';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=431';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=431';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=431';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -182,10 +182,18 @@ function shopHtml() {
       desc += `<div class="copyln">左 ${nm(p.chosen[0])} → 右 ${nm(p.chosen[1])}</div><button id="swapPick" class="mini" ${p.chosen.length === 2 ? '' : 'disabled'}>交换左右</button>`;
     }
   } else {
-    title = p.deco.name;
-    desc = `<h4>${p.deco.name}</h4><p>${p.deco.desc}</p><div class="hint">装备系统还没实装，暂不可用</div>`;
+    title = `${p.deco.name}（选择装备）`;
+    const owned = (st.equipped || []).map((it, i) => it ? `<button class="tile ${p.chosen.includes(i) ? 'sel' : ''}" data-eqtarget="${i}"><i class="tname">${it.name}</i></button>` : '').join('');
+    tiles = owned || '<div class="dline empty">没有可改造的装备</div>';
+    desc = `<h4>${p.deco.name}</h4><p>${p.deco.desc}</p><div class="hint">先选一件已装备的装备，再点确认</div>`;
   }
-  const eq = [0, 1, 2, 3, 4].map(i => { const it = (st.equipped || [])[i]; return it ? `<button class="eslot5 selleq" data-shopsell="${i}">${it.name}</button>` : '<span class="eslot">空</span>'; }).join('');
+  const shopSlots = maxSlots(st);
+  const eq = Array.from({ length: shopSlots }, (_, i) => {
+    const it = (st.equipped || [])[i];
+    if (!it) return '<span class="eslot">空</span>';
+    const box = TIER_BOX[it.tier] || 2;
+    return `<button class="eslot5 selleq filled" data-shopsell="${i}" style="background-image:url(assets/ui/box_quality_${box}.png)">${it.name}</button>`;
+  }).join('');
   return `
     <div class="goldbar"><span class="coin">✹</span>金币 <b>${st.gold}</b><button class="gear" id="gear">⚙</button></div>
     <!--P-->
@@ -573,6 +581,26 @@ function showCardTip(el, c) {
   cardTipEl = tip;
   cardTipTimer = setTimeout(removeCardTip, 2400);
 }
+function showEquipTip(el, it) {
+  removeCardTip();
+  const tierCn = { blue: '蓝', purple: '紫', gold: '金' };
+  const rows = [`${it.name} · ${tierCn[it.tier] || '紫'}`, `价格 ${it.price || 1} 金 · 售价 ${it.sell || 1} 金`];
+  if (it.desc) rows.push(it.desc);
+  if (it.extra && it.extra.pts) rows.push(`饰品 · 攻击/点数 +${it.extra.pts}`);
+  if (it.extra && it.extra.mult) rows.push(`饰品 · 倍率 +${it.extra.mult}`);
+  if (it.extra && it.extra.xmult) rows.push(`饰品 · 倍率 ×${it.extra.xmult.toFixed(2)}`);
+  if (it.slotBonus) rows.push(`负重附魔：装备槽 +${it.slotBonus}（已绑定）`);
+  if (it.grow) rows.push(growText(it));
+  const tip = document.createElement('div');
+  tip.className = 'cardtip equip';
+  tip.innerHTML = rows.map(r => `<div class="${r === rows[0] ? 'first' : ''}">${r}</div>`).join('');
+  document.body.appendChild(tip);
+  const r = el.getBoundingClientRect();
+  tip.style.left = Math.max(8, Math.min((window.innerWidth || 360) - 188, r.left + r.width / 2 - 90)) + 'px';
+  tip.style.top = Math.max(8, r.top - tip.offsetHeight - 8) + 'px';
+  cardTipEl = tip;
+  cardTipTimer = setTimeout(removeCardTip, 2600);
+}
 function openLogPanel() {
   const list = (st.log || []).slice(0, 30).map((x, i) => `<div class="logitem"><span>${i + 1}</span><em>${x}</em></div>`).join('') || '<div class="dline empty">还没有记录</div>';
   document.getElementById('logList').innerHTML = list;
@@ -661,7 +689,8 @@ function renderEqSlots() {
 }
 function eqListHtml() {
   const sp = SPECIAL_EQUIPS.map(e => `<button class="deqbtn" data-eqpick="sp:${e.id}" title="${e.desc}">${e.name}</button>`).join('');
-  return `<div class="deqrow"><b>新装备</b>${sp}</div>`;
+  const deco = DECOS.filter(d => d.target === 'equip').map(d => `<button class="deqbtn" data-eqdeco="${d.id}" title="${d.desc}">${d.name}</button>`).join('');
+  return `<div class="deqrow"><b>装备饰品</b>${deco}</div><div class="deqrow"><b>新装备</b>${sp}</div>`;
 }
 function openEqList() {
   document.getElementById('dev').classList.remove('on');
@@ -685,7 +714,7 @@ function pickEquip(key) {
   }
   if (!item) return;
   st.equipped = st.equipped || [];
-  while (st.equipped.length < 5) st.equipped.push(null);
+  while (st.equipped.length < maxSlots(st)) st.equipped.push(null);
   st.equipped[eqSlotSel] = item;
   renderEqSlots();
   render();
@@ -791,10 +820,13 @@ function render() {
 
   const eqs = st.equipped || [];
   const eqb = [];
-  for (let i = 0; i < 5; i++) {
+  const nSlot = maxSlots(st);
+  for (let i = 0; i < nSlot; i++) {
     const it = eqs[i] || null;
     const broken = !!(st.field && st.field.kind === 'hades' && st.hadesIdx === i);
-    eqb.push(`<button class="eslot5 ${st.eqSel === i ? 'sel' : ''} ${broken ? 'broken' : ''}" data-eq="${i}">${it ? `${broken ? '✕ ' : ''}${it.name}<small>${broken ? '已失效' : (it.grow ? growText(it) : (it.desc || ''))}</small>` : '空'}</button>`);
+    const box = it ? (TIER_BOX[it.tier] || 2) : null;
+    const bg = it ? ` style="background-image:url(assets/ui/box_quality_${box}.png)"` : '';
+    eqb.push(`<button class="eslot5 ${st.eqSel === i ? 'sel' : ''} ${broken ? 'broken' : ''} ${it ? 'filled' : ''} n${nSlot}" data-eq="${i}"${bg}>${it ? `${broken ? '✕' : ''}${it.name}` : '空'}</button>`);
   }
   $('#equipbar').innerHTML = eqb.join('');
 
@@ -953,6 +985,17 @@ document.addEventListener('click', ev => {
   if (eqs2) { eqSlotSel = Number(eqs2.dataset.eqslot); renderEqSlots(); return; }
   const eqp = ev.target.closest('[data-eqpick]');
   if (eqp) { pickEquip(eqp.dataset.eqpick); return; }
+  const eqd = ev.target.closest('[data-eqdeco]');
+  if (eqd) {
+    const target = (st.equipped || [])[eqSlotSel];
+    if (!target) { toast('先选一个已装备的槽位'); return; }
+    const deco = DECOS.find(d => d.id === eqd.dataset.eqdeco);
+    const rr = applyEquipDeco(deco, target);
+    if (!rr.ok) { toast(rr.msg); return; }
+    renderEqSlots(); render();
+    toast(`${deco.name} → ${target.name}`);
+    return;
+  }
   if (ev.target.id === 'devBtn') { openDev(); return; }
   if (ev.target.id === 'devUnlock') { tryDevUnlock(); return; }
   if (ev.target.id === 'devGateClose') { document.getElementById('dev').classList.remove('on'); return; }
@@ -1002,7 +1045,14 @@ document.addEventListener('click', ev => {
   if (ev.target.id === 'sortSuit') { sortHand(st, 'suit'); toast('按花色排序！'); render(); return; }
   if (ev.target.id === 'hint') { hintStep(); render(); return; }
   const eqb = ev.target.closest('[data-eq]');
-  if (eqb) { const i = Number(eqb.dataset.eq); if (st.eqSel == null) st.eqSel = i; else { swapEquip(st, st.eqSel, i); st.eqSel = null; } render(); return; }
+  if (eqb) {
+    const i = Number(eqb.dataset.eq);
+    const it = (st.equipped || [])[i];
+    if (it) showEquipTip(eqb, it);
+    if (st.eqSel == null) st.eqSel = i;
+    else { swapEquip(st, st.eqSel, i); st.eqSel = null; }
+    render(); return;
+  }
   const bcard = ev.target.closest('[data-bagcard]');
   if (bcard) {
     const bc = (st.deck || []).find(x => x.uid === bcard.dataset.bagcard) || (st.hand || []).find(x => x.uid === bcard.dataset.bagcard);
@@ -1036,6 +1086,8 @@ document.addEventListener('click', ev => {
   const mon = ev.target.closest('[data-mon]');
   if (ev.target.id === 'fightBtn' && st.phase === 'idle') { beginBattle(st, 0); render(); return; }
   if (ev.target.id === 'shopBtn2') { if (st.cycle === 1 && st.floor === 1) { toast('通关第 1 层后解锁商店'); return; } openShop(st); render(); return; }
+  const eqTarget = ev.target.closest('[data-eqtarget]');
+  if (eqTarget) { st.shopPick.chosen = [Number(eqTarget.dataset.eqtarget)]; render(); return; }
   const opt = ev.target.closest('[data-opt]');
   if (opt) {
     const r = togglePick(st, Number(opt.dataset.opt));

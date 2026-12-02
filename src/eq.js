@@ -247,6 +247,7 @@ const EQUIP_TIER = {
   sp_valgold:'blue', sp_valtype:'blue', sp_valrank:'blue',
 };
 const TIER_PRICE = { blue: 1, purple: 2, gold: 3 };
+export const TIER_BOX = { blue: 2, purple: 6, gold: 3 }; // assets/ui/box_quality_N.png
 for (const e of SPECIAL_EQUIPS) {
   e.tier = EQUIP_TIER[e.id] || 'purple';
   e.price = TIER_PRICE[e.tier];
@@ -274,6 +275,11 @@ export function statsOf(items) {
     for (const k in it.typeMult || {}) r.typeMult[k] = (r.typeMult[k] || 0) + it.typeMult[k] * decay;
     if (it.allScore) r.allScore = 1;
     if (it.g && it.g.bonusMult) r.mult += it.g.bonusMult;
+    if (it.extra) {
+      if (it.extra.pts) add('pts', it.extra.pts);
+      if (it.extra.mult) add('mult', it.extra.mult);
+      if (it.extra.xmult) r.xmult *= (1 + (it.extra.xmult - 1) * decay);
+    }
     if (it.stat) { for (const k in it.stat) r[k] = (r[k] || 0) + it.stat[k] * decay; }
     if (it.decayMult) {
       const n = (it.g && it.g.battles) || 0;
