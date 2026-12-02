@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=444';
-import { CFG, SUITS } from './config.js?v=444';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=444';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=444';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=444';
+import { fmtNum } from './num.js?v=445';
+import { CFG, SUITS } from './config.js?v=445';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=445';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=445';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=445';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -728,7 +728,7 @@ function showCardTip(el, c) {
 }
 function equipScope(it) {
   const ms = it.mods || [];
-  const battle = ms.some(m => m.perPlay || m.perRound || m.decay || m.random);
+  const battle = ms.some(m => m.perPlay || m.perRound || m.decay || m.random || m.valSuitX || m.luckyX);
   const growBattle = it.grow && (it.grow === 'grow' || it.grow === 'decay');
   return (battle || growBattle) ? '战斗内' : '全局';
 }
