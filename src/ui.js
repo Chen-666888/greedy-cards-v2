@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=438';
-import { CFG, SUITS } from './config.js?v=438';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=438';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=438';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=438';
+import { fmtNum } from './num.js?v=439';
+import { CFG, SUITS } from './config.js?v=439';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=439';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=439';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=439';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -332,7 +332,7 @@ function bestHands() {
       if (st.field && st.field.kind === 'singleType' && st.lockType && st.lockType !== ev.key) return;
       const lv = (st.types[ev.key] || { level: 1 }).level;
       const bSetup = eqScoreSetup(st, cards, ev.key);
-      const r = scoreHand(cards, { level: lv, banSuit: ban, hand: st.hand, itemMods: bSetup.itemMods, ctx: bSetup.ctx,
+      const r = scoreHand(cards, { level: lv, banSuit: ban, hand: st.hand, itemMods: bSetup.itemMods, ctx: bSetup.ctx, rnd: () => 0.5,
         recycle: recycleBase, weakSuit: st.enemy && st.enemy.weak,
         multAdd: eqs.mult, typeMult: eqs.typeMult,
         pts: eqs.pts, weakPts: eqs.weakPts, weakMult: eqs.weakMult, eqXmult: eqs.xmult, allScore: eqs.allScore });
@@ -912,7 +912,7 @@ function render() {
   if (st.selected.length) {
     const cards = hand.filter(c => st.selected.includes(c.uid) && !isHiddenCard(c));
     const pvSetup = eqScoreSetup(st, cards);
-    const r = scoreHand(cards, {
+    const pvOpts = {
       level: (st.types && st.types[HT_KEY(cards)] && st.types[HT_KEY(cards)].level) || 1,
       itemMods: pvSetup.itemMods,
       ctx: pvSetup.ctx,
@@ -929,10 +929,15 @@ function render() {
       eqXmult: equipStats(st).xmult,
       allScore: equipStats(st).allScore,
       autoRate: 1,
-    });
+    };
+    const rMin = scoreHand(cards, Object.assign({}, pvOpts, { rnd: () => 0.99999 }));
+    const rMax = scoreHand(cards, Object.assign({}, pvOpts, { rnd: () => 0.00001 }));
+    const r = rMax;
     const blk = fieldBlockMsg(cards);
+    const lo = rMin.total, hi = rMax.total;
+    const range = lo !== hi ? `<span class="prange">参考</span> <b class="v">${fmtNum(lo)}–${fmtNum(hi)}</b>` : `<b class="v">${fmtNum(hi)}</b>`;
     score = blk ? `<span class="blocked">${blk}</span>`
-      : `${r.name}Lv.${r.level} · ${fmtNum(r.chips)}×${fmtNum(r.mult)}${r.xmult > 1 ? '×' + r.xmult.toFixed(1) : ''} = <b class="v">${fmtNum(r.exact ?? r.total)}</b>`;
+      : `${r.name}Lv.${r.level} · ${fmtNum(r.chips)}×${fmtNum(r.mult)}${r.xmult > 1 ? '×' + r.xmult.toFixed(1) : ''} = ${range}`;
   }
   const scoreEl = $('#score');
   scoreEl.innerHTML = score;

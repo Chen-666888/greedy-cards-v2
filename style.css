@@ -557,3 +557,5 @@ select { background: #0f0c09; color: #e8dcc0; border: 1px solid #6b5a3c; border-
 .helplist p { margin: 0 0 4px; color: #c8b896; }
 .card.counting { outline: 3px solid #ffd479; outline-offset: -2px; filter: drop-shadow(0 0 8px #ffd479); transform: translateY(-6px); }
 .tick { color: #7ee08a; font-style: normal; font-size: 12px; }
+
+.prange { color: #9c8a6c; font-size: 11px; }
