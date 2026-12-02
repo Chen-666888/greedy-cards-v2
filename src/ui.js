@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=443';
-import { CFG, SUITS } from './config.js?v=443';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=443';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=443';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=443';
+import { fmtNum } from './num.js?v=444';
+import { CFG, SUITS } from './config.js?v=444';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=444';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=444';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=444';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -601,7 +601,7 @@ function openBag() {
       const deco = e.deco ? ` · 附魔：${({ d_e_atk: '锐利', d_e_mult: '倍率', d_e_prism: '棱彩', d_e_slot: '负重' })[e.deco] || e.deco}` : '';
       return `<div class="eqline" data-eqrow="${i}">
         <span class="eqslotno">槽${i + 1}</span><b>${e.name}</b><em class="eqtier t-${e.tier || 'purple'}">${tierCn[e.tier] || '紫'}</em>
-        <span class="eqdesc">${e.desc || ''}${deco}${e.grow ? growText(e) : ''}</span>
+        <span class="eqdesc">${e.desc || ''}${deco} · ${equipScope(e)}${e.grow ? growText(e) : ''}${e.sell > (e.price || 1) ? ` · 售价 ${e.sell}` : ''}</span>
         <button class="mini sellbtn" data-sell="${i}" ${e.bound ? 'disabled' : ''}>${e.bound ? '已绑定' : `出售 ${e.sell != null ? e.sell : 1} 金`}</button>
       </div>`;
     }).join('');
@@ -705,7 +705,8 @@ const TAG_CN = { broken: '破碎贴纸', steel: '钢铁贴纸', charge: '蓄力�
 function removeCardTip() { if (cardTipEl) { cardTipEl.remove(); cardTipEl = null; } if (cardTipTimer) { clearTimeout(cardTipTimer); cardTipTimer = null; } }
 function showCardTip(el, c) {
   removeCardTip();
-  const rows = [`${c.rank} · ${SUIT[c.suit].cn}`];
+  const rows = isHiddenCard(c) ? ['???', '翻面中：看不到点数与贴纸'] : [`${c.rank} · ${SUIT[c.suit].cn}`];
+  if (!isHiddenCard(c)) {
   if (c.bonus) rows.push(`点数 +${c.bonus}`);
   if (c.enchBonus) rows.push(`附魔点数 +${c.enchBonus}`);
   if (c.mult) rows.push(`倍率 +${c.mult}`);
@@ -714,6 +715,7 @@ function showCardTip(el, c) {
   const tags = (c.stickers || []).filter(t => TAG_CN[t]);
   if (tags.length) rows.push('边框 / 贴纸：' + tags.map(t => TAG_CN[t]).join('、'));
   if (rows.length === 1) rows.push('无附加效果');
+  }
   const tip = document.createElement('div');
   tip.className = 'cardtip';
   tip.innerHTML = rows.map(r => `<div>${r}</div>`).join('');
@@ -723,6 +725,12 @@ function showCardTip(el, c) {
   tip.style.top = Math.max(8, r.top - tip.offsetHeight - 8) + 'px';
   cardTipEl = tip;
   cardTipTimer = setTimeout(removeCardTip, 2400);
+}
+function equipScope(it) {
+  const ms = it.mods || [];
+  const battle = ms.some(m => m.perPlay || m.perRound || m.decay || m.random);
+  const growBattle = it.grow && (it.grow === 'grow' || it.grow === 'decay');
+  return (battle || growBattle) ? '战斗内' : '全局';
 }
 function showEquipTip(el, it) {
   removeCardTip();
@@ -735,6 +743,7 @@ function showEquipTip(el, it) {
   if (it.extra && it.extra.mult) rows.push(`饰品 · 倍率 +${it.extra.mult}`);
   if (it.extra && it.extra.xmult) rows.push(`饰品 · 倍率 ×${it.extra.xmult.toFixed(2)}`);
   if (it.slotBonus) rows.push(`负重附魔：装备槽 +${it.slotBonus}（已绑定）`);
+  rows.push(`成长范围：${equipScope(it)}`);
   if (it.grow) rows.push(growText(it));
   const tip = document.createElement('div');
   tip.className = 'cardtip equip';

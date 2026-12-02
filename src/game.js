@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=443';
-import { CFG, SUITS, RANKS } from './config.js?v=443';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=443';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=443';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=443';
+import { fmtNum } from './num.js?v=444';
+import { CFG, SUITS, RANKS } from './config.js?v=444';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=444';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=444';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=444';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -470,7 +470,7 @@ export function playSelected(st) {
   if (sellItems.length) {
     const evS = evaluateHand(cards);
     const atkN = eqs.allScore ? cards.filter(c => c.suit === 'atk').length : cards.filter(c => evS.scored.has(c.uid) && c.suit === 'atk').length;
-    for (const it of sellItems) for (let i = 0; i < atkN; i++) if (Math.random() < it.sellOnAtk.prob) it.sell = (it.sell || 0) + it.sellOnAtk.v;
+    for (const it of sellItems) for (let i = 0; i < atkN; i++) if (Math.random() < it.sellOnAtk.prob) it.sell = Math.min(20, (it.sell || 0) + it.sellOnAtk.v);
   }
   refill(st);
   if (f && f.kind === 'hades' && (st.equipped || []).length) st.hadesIdx = Math.floor(Math.random() * st.equipped.length);
@@ -492,8 +492,8 @@ export function playSelected(st) {
     for (const it of st.equipped || []) {
       if (!it) continue;
       if (it.endGold) addGold(st, it.endGold);
-      if (it.endSelfSell) it.sell = (it.sell || 0) + it.endSelfSell;
-      if (it.endAllSell) for (const x of st.equipped) if (x) x.sell = (x.sell || 0) + it.endAllSell;
+      if (it.endSelfSell) it.sell = Math.min(20, (it.sell || 0) + it.endSelfSell);
+      if (it.endAllSell) for (const x of st.equipped) if (x) x.sell = Math.min(20, (x.sell || 0) + it.endAllSell);
       if (it.decayMult) { it.g = it.g || {}; it.g.battles = (it.g.battles || 0) + 1; }
     }
     if (st.enemy.kind === 'boss') growPlus(st, 'g_charm', 1);
@@ -674,7 +674,7 @@ export function applyCharm(st, ch) {
   if (ch.id === 'wallet') addGold(st, 15);
   if (ch.id === 'contract') {
     const eq = (st.equipped || []).filter(Boolean);
-    addGold(st, 2 * eq.reduce((a, e) => a + (e.sell || 0), 0));
+    addGold(st, Math.min(20, 2 * eq.reduce((a, e) => a + (e.sell || 0), 0)));
   }
   if (ch.id === 'pocket') st.bHand = (st.bHand || 0) + 1;
   if (ch.id === 'magichand' || ch.id === 'gambler') st.bPlays = (st.bPlays || 0) + 1;
