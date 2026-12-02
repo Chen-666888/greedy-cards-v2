@@ -1,5 +1,5 @@
-import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=448';
-import { SAFE_INT } from './num.js?v=448';
+import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=450';
+import { SAFE_INT } from './num.js?v=450';
 
 // 牌型：基础点数/倍率 + 每级成长（用户 2026-11-28 表）
 export const HAND_TYPES = [
@@ -150,18 +150,20 @@ export function scoreHand(cards, opts = {}) {
   }
 
   // —— 装备特效（计分阶段） ——
-  let itemX = 1;
+  let itemX = 1;   // 乘算区（相乘）
+  let itemAdd = 0; // 加算区（累加后与乘算区相乘）
+  const itemTotal = () => itemX * (1 + itemAdd);
   const mods = opts.itemMods || [];
   const rnd2 = opts.rnd || Math.random;
   if (mods.length) {
     const luckyN = () => scoredCards.filter(c => (c.stickers || []).includes('lucky')).length;
     for (const m of mods) {
-      const eqChips0 = chips, eqMult0 = mult, eqX0 = itemX;
+      const eqChips0 = chips, eqMult0 = mult, eqX0 = itemTotal();
       if (m.card) {
         let n = 0;
         for (const c of scoredCards) if (cardMatch(c, m.card)) n++;
         if (!n) continue;
-        const c0 = chips, m0 = mult, x0 = itemX;
+        const c0 = chips, m0 = mult, x0 = itemTotal();
         if (m.chips) chips += m.chips * n;
         if (m.mult) mult += m.mult * n;
         if (m.gold) {
@@ -169,7 +171,7 @@ export function scoreHand(cards, opts = {}) {
           else gold += m.gold * n;
         }
         if (m.xmult) { for (let i = 0; i < n; i++) if (!m.prob || rnd2() < m.prob) itemX *= m.xmult; }
-        if (trace) trace.push({ t: 'equip', src: m.src || '装备', dChips: chips - c0, dMult: mult - m0, xBefore: x0, xAfter: itemX, chips, mult });
+        if (trace) trace.push({ t: 'equip', src: m.src || '装备', dChips: chips - c0, dMult: mult - m0, xBefore: x0, xAfter: itemTotal(), chips, mult });
         continue;
       }
       let ok = true;
@@ -199,19 +201,19 @@ export function scoreHand(cards, opts = {}) {
       if (m.perRound) chips += m.perRound * (ctx.rounds || 0);
       if (m.random) mult += Math.floor(rnd2() * (m.random + 1));
       if (m.handRank) mult += (ctx.hand || []).filter(c => c.rank === m.handRank).length * m.mult;
-      if (m.luckyX) itemX += m.luckyX * luckyN();
+      if (m.luckyX) itemAdd += m.luckyX * luckyN();
       if (m.perDraw) chips += m.perDraw * (ctx.drawCount || 0);
       if (m.perMissing) mult += m.perMissing * Math.max(0, (ctx.deckBase || 54) - (ctx.deckSize || 0));
-      if (m.emptySlots) itemX += m.emptySlots * (ctx.emptySlots || 0);
+      if (m.emptySlots) itemAdd += m.emptySlots * (ctx.emptySlots || 0);
       if (m.goldPer) mult += Math.floor((ctx.gold || 0) / m.goldPer) * (m.mult || 0);
       if (m.minCard) { const vals = (ctx.hand || []).map(c => c.rank === 'A' ? 10 : c.value); if (vals.length) mult += m.minCard * Math.min.apply(null, vals); }
       if (m.leftSell) mult += (ctx.leftSell || 0);
-      if (m.destroyEven) itemX += m.destroyEven * ((ctx.destroy && ctx.destroy.even) || 0);
-      if (m.destroyOdd) itemX += m.destroyOdd * ((ctx.destroy && ctx.destroy.odd) || 0);
-      if (m.destroyBroken) itemX += m.destroyBroken * ((ctx.destroy && ctx.destroy.broken) || 0);
-      if (m.typeUps) itemX += m.typeUps * (ctx.typeUps || 0);
-      if (m.cardsAdded) itemX += m.cardsAdded * (ctx.cardsAdded || 0);
-      if (m.steelCards) itemX += m.steelCards * (ctx.steelCards || 0);
+      if (m.destroyEven) itemAdd += m.destroyEven * ((ctx.destroy && ctx.destroy.even) || 0);
+      if (m.destroyOdd) itemAdd += m.destroyOdd * ((ctx.destroy && ctx.destroy.odd) || 0);
+      if (m.destroyBroken) itemAdd += m.destroyBroken * ((ctx.destroy && ctx.destroy.broken) || 0);
+      if (m.typeUps) itemAdd += m.typeUps * (ctx.typeUps || 0);
+      if (m.cardsAdded) itemAdd += m.cardsAdded * (ctx.cardsAdded || 0);
+      if (m.steelCards) itemAdd += m.steelCards * (ctx.steelCards || 0);
       if (m.equipCount) mult += m.equipCount * (ctx.equipCount || 0);
       if (m.straightPlays) chips += m.straightPlays * (ctx.straightPlays || 0);
       if (m.valGold) {
@@ -230,16 +232,16 @@ export function scoreHand(cards, opts = {}) {
       if (m.scoredCount) { if ((ctx.scoredCount || 0) >= m.scoredCount) itemX *= m.xmult; }
       if (m.boughtAny) {
         const total = Object.keys(ctx.bought || {}).reduce((a2, k) => a2 + ctx.bought[k], 0);
-        itemX += m.boughtAny * total;
+        itemAdd += m.boughtAny * total;
       }
       if (m.bought) {
         const n = (ctx.bought || {})[m.bought] || 0;
         if (m.chips) chips += m.chips * n;
         if (m.mult) mult += m.mult * n;
-        if (m.xmult) itemX += m.xmult * n;
+        if (m.xmult) itemAdd += m.xmult * n;
       }
       if (trace && (chips !== eqChips0 || mult !== eqMult0 || itemX !== eqX0)) {
-        trace.push({ t: 'equip', src: m.src || '装备', dChips: chips - eqChips0, dMult: mult - eqMult0, xBefore: eqX0, xAfter: itemX, chips, mult });
+        trace.push({ t: 'equip', src: m.src || '装备', dChips: chips - eqChips0, dMult: mult - eqMult0, xBefore: eqX0, xAfter: itemTotal(), chips, mult });
       }
     }
   }
@@ -259,8 +261,8 @@ export function scoreHand(cards, opts = {}) {
   const weakMult = 1 + 0.1 * weakCount;
   const recycleMult = allScore ? 1 : 1 + 0.1 * ((opts.recycle || 0) + recycled.length);
   const eqWeak = opts.weakMult || 1, eqX = opts.eqXmult || 1;
-  let xmult = weakMult * recycleMult * eqWeak * eqX * itemX;
-  if (trace) trace.push({ t: 'xmult', xmult, chips, mult, weakMult, recycleMult, eqWeak, eqX, itemX });
+  let xmult = weakMult * recycleMult * eqWeak * eqX * itemTotal();
+  if (trace) trace.push({ t: 'xmult', xmult, chips, mult, weakMult, recycleMult, eqWeak, eqX, itemX: itemTotal() });
   for (const c of scoredCards) if (c.stickers.includes('prism')) xmult *= 1.5;
   for (const c of hand) {
     if (c.stickers.includes('steel')) xmult *= 1.5;

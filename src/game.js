@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=448';
-import { CFG, SUITS, RANKS } from './config.js?v=448';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=448';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=448';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=448';
+import { fmtNum } from './num.js?v=450';
+import { CFG, SUITS, RANKS } from './config.js?v=450';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=450';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=450';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=450';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -108,7 +108,7 @@ export function eqScoreSetup(st, cards, evKey) {
       typePlayedBefore: (st.fieldTypes || []).indexOf(key) >= 0,
       firstPlay: (st.playsFloor || 0) === 0,
       lastPlay: st.playsLeft === 1 && st.rounds === 1,
-      emptySlots: Math.max(0, 5 - eqCount),
+      emptySlots: Math.max(0, maxSlots(st) - eqCount),
       gold: st.gold || 0,
       val: st.val || {},
       destroy: st.destroy || {},
