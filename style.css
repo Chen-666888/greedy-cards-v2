@@ -33,7 +33,7 @@ button.ghost { background: transparent; color: #cfc0a0; }
 .ptitle { background: #8fc3c0; color: #20302e; border: 2px solid #5d8b88; border-radius: 8px; text-align: center; font-weight: 700; padding: 6px; letter-spacing: 1px; }
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0 10px; }
 .tile { background: #efe3c6; border: 3px solid #b78b4a; border-radius: 12px; padding: 12px 6px; display: flex; flex-direction: column; gap: 2px; align-items: center; color: #3a2a18; font-size: 13px; }
-.tile.sel { border-color: #f0c96a; box-shadow: 0 0 0 3px rgba(240, 201, 106, .45); }
+.tile.sel { border-color: #4ee07a; box-shadow: 0 0 0 3px rgba(78, 224, 122, .5); background: #e9fbe9; }
 .tile .tname { font-style: normal; font-weight: 700; font-size: 14px; }
 .tile em { font-style: normal; font-size: 12px; color: #6b5a44; }
 .tile u { text-decoration: none; color: #8a5a1a; font-weight: 700; }
@@ -133,7 +133,7 @@ button.on { outline: 2px solid #f0c96a; }
 .equipbar5 { display: flex; gap: 6px; margin: 8px 0 2px; }
 .eslot5 { flex: 1; min-width: 0; height: 40px; border-radius: 8px; border: 1.5px dashed #5a4a30;
   background: #171310; color: #9c8a6c; font-size: 11px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.eslot5.sel { border-style: solid; border-color: #ffd479; color: #ffd479; }
+.eslot5.sel { border-style: solid; border-color: #4ee07a; color: #4ee07a; }
 .card .el { width: 40% !important; }
 
 .eslot5 { height: 46px; font-size: 10.5px; line-height: 1.15; white-space: normal; padding: 2px; }
@@ -238,7 +238,7 @@ button.on { outline: 2px solid #f0c96a; }
 .good { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px;
   padding: 12px 6px 26px; border-radius: 10px; border: 3px solid #8a6a2a;
   background: linear-gradient(#f6ead0, #e8d6ae); color: #3a2a14; }
-.good.sel { border-color: #ffd479; box-shadow: 0 0 0 2px #ffd479 inset; }
+.good.sel { border-color: #4ee07a; box-shadow: 0 0 0 2px #4ee07a inset; }
 .good.used { filter: grayscale(1); opacity: .6; }
 .gicon { font-size: 26px; line-height: 1; }
 .gname { font-size: 14px; }
@@ -457,7 +457,7 @@ select { background: #0f0c09; color: #e8dcc0; border: 1px solid #6b5a3c; border-
 .deqrow b { width: 52px; color: #e7c887; font-size: 12.5px; }
 .deqbtn { padding: 4px 6px; font-size: 11.5px; border-radius: 6px; background: #241d16; color: #d8c39a; border: 1px solid #6b5a3c; }
 .deqslot { flex: 1; padding: 5px 2px; font-size: 11px; border-radius: 8px; border: 1.5px solid #6b5a3c; background: #171310; color: #cfc0a0; }
-.deqslot.sel { border-color: #f0c96a; color: #f0c96a; }
+.deqslot.sel { border-color: #4ee07a; color: #4ee07a; }
 .dslots { display: flex; gap: 4px; margin: 6px 0; }
 
 /* 牌型数值编辑 */

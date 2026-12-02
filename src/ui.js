@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=427';
-import { CFG, SUITS } from './config.js?v=427';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=427';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=427';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=427';
+import { fmtNum } from './num.js?v=428';
+import { CFG, SUITS } from './config.js?v=428';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=428';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=428';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=428';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -1037,7 +1037,11 @@ document.addEventListener('click', ev => {
   if (ev.target.id === 'fightBtn' && st.phase === 'idle') { beginBattle(st, 0); render(); return; }
   if (ev.target.id === 'shopBtn2') { if (st.cycle === 1 && st.floor === 1) { toast('通关第 1 层后解锁商店'); return; } openShop(st); render(); return; }
   const opt = ev.target.closest('[data-opt]');
-  if (opt) { togglePick(st, Number(opt.dataset.opt)); render(); return; }
+  if (opt) {
+    const r = togglePick(st, Number(opt.dataset.opt));
+    if (r === 'full') toast(`已选满 ${st.shopPick.need} 个：点已选中的可以取消，再选新的`);
+    render(); return;
+  }
   const eqo = ev.target.closest('[data-eqopt]');
   if (eqo) {
     const p2 = st.shopPick;
@@ -1045,7 +1049,7 @@ document.addEventListener('click', ev => {
     const at = p2.chosen.indexOf(i);
     if (at >= 0) p2.chosen.splice(at, 1);
     else if (p2.chosen.length < (p2.need || 1)) p2.chosen.push(i);
-    else toast(`最多选 ${p2.need || 1} 个`);
+    else toast(`已选满 ${p2.need || 1} 个：点已选中的可以取消，再选新的`);
     render(); return;
   }
   const applyWithCards = idx => {

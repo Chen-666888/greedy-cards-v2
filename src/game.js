@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=427';
-import { CFG, SUITS, RANKS } from './config.js?v=427';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=427';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=427';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=427';
+import { fmtNum } from './num.js?v=428';
+import { CFG, SUITS, RANKS } from './config.js?v=428';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=428';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=428';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=428';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -843,10 +843,13 @@ export function toggleCardPick(st, uid) {
 
 export function togglePick(st, idx) {
   const p = st.shopPick;
-  if (!p) return;
+  if (!p) return null;
+  const need = p.need || 1;
   const i = p.chosen.indexOf(idx);
-  if (i >= 0) p.chosen.splice(i, 1);
-  else if (p.chosen.length < p.need) p.chosen.push(idx);
+  if (i >= 0) { p.chosen.splice(i, 1); return 'off'; }
+  if (need <= 1) { p.chosen = [idx]; return 'on'; } // 单选：直接切换
+  if (p.chosen.length < need) { p.chosen.push(idx); return 'on'; }
+  return 'full';
 }
 
 function bumpBought(st, k) { st.bought = st.bought || {}; st.bought[k] = (st.bought[k] || 0) + 1; }
