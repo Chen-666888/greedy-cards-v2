@@ -511,3 +511,8 @@ select { background: #0f0c09; color: #e8dcc0; border: 1px solid #6b5a3c; border-
 .cardtip div:first-child { color: #ffd479; font-weight: 700; }
 
 #bag .drow .card { pointer-events: auto; cursor: pointer; }
+
+/* 伤害公式栏与战斗按钮同排，避免进入战斗时版面跳动 */
+.bacts { display: flex; gap: 10px; margin-top: 8px; min-height: 44px; align-items: stretch; }
+.bacts .score { flex: 1; min-width: 0; max-width: none; min-height: 44px; padding: 6px 10px; font-size: 12.5px; line-height: 1.35; gap: 2px; }
+.bacts .score .idle { font-size: 12px; }

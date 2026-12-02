@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=424';
-import { CFG, SUITS } from './config.js?v=424';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=424';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=424';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=424';
+import { fmtNum } from './num.js?v=425';
+import { CFG, SUITS } from './config.js?v=425';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=425';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=425';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=425';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -738,9 +738,11 @@ function render() {
   const bf = document.getElementById('bfield');
   if (bf) { const ft = st.field && st.field.text ? st.field.text : ''; bf.textContent = ft; bf.style.display = ft ? 'block' : 'none'; }
   const acts = document.getElementById('bacts');
-  if (acts) acts.style.display = st.phase === 'idle' ? 'flex' : 'none';
+  if (acts) acts.style.display = 'flex';
+  const fightB = document.getElementById('fightBtn');
+  if (fightB) fightB.style.display = st.phase === 'idle' ? '' : 'none';
   const sb2 = document.getElementById('shopBtn2');
-  if (sb2) sb2.style.display = (st.cycle === 1 && st.floor === 1) ? 'none' : '';
+  if (sb2) sb2.style.display = (st.phase !== 'idle' || (st.cycle === 1 && st.floor === 1)) ? 'none' : '';
   $('#bhpnum').textContent = Math.max(0, e.hp) + ' / ' + e.maxHp;
   $('#bhpfill').style.width = Math.max(0, Math.min(100, e.hp / e.maxHp * 100)) + '%';
   $('#enemy').className = st.phase === 'idle' ? 'idle' : '';
@@ -788,7 +790,9 @@ function render() {
     score = blk ? `<span class="blocked">${blk}</span>`
       : `${r.name}Lv.${r.level} · ${fmtNum(r.chips)}×${fmtNum(r.mult)}${r.xmult > 1 ? '×' + r.xmult.toFixed(1) : ''} = <b class="v">${fmtNum(r.exact ?? r.total)}</b>`;
   }
-  $('#score').innerHTML = score;
+  const scoreEl = $('#score');
+  scoreEl.innerHTML = score;
+  scoreEl.style.display = st.phase === 'idle' ? 'none' : 'flex';
 
   if (st.log && st.log.length > 30) st.log.length = 30;
   $('#frounds').textContent = st.rounds;
