@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=420';
-import { CFG, SUITS } from './config.js?v=420';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=420';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=420';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=420';
+import { fmtNum } from './num.js?v=421';
+import { CFG, SUITS } from './config.js?v=421';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=421';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=421';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=421';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -96,7 +96,7 @@ function markIcons(c) {
 function cardHtml(c, sel, attr, force, off) {
   const s = SUIT[c.suit];
   const hidden = !force && isHiddenCard(c);
-  const a = attr === 'card' ? `data-card="${c.uid}"` : attr === 'decard' ? `data-decard="${c.uid}"` : `data-uid="${c.uid}"`;
+  const a = attr === 'card' ? `data-card="${c.uid}"` : attr === 'decard' ? `data-decard="${c.uid}"` : attr === 'bagcard' ? `data-bagcard="${c.uid}"` : `data-uid="${c.uid}"`;
   const fk=(c.stickers||[]).includes('upgrade')?'up':((c.stickers||[]).includes('gold')?'04':((c.stickers||[]).includes('combo')?'05':'01'));
   const plate=`assets/cards/plate_${fk}_${c.ench||'none'}_${c.suit}.png`;
   const st0=(c.stickers||[]).includes('gold')?'f4':((c.stickers||[]).includes('combo')?'f5':'');
@@ -360,7 +360,7 @@ function bagDeckHtml(st) {
   const rows = SUITS.map(su => {
     const cards = bySuit[su.id] || [];
     if (!cards.length) return '';
-    return `<div class="drow wrap">${cards.map(c => cardHtml(c, false, 'none', false, !full && !drawSet.has(c.uid))).join('')}</div>`;
+    return `<div class="drow wrap">${cards.map(c => cardHtml(c, false, 'bagcard', false, !full && !drawSet.has(c.uid))).join('')}</div>`;
   }).join('');
   const changed = st.deck.filter(c => mk(c));
   const list = changed.length
@@ -951,6 +951,12 @@ document.addEventListener('click', ev => {
   if (ev.target.id === 'hint') { hintStep(); render(); return; }
   const eqb = ev.target.closest('[data-eq]');
   if (eqb) { const i = Number(eqb.dataset.eq); if (st.eqSel == null) st.eqSel = i; else { swapEquip(st, st.eqSel, i); st.eqSel = null; } render(); return; }
+  const bcard = ev.target.closest('[data-bagcard]');
+  if (bcard) {
+    const bc = (st.deck || []).find(x => x.uid === bcard.dataset.bagcard) || (st.hand || []).find(x => x.uid === bcard.dataset.bagcard);
+    if (bc) showCardTip(bcard, bc);
+    return;
+  }
   const card = ev.target.closest('[data-card]');
   if (card && card.dataset.card) {
     { const cc = (st.hand || []).find(x => x.uid === card.dataset.card) || (st.deck || []).find(x => x.uid === card.dataset.card); if (cc) showCardTip(card, cc); }
