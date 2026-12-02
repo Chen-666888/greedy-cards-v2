@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=432';
-import { CFG, SUITS, RANKS } from './config.js?v=432';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=432';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=432';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=432';
+import { fmtNum } from './num.js?v=433';
+import { CFG, SUITS, RANKS } from './config.js?v=433';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=433';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=433';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=433';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -139,16 +139,17 @@ export function maxSlots(st) {
 /** 装备饰品：只作用于已装备的道具 */
 export function applyEquipDeco(deco, it) {
   if (!deco || !it) return { ok: false, msg: '没有目标装备' };
-  it.extra = it.extra || {};
-  if (it.slotBonus && deco.id !== 'd_e_slot') return { ok: false, msg: '负重附魔不可被替换' };
-  if (deco.id === 'd_e_slot' && (it.slotBonus || 0) >= 3) return { ok: false, msg: '负重附魔最多 3 层' };
-  if (deco.id === 'd_e_atk') it.extra.pts = (it.extra.pts || 0) + 50;
-  else if (deco.id === 'd_e_mult') it.extra.mult = (it.extra.mult || 0) + 8;
-  else if (deco.id === 'd_e_prism') it.extra.xmult = (it.extra.xmult || 1) * 1.5;
-  else if (deco.id === 'd_e_slot') {
-    it.slotBonus = (it.slotBonus || 0) + 1;
-    it.bound = true;
-  } else return { ok: false, msg: '这件饰品不能装在装备上' };
+  if (it.slotBonus) return { ok: false, msg: '负重附魔不可叠加，也不可被替换' };
+  if (['d_e_atk', 'd_e_mult', 'd_e_prism', 'd_e_slot'].indexOf(deco.id) < 0) return { ok: false, msg: '这件饰品不能装在装备上' };
+  // 每件装备只保留一种附魔：新附魔直接覆盖旧的
+  delete it.extra;
+  delete it.slotBonus;
+  delete it.bound;
+  it.deco = deco.id;
+  if (deco.id === 'd_e_atk') it.extra = { pts: 50 };
+  else if (deco.id === 'd_e_mult') it.extra = { mult: 8 };
+  else if (deco.id === 'd_e_prism') it.extra = { xmult: 1.5 };
+  else if (deco.id === 'd_e_slot') { it.slotBonus = 1; it.bound = true; }
   return { ok: true };
 }
 export function equipStats(st) {
