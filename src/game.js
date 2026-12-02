@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=422';
-import { CFG, SUITS, RANKS } from './config.js?v=422';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=422';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=422';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=422';
+import { fmtNum } from './num.js?v=423';
+import { CFG, SUITS, RANKS } from './config.js?v=423';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=423';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=423';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=423';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -505,16 +505,16 @@ export function playSelected(st) {
 }
 
 export const DECOS = [
-  { id: 'd_gold', name: '黄金边框', target: 'card', desc: '打出并计分时，金币 +3', icon: 'ui_tavern_box_05' },
-  { id: 'd_combo', name: '连击边框', target: 'card', desc: '重新触发此牌 1 次', icon: 'ui_tavern_box_04' },
-  { id: 'd_atk', name: '攻击附魔', target: 'card', desc: '攻击力 +50' },
-  { id: 'd_mult', name: '倍率附魔', target: 'card', desc: '倍率 +8' },
-  { id: 'd_prism', name: '棱彩附魔', target: 'card', desc: '倍率 ×1.5' },
-  { id: 'd_upgrade', name: '升级边框', target: 'card', desc: '战斗胜利时若此牌仍在手牌，升级本场最常用的牌型 1 级（多张可叠加）' },
-  { id: 'd_e_atk', name: '锐利附魔', target: 'equip', desc: '装备攻击力 +50' },
-  { id: 'd_e_mult', name: '倍率附魔', target: 'equip', desc: '装备倍率 +8' },
-  { id: 'd_e_prism', name: '棱彩附魔', target: 'equip', desc: '装备倍率 ×1.5' },
-  { id: 'd_e_slot', name: '负重附魔', target: 'equip', desc: '装备槽 +1，并绑定该装备（不可出售）', max: 3 },
+  { id: 'd_gold', w: 1, name: '黄金边框', target: 'card', desc: '打出并计分时，金币 +3', icon: 'ui_tavern_box_05' },
+  { id: 'd_combo', w: 1, name: '连击边框', target: 'card', desc: '重新触发此牌 1 次', icon: 'ui_tavern_box_04' },
+  { id: 'd_atk', w: 1, name: '攻击附魔', target: 'card', desc: '攻击力 +50' },
+  { id: 'd_mult', w: 1, name: '倍率附魔', target: 'card', desc: '倍率 +8' },
+  { id: 'd_prism', w: 1, name: '棱彩附魔', target: 'card', desc: '倍率 ×1.5' },
+  { id: 'd_upgrade', w: 1, name: '升级边框', target: 'card', desc: '战斗胜利时若此牌仍在手牌，升级本场最常用的牌型 1 级（多张可叠加）' },
+  { id: 'd_e_atk', w: 1, name: '锐利附魔', target: 'equip', desc: '装备攻击力 +50' },
+  { id: 'd_e_mult', w: 1, name: '倍率附魔', target: 'equip', desc: '装备倍率 +8' },
+  { id: 'd_e_prism', w: 1, name: '棱彩附魔', target: 'equip', desc: '装备倍率 ×1.5' },
+  { id: 'd_e_slot', w: 1, name: '负重附魔', target: 'equip', desc: '装备槽 +1，并绑定该装备（不可出售）', max: 3 },
 ];
 
 function clearStick(c) { c.stickers = []; delete c.bonus; delete c.mult; delete c.ench; }
@@ -549,6 +549,19 @@ export function applyDeco(st, deco, cards) {
   }
 }
 
+
+function pickWeighted(list, n, rng = Math.random) {
+  const pool = list.slice();
+  const out = [];
+  while (out.length < n && pool.length) {
+    const total = pool.reduce((a, x) => a + (x.w || 1), 0);
+    let r = rng() * total;
+    let idx = pool.length - 1;
+    for (let i = 0; i < pool.length; i++) { r -= (pool[i].w || 1); if (r <= 0) { idx = i; break; } }
+    out.push(pool.splice(idx, 1)[0]);
+  }
+  return out;
+}
 
 export const MODS = [
   { id: 'm_str', name: '力量贴纸', max: 2, desc: '攻击力 +20' },
@@ -646,11 +659,11 @@ export function applyCharm(st, ch) {
 
 export const CATS = {
   charm: { name: '护符', w: 10, tiers: [{ n: 2, price: 6 }] },
-  deco: { name: '装饰', w: 10, tiers: [{ n: 2, price: 5 }] },
+  deco: { name: '装饰', w: 5, tiers: [{ n: 2, price: 5 }] },
   type: { name: '牌型升级', w: 20, tiers: [{ n: 3, price: 3 }, { n: 5, price: 4 }, { n: 5, price: 6, pick: 2 }] },
   mod: { name: '卡牌改造', w: 20, tiers: [{ n: 3, price: 3 }, { n: 5, price: 4 }] },
   card: { name: '新卡牌', w: 20, tiers: [{ n: 3, price: 3 }, { n: 5, price: 4 }, { n: 5, price: 6, pick: 2 }] },
-  equip: { name: '装备', w: 20, tiers: [{ n: 2, price: 3 }, { n: 4, price: 4 }, { n: 4, price: 6, pick: 2 }] },
+  equip: { name: '装备', w: 25, tiers: [{ n: 2, price: 3 }, { n: 4, price: 4 }, { n: 4, price: 6, pick: 2 }] },
 };
 
 function rollShop(st) {
@@ -776,7 +789,7 @@ export function openTier(st, id, idx) {
     st.shopPick = { id, need: 1, price: 0, options, chosen: [], stage: 'mod' };
     return { ok: true };
   } else if (id === 'deco') {
-    options = shuffle(DECOS.slice()).slice(0, t.n);
+    options = pickWeighted(DECOS, t.n);
     st.shopPick = { id, need: 1, price: 0, options, chosen: [], stage: 'deco' };
     return { ok: true };
   } else if (id === 'charm') {
