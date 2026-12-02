@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=417';
-import { CFG, SUITS } from './config.js?v=417';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=417';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=417';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=417';
+import { fmtNum } from './num.js?v=418';
+import { CFG, SUITS } from './config.js?v=418';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=418';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=418';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=418';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -19,7 +19,8 @@ function loadSave() {
     return o;
   } catch (e) { saveBroken = true; clearSave(); return null; }
 }
-function saveNow() { try { if (st && st.phase !== 'start' && st.phase !== 'dead') localStorage.setItem(SAVE_KEY, JSON.stringify(st)); } catch (e) {} }
+let gameStarted = false;
+function saveNow() { try { if (gameStarted && st && st.phase !== 'start' && st.phase !== 'dead') localStorage.setItem(SAVE_KEY, JSON.stringify(st)); } catch (e) {} }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
 function fmtTime(ms) { const s = Math.max(0, Math.floor((Date.now() - ms) / 1000)); return `${Math.floor(s / 60)}分${s % 60}秒`; }
 function showCardDetail(c) {
@@ -807,6 +808,8 @@ function render() {
     $('#play').disabled = !battle2 || !st.selected.length;
     const swb = document.getElementById('swapBtn'); if (swb) swb.disabled = !battle2 || !st.swapsLeft || !st.selected.length;
   }
+  const deadEl = document.getElementById('dead');
+  if (deadEl) deadEl.classList.toggle('on', st.phase === 'dead');
   const vic = document.getElementById('victory');
   vic.classList.toggle('on', st.phase === 'victory');
   if (st.phase === 'victory' && st.victory) {
@@ -1020,11 +1023,18 @@ document.addEventListener('click', ev => {
     render(); return;
   }
   if (ev.target.id === 'next') { nextFloor(st); render(); return; }
+  if (ev.target.id === 'revive') {
+    startFloor(st, st.floor);
+    gameStarted = true;
+    render();
+    toast(`已复活：循环 ${st.cycle} · 第 ${st.floor} 层，可以先逛商店`);
+    return;
+  }
   if (ev.target.id === 'restart') { if (confirm2 && !confirm('重开会清空当前存档，确定？')) return; clearSave(); st = newRun(); render(); showStart(null); return; }
   if (ev.target.id === 'restart2') { clearSave(); st = newRun(); render(); showStart(null); return; }
-  if (ev.target.id === 'startGo') { clearSave(); st = newRun(); applyDev(loadDev()); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
-  if (ev.target.id === 'startCont') { st = loadSave() || newRun(); applyDev(loadDev()); st.shop = (st.shop || []).filter(o => { const g = CATS[o && o.id]; return !!g && g.tiers.some(t => t.n === o.n && (t.pick || 1) === (o.pick || 1)); }); if (!st.shop.length) { st.shopUsed = []; st.shopSel = 0; } localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
-  if (ev.target.id === 'startRestart') { if (!confirm('重新开始会清空当前存档，确定？')) return; clearSave(); st = newRun(); applyDev(loadDev()); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
+  if (ev.target.id === 'startGo') { clearSave(); st = newRun(); gameStarted = true; applyDev(loadDev()); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
+  if (ev.target.id === 'startCont') { st = loadSave() || newRun(); gameStarted = true; applyDev(loadDev()); st.shop = (st.shop || []).filter(o => { const g = CATS[o && o.id]; return !!g && g.tiers.some(t => t.n === o.n && (t.pick || 1) === (o.pick || 1)); }); if (!st.shop.length) { st.shopUsed = []; st.shopSel = 0; } localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
+  if (ev.target.id === 'startRestart') { if (!confirm('重新开始会清空当前存档，确定？')) return; clearSave(); st = newRun(); gameStarted = true; applyDev(loadDev()); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
 });
 
 const __save = loadSave();
