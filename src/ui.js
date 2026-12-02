@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=440';
-import { CFG, SUITS } from './config.js?v=440';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=440';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=440';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=440';
+import { fmtNum } from './num.js?v=441';
+import { CFG, SUITS } from './config.js?v=441';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=441';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=441';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=441';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -226,7 +226,33 @@ let animating = false;
 function animLabel() { return animMode === 'off' ? '关' : animMode === 'ultra' ? '极快' : animMode === 'fast' ? '快' : '正常'; }
 // 音效接口（目前没有音频，接入后在这里播放）
 function playSfx(name) { if (window.KTP_SFX && typeof window.KTP_SFX.play === 'function') { try { window.KTP_SFX.play(name); } catch (e) {} } }
-function playAnim(sel, res) {
+function burnCard(el) {
+  const r = el.getBoundingClientRect();
+  const c = el.cloneNode(true);
+  c.classList.add('anim-clone', 'burning');
+  c.style.left = r.left + 'px'; c.style.top = r.top + 'px';
+  c.style.width = r.width + 'px'; c.style.height = r.height + 'px';
+  document.body.appendChild(c);
+  playSfx('burn');
+  setTimeout(() => c.remove(), 800);
+}
+function sliceCard(el) {
+  const r = el.getBoundingClientRect();
+  if (el.animate) el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'forwards' });
+  else el.style.opacity = '0';
+  playSfx('slice');
+  [['inset(0 0 50% 0)', -14, -14], ['inset(50% 0 0 0)', 14, 14]].forEach(([clip, dx, rot], i) => {
+    const c = el.cloneNode(true);
+    c.classList.add('anim-clone');
+    c.style.left = r.left + 'px'; c.style.top = r.top + 'px';
+    c.style.width = r.width + 'px'; c.style.height = r.height + 'px';
+    c.style.clipPath = clip;
+    document.body.appendChild(c);
+    if (c.animate) c.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx}px, ${46 + i * 10}px) rotate(${rot}deg)`, opacity: 0 }], { duration: 430, easing: 'ease-in', fill: 'forwards' });
+    setTimeout(() => c.remove(), 520);
+  });
+}
+function playAnim(sel, res, handBefore) {
   if (animMode === 'off' || !res) { render(); return; }
   animating = true;
   const stepMs = animMode === 'ultra' ? 100 : animMode === 'fast' ? 250 : 500;
@@ -236,7 +262,8 @@ function playAnim(sel, res) {
   const handEls = [...document.querySelectorAll('#hand .card')];
   const selEls = handEls.filter(el => sel.indexOf(el.dataset.card) >= 0);
   const enemyRect = enemyEl ? enemyEl.getBoundingClientRect() : null;
-  const handRect = (handEls[0] || { getBoundingClientRect: () => ({ top: 500, left: 0, width: 360, height: 80 }) }).getBoundingClientRect();
+  const handBox = document.getElementById('hand');
+  const handRect = handBox ? handBox.getBoundingClientRect() : (handEls[0] ? handEls[0].getBoundingClientRect() : { top: 500, left: 0, width: 360, height: 80 });
   const cardW = (selEls[0] && selEls[0].getBoundingClientRect().width) || 44;
   const cardH = (selEls[0] && selEls[0].getBoundingClientRect().height) || 60;
 
@@ -261,7 +288,7 @@ function playAnim(sel, res) {
     c.style.height = r.height + 'px';
     document.body.appendChild(c);
     c._home = r;
-    c._slot = { x: handRect.left + handRect.width / 2 + (i - (n - 1) / 2) * cardW * 0.85, y: handRect.top - cardH * 1.05 };
+    c._slot = { x: handRect.left + handRect.width / 2 + (i - (n - 1) / 2) * cardW * 0.85, y: handRect.top - cardH * 0.3 };
     stage.appendChild(c);
     return c;
   };
@@ -280,7 +307,7 @@ function playAnim(sel, res) {
       } else if (stp.t === 'card') {
         const idx = sel.indexOf(stp.uid);
         const el = handEls.find(x => x.dataset.card === stp.uid);
-        if (el) el.classList.add('counting');
+        if (el) { el.classList.add('counting'); el.style.opacity = '0'; }
         if (el) {
           const c = makeClone(el, clones.length, Math.max(1, trace.filter(x => x.t === 'card').length));
           clones.push(c);
@@ -290,6 +317,18 @@ function playAnim(sel, res) {
         }
         scoreEl.innerHTML = `<span class="stype">${stp.rank} · ${(SUIT[stp.suit] || {}).cn || ''}</span><span><b>${fmtNum(stp.chips)}</b> × <b>${fmtNum(stp.mult)}</b> <i class="tick">+${fmtNum(stp.dChips)}${stp.dMult ? ' / +' + fmtNum(stp.dMult) : ''}</i></span>`;
         await sleep(stepMs);
+      } else if (stp.t === 'recycle') {
+        for (const uid of stp.uids) {
+          const el = handEls.find(x => x.dataset.card === uid);
+          if (el) { el.style.opacity = '0'; burnCard(el); }
+        }
+        await sleep(Math.round(stepMs * 0.6));
+      } else if (stp.t === 'destroy') {
+        for (const uid of stp.uids) {
+          const el = handEls.find(x => x.dataset.card === uid);
+          if (el) sliceCard(el);
+        }
+        await sleep(Math.round(stepMs * 0.6));
       } else if (stp.t === 'equip') {
         scoreEl.innerHTML = `<span class="stype">${stp.src}</span><span><b>${fmtNum(stp.chips)}</b> × <b>${fmtNum(stp.mult)}</b>${stp.xAfter > stp.xBefore ? ` <i class="tick">×${stp.xAfter.toFixed(1)}</i>` : ''}</span>`;
         await sleep(Math.round(stepMs * 0.7));
@@ -342,6 +381,7 @@ function playAnim(sel, res) {
       const en = document.getElementById('enemy');
       if (en) en.classList.remove('hit');
       render();
+      drawInAnimation(handBefore || []);
     }, skipped ? 0 : dur);
   })();
 }
@@ -699,6 +739,25 @@ function showEquipTip(el, it) {
   tip.style.top = Math.max(8, r.top - tip.offsetHeight - 8) + 'px';
   cardTipEl = tip;
   cardTipTimer = setTimeout(removeCardTip, 2600);
+}
+function drawInAnimation(handBefore) {
+  if (animMode === 'off') return;
+  const prev = new Set(handBefore);
+  const deckEl = document.getElementById('fdeck');
+  const dr = deckEl ? deckEl.getBoundingClientRect() : { left: window.innerWidth - 40, top: window.innerHeight - 40 };
+  const fresh = [...document.querySelectorAll('#hand .card')].filter(el => !prev.has(el.dataset.card));
+  fresh.forEach((el, i) => {
+    const r = el.getBoundingClientRect();
+    const dx = dr.left - r.left, dy = dr.top - r.top;
+    if (el.animate) {
+      el.animate([
+        { transform: `translate(${dx}px, ${dy}px) scale(.4)`, opacity: 0 },
+        { transform: 'none', opacity: 1 },
+      ], { duration: animMode === 'ultra' ? 180 : animMode === 'fast' ? 280 : 380, delay: i * 60, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+    } else {
+      el.classList.add('drawin');
+    }
+  });
 }
 function openLogPanel() {
   const list = (st.log || []).slice(0, 30).map((x, i) => `<div class="logitem"><span>${i + 1}</span><em>${x}</em></div>`).join('') || '<div class="dline empty">还没有记录</div>';
@@ -1223,9 +1282,10 @@ document.addEventListener('click', ev => {
   if (ev.target.id === 'play') {
     if (animating) return;
     const selNow = st.selected.slice();
+    const handBefore = (st.hand || []).map(c => c.uid);
     const pr = playSelected(st);
     if (!pr.ok) { alert(pr.msg); render(); return; }
-    playAnim(selNow, pr.res);
+    playAnim(selNow, pr.res, handBefore);
     return;
   }
   const cat = ev.target.closest('[data-cat]');

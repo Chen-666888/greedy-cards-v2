@@ -564,3 +564,11 @@ select { background: #0f0c09; color: #e8dcc0; border: 1px solid #6b5a3c; border-
 #animstage { position: fixed; inset: 0; z-index: 85; background: rgba(0,0,0,.06); }
 .skiphint { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); font-size: 11px; color: #b9a37a; opacity: .8; pointer-events: none; }
 .anim-clone { position: fixed !important; z-index: 86; pointer-events: none; will-change: transform, opacity; }
+
+/* 回收燃烧 / 补牌入场 */
+@keyframes burnOut { 0% { filter: none; opacity: 1; transform: scale(1); }
+  30% { filter: sepia(1) saturate(4) hue-rotate(-20deg) brightness(1.4); }
+  100% { filter: sepia(1) saturate(6) hue-rotate(-30deg) brightness(.6); opacity: 0; transform: scale(.7) translateY(-12px); } }
+.anim-clone.burning { animation: burnOut .75s ease-in forwards; }
+@keyframes drawIn { from { opacity: 0; transform: translateY(26px) scale(.7); } to { opacity: 1; transform: none; } }
+.card.drawin { animation: drawIn .35s ease-out both; }

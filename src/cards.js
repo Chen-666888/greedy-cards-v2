@@ -1,5 +1,5 @@
-import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=440';
-import { SAFE_INT } from './num.js?v=440';
+import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=441';
+import { SAFE_INT } from './num.js?v=441';
 
 // 牌型：基础点数/倍率 + 每级成长（用户 2026-11-28 表）
 export const HAND_TYPES = [
@@ -245,6 +245,8 @@ export function scoreHand(cards, opts = {}) {
   }
 
   const recycled = (opts.excludeNow || allScore) ? [] : cards.filter(c => !ev.scored.has(c.uid) && !c.dead && !c.invalid);
+  if (trace) trace.push({ t: 'recycle', uids: recycled.map(c => c.uid) });
+  if (trace && destroy.length) trace.push({ t: 'destroy', uids: destroy.slice() });
   let weakCount = 0;
   if (opts.weakSuit) {
     for (const c of scoredCards) {
