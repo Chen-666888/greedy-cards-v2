@@ -1,5 +1,5 @@
-import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=437';
-import { SAFE_INT } from './num.js?v=437';
+import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=438';
+import { SAFE_INT } from './num.js?v=438';
 
 // 牌型：基础点数/倍率 + 每级成长（用户 2026-11-28 表）
 export const HAND_TYPES = [
@@ -115,8 +115,8 @@ export function scoreHand(cards, opts = {}) {
   const hand = opts.hand || cards;
   const rnd = opts.rnd || Math.random;
 
-  // 蓄力：手牌中持有，每次出牌 +10
-  for (const c of hand) if (c.stickers.includes('charge')) c.bonus += 10;
+  // 蓄力：只在真正出牌时累加（预览不结算，避免反复看公式刷伤害）
+  if (opts.commit) for (const c of hand) if (c.stickers.includes('charge')) c.bonus += 10;
 
   let chips = chipsBase;
   let mult = multBase + (opts.multAdd || 0) + ((opts.typeMult || {})[ev.key] || 0);

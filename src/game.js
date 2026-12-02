@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=437';
-import { CFG, SUITS, RANKS } from './config.js?v=437';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=437';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=437';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=437';
+import { fmtNum } from './num.js?v=438';
+import { CFG, SUITS, RANKS } from './config.js?v=438';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=438';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=438';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=438';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -419,7 +419,7 @@ export function playSelected(st) {
   const recycleTotal = (st.floorRecycle || 0) + (eqs.recycle || 0);
   const setup = eqScoreSetup(st, cards, evKey);
   const scoreTrace = [];
-  const res = scoreHand(cards, { level, banSuit, hand: st.hand, recycle: recycleTotal, multAdd: eqs.mult, typeMult: eqs.typeMult, weakSuit: st.enemy && st.enemy.weak, pts: eqs.pts, weakPts: eqs.weakPts, weakMult: eqs.weakMult, eqXmult: eqs.xmult * taxX, allScore: eqs.allScore, itemMods: setup.itemMods, ctx: setup.ctx, trace: scoreTrace });
+  const res = scoreHand(cards, { level, banSuit, hand: st.hand, recycle: recycleTotal, multAdd: eqs.mult, typeMult: eqs.typeMult, weakSuit: st.enemy && st.enemy.weak, pts: eqs.pts, weakPts: eqs.weakPts, weakMult: eqs.weakMult, eqXmult: eqs.xmult * taxX, allScore: eqs.allScore, itemMods: setup.itemMods, ctx: setup.ctx, trace: scoreTrace, commit: true });
 
   // —— 场地：牌型限制 ——
   const f = st.field;

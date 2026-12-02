@@ -375,7 +375,7 @@ body.shopmode .toolbar { gap:10px; }
 
 .card.f4 { background-image: url(assets/ui/tavern_box_04.png); }
 .card.f5 { background-image: url(assets/ui/tavern_box_05.png); }
-.card b { left: 14%; top: 10%; }
+.card b { left: 14%; top: 15%; }
 .card.s-fire b { color: #b23a2e; }
 .card.s-water b { color: #2f6f9e; }
 .card.s-wood b { color: #4d7a34; }
@@ -383,7 +383,7 @@ body.shopmode .toolbar { gap:10px; }
 .card.s-dark b { color: #6b4a86; }
 .card.s-atk b { color: #3a3a3c; }
 
-.card .mk { right: 12%; top: 14%; display: flex; align-items: center; gap: 1px; height: 13px; max-width: 84%; overflow: hidden; white-space: nowrap; }
+.card .mk { right: 17%; top: 14%; display: flex; align-items: center; gap: 1px; height: 13px; max-width: 84%; overflow: hidden; white-space: nowrap; }
 .card .mk img { width: 11px; height: 11px; display: block; }
 .card .mk i { font-style: normal; font-size: 8px; line-height: 11px; color: #5a3f24; }
 

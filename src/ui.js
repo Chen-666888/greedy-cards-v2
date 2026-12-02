@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=437';
-import { CFG, SUITS } from './config.js?v=437';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=437';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=437';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=437';
+import { fmtNum } from './num.js?v=438';
+import { CFG, SUITS } from './config.js?v=438';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=438';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=438';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=438';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -227,8 +227,8 @@ function animLabel() { return animMode === 'off' ? '关' : animMode === 'ultra' 
 function playAnim(sel, res) {
   if (animMode === 'off' || !res) { render(); return; }
   animating = true;
-  const dur = animMode === 'ultra' ? 220 : animMode === 'fast' ? 400 : 600;
-  const stepMs = animMode === 'ultra' ? 250 : animMode === 'fast' ? 500 : 1000;
+  const dur = animMode === 'ultra' ? 150 : animMode === 'fast' ? 250 : 400;
+  const stepMs = animMode === 'ultra' ? 100 : animMode === 'fast' ? 250 : 500;
   const scoreEl = document.getElementById('score');
   const enemyEl = document.getElementById('enemy');
   const trace = res.trace || [];
