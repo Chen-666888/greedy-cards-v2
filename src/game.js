@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=452';
-import { CFG, SUITS, RANKS } from './config.js?v=452';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=452';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=452';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=452';
+import { fmtNum } from './num.js?v=453';
+import { CFG, SUITS, RANKS } from './config.js?v=453';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=453';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=453';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=453';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -92,24 +92,7 @@ function makeField(floor, kind) {
 
 /** 装备在计分阶段的加成：物品 mods + 上下文 */
 export function eqScoreSetup(st, cards, evKey) {
-  const heldNow = (it) => {
-    if (it.scope !== 'held' || !it.g || !it.g.snap) return null;
-    const sn = it.g.snap;
-    const b0 = JSON.parse(sn.bought || '{}'), d0 = JSON.parse(sn.destroy || '{}');
-    const bought = {}; let any = 0;
-    for (const k of Object.keys(st.bought || {})) { const v = (st.bought[k] || 0) - (b0[k] || 0); if (v) { bought[k] = v; any += v; } }
-    const dd = st.destroy || {};
-    return {
-      bought, boughtAny: any,
-      destroyEven: (dd.even || 0) - (d0.even || 0),
-      destroyOdd: (dd.odd || 0) - (d0.odd || 0),
-      destroyBroken: (dd.broken || 0) - (d0.broken || 0),
-      typeUps: (st.typeUps || 0) - (sn.typeUps || 0),
-      cardsAdded: (st.cardsAdded || 0) - (sn.cardsAdded || 0),
-      straightPlays: (st.straightPlays || 0) - (sn.straightPlays || 0),
-      scoredCount: (st.scoredCards || 0) - (sn.scoredCards || 0),
-    };
-  };
+  const heldNow = (it) => (it.scope === 'held' && it.g && it.g.snap ? heldNowOf(st, it) : null);
   const mods = (st.equipped || []).filter(Boolean).reduce((a, it) => {
     const h = heldNow(it);
     return a.concat((it.mods || []).map(m => Object.assign({ src: it.name }, m, h ? { held: h } : {})));
@@ -153,10 +136,44 @@ export function eqScoreSetup(st, cards, evKey) {
     },
   };
 }
+function heldZero() { return { bought: {}, destroy: { even: 0, odd: 0, broken: 0 }, typeUps: 0, cardsAdded: 0, straightPlays: 0, scoredCards: 0 }; }
+function heldKey(it) {
+  if (it.defId) return it.defId;
+  const d = SPECIAL_EQUIPS.find(e => e.name === it.name);
+  return d ? d.id : it.id;
+}
+/** 当前累计（基础 + 持有期间增量） */
+function heldNowOf(st, it) {
+  const base = (it.g && it.g.held) || heldZero();
+  const sn = it.g && it.g.snap;
+  if (!sn) return base;
+  const b0 = JSON.parse(sn.bought || '{}'), d0 = JSON.parse(sn.destroy || '{}');
+  const dd = st.destroy || {};
+  const bought = Object.assign({}, base.bought || {});
+  let any = 0;
+  for (const k of Object.keys(st.bought || {})) {
+    const v = (st.bought[k] || 0) - (b0[k] || 0);
+    if (v) bought[k] = (bought[k] || 0) + v;
+  }
+  for (const k of Object.keys(bought)) any += bought[k];
+  return {
+    bought, boughtAny: any,
+    destroyEven: (base.destroyEven || base.destroy?.even || 0) + ((dd.even || 0) - (d0.even || 0)),
+    destroyOdd: (base.destroyOdd || base.destroy?.odd || 0) + ((dd.odd || 0) - (d0.odd || 0)),
+    destroyBroken: (base.destroyBroken || base.destroy?.broken || 0) + ((dd.broken || 0) - (d0.broken || 0)),
+    typeUps: (base.typeUps || 0) + ((st.typeUps || 0) - (sn.typeUps || 0)),
+    cardsAdded: (base.cardsAdded || 0) + ((st.cardsAdded || 0) - (sn.cardsAdded || 0)),
+    straightPlays: (base.straightPlays || 0) + ((st.straightPlays || 0) - (sn.straightPlays || 0)),
+    scoredCount: (base.scoredCount || 0) + ((st.scoredCards || 0) - (sn.scoredCards || 0)),
+  };
+}
 export function snapshotHeld(st, it) {
   if (!it) return;
   it.g = it.g || {};
-  if (it.scope !== 'held' || it.g.snap) return;
+  if (it.scope !== 'held') return;
+  const k = heldKey(it);
+  st.heldGrow = st.heldGrow || {};
+  if (!it.g.held) it.g.held = st.heldGrow[k] || heldZero();
   it.g.snap = {
     bought: JSON.stringify(st.bought || {}),
     destroy: JSON.stringify(st.destroy || {}),
@@ -165,6 +182,16 @@ export function snapshotHeld(st, it) {
     straightPlays: st.straightPlays || 0,
     scoredCards: st.scoredCards || 0,
   };
+}
+/** 出售/移除时把持有期间进度存起来 */
+export function flushHeld(st, it) {
+  if (!it || it.scope !== 'held') return;
+  const cur = heldNowOf(st, it);
+  it.g = it.g || {};
+  it.g.held = cur;
+  delete it.g.snap;
+  st.heldGrow = st.heldGrow || {};
+  st.heldGrow[heldKey(it)] = cur;
 }
 export function maxSlots(st) {
   const extra = (st.equipped || []).filter(Boolean).reduce((a, e) => a + (e.slotBonus || 0), 0);
@@ -787,6 +814,7 @@ export function sellEquip(st, i) {
   const it = (st.equipped || [])[i];
   if (!it) return { ok: false, msg: '没有这件装备' };
   if (it.bound) return { ok: false, msg: '负重附魔绑定了这件装备，无法出售' };
+  flushHeld(st, it);
   const price = it.sell != null ? it.sell : 2;
   st.equipped.splice(i, 1);
   if (st.eqSel === i) st.eqSel = null;
