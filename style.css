@@ -577,3 +577,6 @@ select { background: #0f0c09; color: #e8dcc0; border: 1px solid #6b5a3c; border-
 
 .decoframe { width: 26px; height: 26px; display: block; margin: 0 auto 2px; object-fit: contain; }
 .deqbtn .decoframe { display: inline-block; width: 18px; height: 18px; margin: -2px 4px -4px 0; vertical-align: middle; }
+
+.tile.deco-single { width: 100%; }
+.cardtip.equip { max-width: 220px; }

@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=446';
-import { CFG, SUITS } from './config.js?v=446';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=446';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=446';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=446';
+import { fmtNum } from './num.js?v=447';
+import { CFG, SUITS } from './config.js?v=447';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=447';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=447';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=447';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -140,9 +140,8 @@ function shopHtml() {
     const sel = p.options[idx];
     const need = sel.max || 1;
     const attr = p.stage === 'mod' ? 'data-mod' : 'data-deco';
-    const DECO_BOX = { d_e_atk: '4', d_e_mult: '5', d_e_prism: 'transmogrify', d_e_slot: '7' };
     tiles = p.options.map((m, i) => {
-      const fr = DECO_BOX[m.id] ? `<img class="decoframe" src="assets/ui/box_quality_${DECO_BOX[m.id]}.png" alt="">` : '';
+      const fr = DECO_IMG[m.id] ? `<img class="decoframe" src="${DECO_IMG[m.id]}" alt="">` : '';
       const hint = m.target === 'equip' ? '装备附魔' : (m.max ? '最多 ' + m.max + ' 张' : '选定 1 张');
       return `<button class="tile ${i === idx ? 'sel' : ''}" ${attr}="${i}">
         ${fr}<i class="tname">${m.name}</i><em>${hint}</em></button>`;
@@ -188,15 +187,20 @@ function shopHtml() {
     }
   } else {
     title = `${p.deco.name}（选择装备）`;
-    const owned = (st.equipped || []).map((it, i) => it ? `<button class="tile ${p.chosen.includes(i) ? 'sel' : ''}" data-eqtarget="${i}"><i class="tname">${it.name}</i></button>` : '').join('');
-    tiles = owned || '<div class="dline empty">没有可改造的装备</div>';
-    desc = `<h4>${p.deco.name}</h4><p>${p.deco.desc}</p><div class="hint">先选一件已装备的装备，再点确认</div>`;
+    const fr2 = DECO_IMG[p.deco.id] ? `<img class="decoframe" src="${DECO_IMG[p.deco.id]}" alt="">` : '';
+    tiles = `<div class="tile on deco-single">${fr2}<i class="tname">${p.deco.name}</i><em>点上方装备栏选目标</em></div>`;
+    const has = (st.equipped || []).some(Boolean);
+    desc = `<h4>${p.deco.name}</h4><p>${p.deco.desc}</p><div class="hint">${has ? '点上方装备栏选择一件装备，再点确认' : '没有可改造的装备'}</div>`;
   }
   const shopSlots = maxSlots(st);
   const eq = Array.from({ length: shopSlots }, (_, i) => {
     const it = (st.equipped || [])[i];
-    if (!it) return `<button class="eslot5 selleq emptybox" style="background-image:url(assets/ui/box_quality_1.png)">空</button>`;
-    return `<button class="eslot5 selleq filled" data-shopsell="${i}" style="background-image:url(assets/ui/box_quality_${equipBox(it)}.png)">${it.name}</button>`;
+    if (!it) return `<button class="eslot5 emptybox" style="background-image:url(assets/ui/box_quality_1.png)">空</button>`;
+    const p2 = st.shopPick;
+    const picking = p2 && p2.stage === 'equip';
+    const sel = picking && p2.chosen.includes(i) ? 'sel' : '';
+    const attr = picking ? `data-eqtarget="${i}"` : `data-shopeq="${i}"`;
+    return `<button class="eslot5 filled ${sel}" ${attr} style="background-image:url(assets/ui/box_quality_${equipBox(it)}.png)">${it.name}</button>`;
   }).join('');
   return `
     <div class="goldbar"><span class="coin">✹</span>金币 <b>${st.gold}</b><button class="mini" id="shopBag">背包</button><button class="gear" id="gear">⚙</button></div>
@@ -226,6 +230,18 @@ let hintOn = localStorage.getItem('ktp2_hint') !== '0';
 let confirm2 = localStorage.getItem('ktp2_confirm') !== '0';
 let sfxOn = localStorage.getItem('ktp2_sfx') !== '0';
 let handCompact = localStorage.getItem('ktp2_hand') !== '0';
+const DECO_IMG = {
+  d_gold: 'assets/cards/plate_04_none_fire.png',
+  d_combo: 'assets/cards/plate_05_none_fire.png',
+  d_upgrade: 'assets/cards/plate_up_none_fire.png',
+  d_atk: 'assets/cards/plate_01_atk_fire.png',
+  d_mult: 'assets/cards/plate_01_int_fire.png',
+  d_prism: 'assets/cards/plate_01_mp_fire.png',
+  d_e_atk: 'assets/ui/box_quality_4.png',
+  d_e_mult: 'assets/ui/box_quality_5.png',
+  d_e_prism: 'assets/ui/box_quality_transmogrify.png',
+  d_e_slot: 'assets/ui/box_quality_7.png',
+};
 let animMode = localStorage.getItem('ktp2_anim') || 'normal';
 let animating = false;
 function animLabel() { return animMode === 'off' ? '关' : animMode === 'ultra' ? '极快' : animMode === 'fast' ? '快' : '正常'; }
@@ -1272,7 +1288,7 @@ document.addEventListener('click', ev => {
     if (itm) showEquipTip(eqRow, itm);
     return;
   }
-  const sl = ev.target.closest('[data-sell],[data-shopsell]');
+  const sl = ev.target.closest('[data-sell]');
   if (sl) { const i = Number(sl.dataset.sell ?? sl.dataset.shopsell); const it = (st.equipped || [])[i]; if (!it) return; if (confirm2 && !confirm(`出售「${it.name}」？`)) return; const r = sellEquip(st, i); if (!r.ok) alert(r.msg); render(); return; }
   if (ev.target.id === 'closeSettings') { document.getElementById('settings').classList.remove('on'); return; }
   if (ev.target.closest('#logbox')) { openLogPanel(); return; }
@@ -1323,6 +1339,12 @@ document.addEventListener('click', ev => {
   const mon = ev.target.closest('[data-mon]');
   if (ev.target.id === 'fightBtn' && st.phase === 'idle') { beginBattle(st, 0); render(); return; }
   if (ev.target.id === 'shopBtn2') { if (st.cycle === 1 && st.floor === 1) { toast('通关第 1 层后解锁商店'); return; } openShop(st); render(); return; }
+  const shopEq = ev.target.closest('[data-shopeq]');
+  if (shopEq) {
+    const it2 = (st.equipped || [])[Number(shopEq.dataset.shopeq)];
+    if (it2) showEquipTip(shopEq, it2);
+    return;
+  }
   const eqTarget = ev.target.closest('[data-eqtarget]');
   if (eqTarget) { st.shopPick.chosen = [Number(eqTarget.dataset.eqtarget)]; render(); return; }
   const opt = ev.target.closest('[data-opt]');
@@ -1358,7 +1380,14 @@ document.addEventListener('click', ev => {
   const md = ev.target.closest('[data-mod]');
   if (md) { const p = st.shopPick; if (!p) return; p.sel = Number(md.dataset.mod); render(); return; }
   const dc = ev.target.closest('[data-deco]');
-  if (dc) { const p = st.shopPick; if (!p) return; p.sel = Number(dc.dataset.deco); render(); return; }
+  if (dc) {
+    const p = st.shopPick;
+    if (!p) return;
+    const i = Number(dc.dataset.deco);
+    const opt = p.options[i];
+    if (opt && opt.target === 'equip') { selectDeco(st, i); toast('点上方装备栏选择装备'); render(); return; }
+    p.sel = i; render(); return;
+  }
   const ch = ev.target.closest('[data-charm]');
   if (ch) { st.shopPick.chosen = [Number(ch.dataset.charm)]; render(); return; }
 
