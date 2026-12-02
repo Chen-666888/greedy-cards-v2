@@ -109,7 +109,8 @@ export function rollEquip(st, n, rng = Math.random) {
   for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
   for (let i = 0; i < n; i++) {
     const src = pool[idx[i % idx.length]];
-    picked.push(Object.assign({}, src, { id: src.id + '_' + Math.floor(rng() * 1e6), g: {} }));
+    const bonus = (st && st.sellBonus && st.sellBonus[src.id]) || 0;
+    picked.push(Object.assign({}, src, { id: src.id + '_' + Math.floor(rng() * 1e6), defId: src.id, g: {}, sell: (src.sell || 0) + bonus }));
   }
   return picked;
 }

@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=448';
-import { CFG, SUITS } from './config.js?v=448';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=448';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=448';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=448';
+import { fmtNum } from './num.js?v=449';
+import { CFG, SUITS } from './config.js?v=449';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=449';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=449';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=449';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -918,7 +918,7 @@ function pickEquip(key) {
   let item = null;
   if (key.indexOf('sp:') === 0) {
     const e = SPECIAL_EQUIPS.find(x => 'sp:' + x.id === key);
-    if (e) item = Object.assign({}, e, { id: e.id + '_' + Date.now(), g: {} });
+    if (e) item = Object.assign({}, e, { id: e.id + '_' + Date.now(), defId: e.id, g: {}, sell: (e.sell || 0) + ((st.sellBonus || {})[e.id] || 0) });
   } else if (key.indexOf('grow:') === 0) {
     const g = GROW.find(x => 'grow:' + x.id === key);
     if (g) item = makeEquip(g.part, 'dark', null, Math.random, g.id);

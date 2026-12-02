@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=448';
-import { CFG, SUITS, RANKS } from './config.js?v=448';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=448';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=448';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=448';
+import { fmtNum } from './num.js?v=449';
+import { CFG, SUITS, RANKS } from './config.js?v=449';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=449';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=449';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=449';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -470,7 +470,7 @@ export function playSelected(st) {
   if (sellItems.length) {
     const evS = evaluateHand(cards);
     const atkN = eqs.allScore ? cards.filter(c => c.suit === 'atk').length : cards.filter(c => evS.scored.has(c.uid) && c.suit === 'atk').length;
-    for (const it of sellItems) for (let i = 0; i < atkN; i++) if (Math.random() < it.sellOnAtk.prob) it.sell = (it.sell || 0) + it.sellOnAtk.v;
+    for (const it of sellItems) for (let i = 0; i < atkN; i++) if (Math.random() < it.sellOnAtk.prob) bumpSell(st, it, it.sellOnAtk.v);
   }
   refill(st);
   if (f && f.kind === 'hades' && (st.equipped || []).length) st.hadesIdx = Math.floor(Math.random() * st.equipped.length);
@@ -492,8 +492,8 @@ export function playSelected(st) {
     for (const it of st.equipped || []) {
       if (!it) continue;
       if (it.endGold) addGold(st, it.endGold);
-      if (it.endSelfSell) it.sell = (it.sell || 0) + it.endSelfSell;
-      if (it.endAllSell) for (const x of st.equipped) if (x) x.sell = (x.sell || 0) + it.endAllSell;
+      if (it.endSelfSell) bumpSell(st, it, it.endSelfSell);
+      if (it.endAllSell) for (const x of st.equipped) if (x) bumpSell(st, x, it.endAllSell);
       if (it.decayMult) { it.g = it.g || {}; it.g.battles = (it.g.battles || 0) + 1; }
     }
     if (st.enemy.kind === 'boss') growPlus(st, 'g_charm', 1);
@@ -879,6 +879,18 @@ export function togglePick(st, idx) {
   return 'full';
 }
 
+function baseIdOf(it) {
+  if (it.defId) return it.defId;
+  const d = SPECIAL_EQUIPS.find(e => e.name === it.name);
+  return d ? d.id : it.id;
+}
+function bumpSell(st, it, v) {
+  if (!it) return;
+  it.sell = (it.sell || 0) + v;
+  st.sellBonus = st.sellBonus || {};
+  const k = baseIdOf(it);
+  st.sellBonus[k] = (st.sellBonus[k] || 0) + v;
+}
 function bumpBought(st, k) { st.bought = st.bought || {}; st.bought[k] = (st.bought[k] || 0) + 1; }
 export function confirmPick(st) {
   if (st.shopPick && st.shopPick.stage === 'equipItem') {
