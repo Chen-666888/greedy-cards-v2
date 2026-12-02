@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=433';
-import { CFG, SUITS } from './config.js?v=433';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=433';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=433';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=433';
+import { fmtNum } from './num.js?v=434';
+import { CFG, SUITS } from './config.js?v=434';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=434';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=434';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=434';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -683,7 +683,9 @@ function applyDeckEdit() {
 }
 let eqSlotSel = 0;
 function renderEqSlots() {
-  document.getElementById('eqSlots').innerHTML = [0, 1, 2, 3, 4].map(i => {
+  const n = maxSlots(st);
+  if (eqSlotSel >= n) eqSlotSel = n - 1;
+  document.getElementById('eqSlots').innerHTML = Array.from({ length: n }, (_, i) => {
     const it = (st.equipped || [])[i];
     return `<button class="deqslot ${eqSlotSel === i ? 'sel' : ''}" data-eqslot="${i}">槽${i + 1}<br>${it ? it.name : '空'}</button>`;
   }).join('');
@@ -691,7 +693,7 @@ function renderEqSlots() {
 function eqListHtml() {
   const sp = SPECIAL_EQUIPS.map(e => `<button class="deqbtn" data-eqpick="sp:${e.id}" title="${e.desc}">${e.name}</button>`).join('');
   const deco = DECOS.filter(d => d.target === 'equip').map(d => `<button class="deqbtn" data-eqdeco="${d.id}" title="${d.desc}">${d.name}</button>`).join('');
-  return `<div class="deqrow"><b>装备饰品</b>${deco}</div><div class="deqrow"><b>新装备</b>${sp}</div>`;
+  return `<div class="deqrow"><b>装备饰品</b>${deco}</div><div class="deqrow"><b>操作</b><button class="deqbtn" id="eqResetAll">重置全部装备（含负重附魔）</button></div><div class="deqrow"><b>新装备</b>${sp}</div>`;
 }
 function openEqList() {
   document.getElementById('dev').classList.remove('on');
@@ -994,6 +996,16 @@ document.addEventListener('click', ev => {
   if (eqs2) { eqSlotSel = Number(eqs2.dataset.eqslot); renderEqSlots(); return; }
   const eqp = ev.target.closest('[data-eqpick]');
   if (eqp) { pickEquip(eqp.dataset.eqpick); return; }
+  if (ev.target.id === 'eqResetAll') {
+    if (!confirm('清空当前所有装备（包括负重附魔）？')) return;
+    st.equipped = [];
+    st.eqSel = null;
+    eqSlotSel = 0;
+    renderEqSlots();
+    render();
+    toast('已清空全部装备');
+    return;
+  }
   const eqd = ev.target.closest('[data-eqdeco]');
   if (eqd) {
     const target = (st.equipped || [])[eqSlotSel];
