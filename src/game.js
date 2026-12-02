@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=450';
-import { CFG, SUITS, RANKS } from './config.js?v=450';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=450';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=450';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=450';
+import { fmtNum } from './num.js?v=451';
+import { CFG, SUITS, RANKS } from './config.js?v=451';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=451';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=451';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=451';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -92,7 +92,28 @@ function makeField(floor, kind) {
 
 /** 装备在计分阶段的加成：物品 mods + 上下文 */
 export function eqScoreSetup(st, cards, evKey) {
-  const mods = (st.equipped || []).filter(Boolean).reduce((a, it) => a.concat((it.mods || []).map(m => Object.assign({ src: it.name }, m))), []);
+  const heldNow = (it) => {
+    if (it.scope !== 'held' || !it.g || !it.g.snap) return null;
+    const sn = it.g.snap;
+    const b0 = JSON.parse(sn.bought || '{}'), d0 = JSON.parse(sn.destroy || '{}');
+    const bought = {}; let any = 0;
+    for (const k of Object.keys(st.bought || {})) { const v = (st.bought[k] || 0) - (b0[k] || 0); if (v) { bought[k] = v; any += v; } }
+    const dd = st.destroy || {};
+    return {
+      bought, boughtAny: any,
+      destroyEven: (dd.even || 0) - (d0.even || 0),
+      destroyOdd: (dd.odd || 0) - (d0.odd || 0),
+      destroyBroken: (dd.broken || 0) - (d0.broken || 0),
+      typeUps: (st.typeUps || 0) - (sn.typeUps || 0),
+      cardsAdded: (st.cardsAdded || 0) - (sn.cardsAdded || 0),
+      straightPlays: (st.straightPlays || 0) - (sn.straightPlays || 0),
+      scoredCount: (st.scoredCards || 0) - (sn.scoredCards || 0),
+    };
+  };
+  const mods = (st.equipped || []).filter(Boolean).reduce((a, it) => {
+    const h = heldNow(it);
+    return a.concat((it.mods || []).map(m => Object.assign({ src: it.name }, m, h ? { held: h } : {})));
+  }, []);
   const key = evKey || (cards.length ? evaluateHand(cards).key : 'high');
   const eqCount = (st.equipped || []).filter(Boolean).length;
   return {
@@ -130,6 +151,19 @@ export function eqScoreSetup(st, cards, evKey) {
         return sum;
       })(),
     },
+  };
+}
+export function snapshotHeld(st, it) {
+  if (!it) return;
+  it.g = it.g || {};
+  if (it.scope !== 'held' || it.g.snap) return;
+  it.g.snap = {
+    bought: JSON.stringify(st.bought || {}),
+    destroy: JSON.stringify(st.destroy || {}),
+    typeUps: st.typeUps || 0,
+    cardsAdded: st.cardsAdded || 0,
+    straightPlays: st.straightPlays || 0,
+    scoredCards: st.scoredCards || 0,
   };
 }
 export function maxSlots(st) {
@@ -894,6 +928,7 @@ export function confirmPick(st) {
       if (hole >= 0) st.equipped[hole] = e;
       else if (st.equipped.length < maxSlots(st)) st.equipped.push(e);
       else st.equipped.push(e);
+      snapshotHeld(st, e);
       pushLog(st, `获得装备：${e.name}`);
     }
     st.shopPick = null;
