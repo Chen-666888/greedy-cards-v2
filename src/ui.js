@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=445';
-import { CFG, SUITS } from './config.js?v=445';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=445';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=445';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=445';
+import { fmtNum } from './num.js?v=446';
+import { CFG, SUITS } from './config.js?v=446';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=446';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=446';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=446';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -140,8 +140,13 @@ function shopHtml() {
     const sel = p.options[idx];
     const need = sel.max || 1;
     const attr = p.stage === 'mod' ? 'data-mod' : 'data-deco';
-    tiles = p.options.map((m, i) => `<button class="tile ${i === idx ? 'sel' : ''}" ${attr}="${i}">
-        <i class="tname">${m.name}</i><em>${m.max ? '最多 ' + m.max + ' 张' : '选定 1 张'}</em></button>`).join('');
+    const DECO_BOX = { d_e_atk: '4', d_e_mult: '5', d_e_prism: 'transmogrify', d_e_slot: '7' };
+    tiles = p.options.map((m, i) => {
+      const fr = DECO_BOX[m.id] ? `<img class="decoframe" src="assets/ui/box_quality_${DECO_BOX[m.id]}.png" alt="">` : '';
+      const hint = m.target === 'equip' ? '装备附魔' : (m.max ? '最多 ' + m.max + ' 张' : '选定 1 张');
+      return `<button class="tile ${i === idx ? 'sel' : ''}" ${attr}="${i}">
+        ${fr}<i class="tname">${m.name}</i><em>${hint}</em></button>`;
+    }).join('');
     desc = `<h4>${sel.name}</h4><p>${sel.desc}</p><div class="hint">已选 ${p.chosen.length}/${need} 张 · 点下方手牌选择，确认后生效</div>`;
   } else if (p.stage === 'equipItem') {
     const idx = p.chosen.length ? p.chosen[0] : 0;
@@ -737,7 +742,7 @@ function showEquipTip(el, it) {
   const tierCn = { blue: '蓝', purple: '紫', gold: '金' };
   const rows = [`${it.name} · ${tierCn[it.tier] || '紫'}`, `价格 ${it.price || 1} 金 · 售价 ${it.sell || 1} 金`];
   if (it.desc) rows.push(it.desc);
-  const DECO_CN = { d_e_atk: '锐利附魔', d_e_mult: '倍率附魔', d_e_prism: '棱彩附魔', d_e_slot: '负重附魔' };
+  const DECO_CN = {}; for (const d of DECOS) DECO_CN[d.id] = d.name;
   if (it.deco) rows.push(`附魔：${DECO_CN[it.deco] || it.deco}`);
   if (it.extra && it.extra.pts) rows.push(`饰品 · 攻击/点数 +${it.extra.pts}`);
   if (it.extra && it.extra.mult) rows.push(`饰品 · 倍率 +${it.extra.mult}`);
@@ -877,7 +882,8 @@ function renderEqSlots() {
 }
 function eqListHtml() {
   const sp = SPECIAL_EQUIPS.map(e => `<button class="deqbtn" data-eqpick="sp:${e.id}" title="${e.desc}">${e.name}</button>`).join('');
-  const deco = DECOS.filter(d => d.target === 'equip').map(d => `<button class="deqbtn" data-eqdeco="${d.id}" title="${d.desc}">${d.name}</button>`).join('');
+  const dbox = { d_e_atk: '4', d_e_mult: '5', d_e_prism: 'transmogrify', d_e_slot: '7' };
+  const deco = DECOS.filter(d => d.target === 'equip').map(d => `<button class="deqbtn" data-eqdeco="${d.id}" title="${d.desc}"><img class="decoframe" src="assets/ui/box_quality_${dbox[d.id]}.png" alt="">${d.name}</button>`).join('');
   return `<div class="deqrow"><b>装备饰品</b>${deco}</div><div class="deqrow"><b>操作</b><button class="deqbtn" id="eqResetAll">重置全部装备（含负重附魔）</button></div><div class="deqrow"><b>新装备</b>${sp}</div>`;
 }
 function openEqList() {

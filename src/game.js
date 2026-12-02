@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=445';
-import { CFG, SUITS, RANKS } from './config.js?v=445';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=445';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=445';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=445';
+import { fmtNum } from './num.js?v=446';
+import { CFG, SUITS, RANKS } from './config.js?v=446';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=446';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=446';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=446';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -537,10 +537,10 @@ export const DECOS = [
   { id: 'd_mult', w: 20, name: '倍率附魔', target: 'card', desc: '倍率 +8' },
   { id: 'd_prism', w: 10, name: '棱彩附魔', target: 'card', desc: '倍率 ×1.5' },
   { id: 'd_upgrade', w: 20, name: '升级边框', target: 'card', desc: '战斗胜利时若此牌仍在手牌，升级本场最常用的牌型 1 级（多张可叠加）' },
-  { id: 'd_e_atk', w: 20, name: '锐利附魔', target: 'equip', desc: '装备攻击力 +50' },
-  { id: 'd_e_mult', w: 20, name: '倍率附魔', target: 'equip', desc: '装备倍率 +8' },
-  { id: 'd_e_prism', w: 10, name: '棱彩附魔', target: 'equip', desc: '装备倍率 ×1.5' },
-  { id: 'd_e_slot', w: 5, name: '负重附魔', target: 'equip', desc: '装备槽 +1，并绑定该装备（不可出售）', max: 3 },
+  { id: 'd_e_atk', w: 20, name: '锐利附魔（装备）', target: 'equip', desc: '装备攻击力 +50' },
+  { id: 'd_e_mult', w: 20, name: '倍率附魔（装备）', target: 'equip', desc: '装备倍率 +8' },
+  { id: 'd_e_prism', w: 10, name: '棱彩附魔（装备）', target: 'equip', desc: '装备倍率 ×1.5' },
+  { id: 'd_e_slot', w: 5, name: '负重附魔（装备）', target: 'equip', desc: '装备槽 +1，并绑定该装备（不可出售）', max: 3 },
 ];
 
 function clearStick(c) { c.stickers = []; delete c.bonus; delete c.mult; delete c.ench; }
