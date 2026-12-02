@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=423';
-import { CFG, SUITS, RANKS } from './config.js?v=423';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=423';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=423';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=423';
+import { fmtNum } from './num.js?v=424';
+import { CFG, SUITS, RANKS } from './config.js?v=424';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=424';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=424';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=424';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -505,16 +505,16 @@ export function playSelected(st) {
 }
 
 export const DECOS = [
-  { id: 'd_gold', w: 1, name: '黄金边框', target: 'card', desc: '打出并计分时，金币 +3', icon: 'ui_tavern_box_05' },
-  { id: 'd_combo', w: 1, name: '连击边框', target: 'card', desc: '重新触发此牌 1 次', icon: 'ui_tavern_box_04' },
-  { id: 'd_atk', w: 1, name: '攻击附魔', target: 'card', desc: '攻击力 +50' },
-  { id: 'd_mult', w: 1, name: '倍率附魔', target: 'card', desc: '倍率 +8' },
-  { id: 'd_prism', w: 1, name: '棱彩附魔', target: 'card', desc: '倍率 ×1.5' },
-  { id: 'd_upgrade', w: 1, name: '升级边框', target: 'card', desc: '战斗胜利时若此牌仍在手牌，升级本场最常用的牌型 1 级（多张可叠加）' },
-  { id: 'd_e_atk', w: 1, name: '锐利附魔', target: 'equip', desc: '装备攻击力 +50' },
-  { id: 'd_e_mult', w: 1, name: '倍率附魔', target: 'equip', desc: '装备倍率 +8' },
-  { id: 'd_e_prism', w: 1, name: '棱彩附魔', target: 'equip', desc: '装备倍率 ×1.5' },
-  { id: 'd_e_slot', w: 1, name: '负重附魔', target: 'equip', desc: '装备槽 +1，并绑定该装备（不可出售）', max: 3 },
+  { id: 'd_gold', w: 20, name: '黄金边框', target: 'card', desc: '打出并计分时，金币 +3', icon: 'ui_tavern_box_05' },
+  { id: 'd_combo', w: 20, name: '连击边框', target: 'card', desc: '重新触发此牌 1 次', icon: 'ui_tavern_box_04' },
+  { id: 'd_atk', w: 20, name: '攻击附魔', target: 'card', desc: '攻击力 +50' },
+  { id: 'd_mult', w: 20, name: '倍率附魔', target: 'card', desc: '倍率 +8' },
+  { id: 'd_prism', w: 10, name: '棱彩附魔', target: 'card', desc: '倍率 ×1.5' },
+  { id: 'd_upgrade', w: 20, name: '升级边框', target: 'card', desc: '战斗胜利时若此牌仍在手牌，升级本场最常用的牌型 1 级（多张可叠加）' },
+  { id: 'd_e_atk', w: 20, name: '锐利附魔', target: 'equip', desc: '装备攻击力 +50' },
+  { id: 'd_e_mult', w: 20, name: '倍率附魔', target: 'equip', desc: '装备倍率 +8' },
+  { id: 'd_e_prism', w: 10, name: '棱彩附魔', target: 'equip', desc: '装备倍率 ×1.5' },
+  { id: 'd_e_slot', w: 5, name: '负重附魔', target: 'equip', desc: '装备槽 +1，并绑定该装备（不可出售）', max: 3 },
 ];
 
 function clearStick(c) { c.stickers = []; delete c.bonus; delete c.mult; delete c.ench; }
