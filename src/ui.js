@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=425';
-import { CFG, SUITS } from './config.js?v=425';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=425';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=425';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=425';
+import { fmtNum } from './num.js?v=426';
+import { CFG, SUITS } from './config.js?v=426';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=426';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=426';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=426';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -213,6 +213,45 @@ let hintOn = localStorage.getItem('ktp2_hint') !== '0';
 let confirm2 = localStorage.getItem('ktp2_confirm') !== '0';
 let sfxOn = localStorage.getItem('ktp2_sfx') !== '0';
 let handCompact = localStorage.getItem('ktp2_hand') !== '0';
+let animMode = localStorage.getItem('ktp2_anim') || 'normal';
+let animating = false;
+function animLabel() { return animMode === 'off' ? '关' : animMode === 'fast' ? '快' : '正常'; }
+function playAnim(sel, res) {
+  if (animMode === 'off' || !res) { render(); return; }
+  animating = true;
+  const dur = animMode === 'fast' ? 220 : 380;
+  const handEl = document.getElementById('hand');
+  const enemyEl = document.getElementById('enemy');
+  const cards = [...document.querySelectorAll('#hand .card')].filter(el => sel.indexOf(el.dataset.card) >= 0);
+  const eRect = enemyEl ? enemyEl.getBoundingClientRect() : null;
+  cards.forEach((el, i) => {
+    const r = el.getBoundingClientRect();
+    const dx = eRect ? (eRect.left + eRect.width / 2 - (r.left + r.width / 2)) : 0;
+    const dy = eRect ? (eRect.top + eRect.height / 2 - (r.top + r.height / 2)) : -60;
+    el.style.transition = `transform ${dur}ms ease-in, opacity ${dur}ms ease-in`;
+    el.style.transform = `translate(${dx}px, ${dy}px) scale(.6)`;
+    el.style.opacity = '0';
+  });
+  if (enemyEl) {
+    enemyEl.classList.remove('hit');
+    void enemyEl.offsetWidth;
+    enemyEl.classList.add('hit');
+  }
+  if (eRect) {
+    const fl = document.createElement('div');
+    fl.className = 'dmgfloat';
+    fl.innerHTML = `<b>-${fmtNum(res.total)}</b><i>${res.name || ''}</i>`;
+    fl.style.left = (eRect.left + eRect.width / 2) + 'px';
+    fl.style.top = (eRect.top + eRect.height * 0.35) + 'px';
+    document.body.appendChild(fl);
+    setTimeout(() => fl.remove(), 900);
+  }
+  setTimeout(() => {
+    animating = false;
+    if (enemyEl) enemyEl.classList.remove('hit');
+    render();
+  }, dur);
+}
 function isHiddenCard(c) {
   const f = st.field;
   if (!f) return false;
@@ -939,10 +978,17 @@ document.addEventListener('click', ev => {
     return;
   }
   if (ev.target.id === 'setBtn') { const vn = document.querySelector('#settings .srow b'); if (vn) { const m = (document.querySelector('script[type=module]')||{}).src || ''; const mm = m.match(/v=(\d+)/); if (mm) vn.textContent = 'v' + mm[1]; } const ar = document.getElementById('autorec'); if (ar) ar.textContent = autoRec ? '是' : '否'; const sx = document.getElementById('sfx'); if (sx) sx.textContent = sfxOn ? '开' : '关';
-    const hs = document.getElementById('hintsw'); if (hs) hs.textContent = hintOn ? '开' : '关'; document.getElementById('settings').classList.add('on'); return; }
+    const hs = document.getElementById('hintsw'); if (hs) hs.textContent = hintOn ? '开' : '关';
+    const asw = document.getElementById('animSw'); if (asw) asw.textContent = animLabel(); document.getElementById('settings').classList.add('on'); return; }
   if (ev.target.id === 'hintsw') { hintOn = !hintOn; localStorage.setItem('ktp2_hint', hintOn ? '1' : '0'); ev.target.textContent = hintOn ? '开' : '关'; render(); return; }
   if (ev.target.id === 'sfx') { sfxOn = !sfxOn; localStorage.setItem('ktp2_sfx', sfxOn ? '1' : '0'); ev.target.textContent = sfxOn ? '开' : '关'; return; }
   if (ev.target.id === 'autorec') { autoRec = !autoRec; localStorage.setItem('ktp2_auto', autoRec ? '1' : '0'); ev.target.textContent = autoRec ? '是' : '否'; hintKey = ''; hintList = null; render(); return; }
+  if (ev.target.id === 'animSw') {
+    animMode = animMode === 'normal' ? 'fast' : animMode === 'fast' ? 'off' : 'normal';
+    localStorage.setItem('ktp2_anim', animMode);
+    ev.target.textContent = animLabel();
+    return;
+  }
   if (ev.target.id === 'confirm2') { confirm2 = !confirm2; localStorage.setItem('ktp2_confirm', confirm2 ? '1' : '0'); ev.target.textContent = confirm2 ? '开' : '关'; return; }
   if (ev.target.id === 'handMode') { handCompact = !handCompact; localStorage.setItem('ktp2_hand', handCompact ? '1' : '0'); render(); return; }
   const sl = ev.target.closest('[data-sell],[data-shopsell]');
@@ -975,7 +1021,14 @@ document.addEventListener('click', ev => {
     toast(`换牌 ${sr.n} 张，剩余 ${st.swapsLeft} 次`);
     render(); return;
   }
-  if (ev.target.id === 'play') { const r = playSelected(st); if (!r.ok) alert(r.msg); render(); return; }
+  if (ev.target.id === 'play') {
+    if (animating) return;
+    const selNow = st.selected.slice();
+    const pr = playSelected(st);
+    if (!pr.ok) { alert(pr.msg); render(); return; }
+    playAnim(selNow, pr.res);
+    return;
+  }
   const cat = ev.target.closest('[data-cat]');
   if (cat) { const i = Number(cat.dataset.cat); if ((st.shopUsed || []).includes(i)) return; st.shopSel = i; render(); return; }
   const mon = ev.target.closest('[data-mon]');

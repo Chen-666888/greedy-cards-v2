@@ -516,3 +516,12 @@ select { background: #0f0c09; color: #e8dcc0; border: 1px solid #6b5a3c; border-
 .bacts { display: flex; gap: 10px; margin-top: 8px; min-height: 44px; align-items: stretch; }
 .bacts .score { flex: 1; min-width: 0; max-width: none; min-height: 44px; padding: 6px 10px; font-size: 12.5px; line-height: 1.35; gap: 2px; }
 .bacts .score .idle { font-size: 12px; }
+
+/* 出牌动画 */
+@keyframes hitShake { 0%{transform:translateX(0)} 25%{transform:translateX(-6px)} 50%{transform:translateX(6px)} 75%{transform:translateX(-3px)} 100%{transform:translateX(0)} }
+#enemy.hit { animation: hitShake .26s ease-out; }
+@keyframes dmgFloat { 0%{opacity:0; transform:translate(-50%,6px) scale(.85)} 18%{opacity:1; transform:translate(-50%,0) scale(1)} 100%{opacity:0; transform:translate(-50%,-52px) scale(1.05)} }
+.dmgfloat { position: fixed; z-index: 90; pointer-events: none; text-align: center; animation: dmgFloat .85s ease-out forwards; }
+.dmgfloat b { display: block; font-size: 24px; color: #ffd479; text-shadow: 0 2px 8px #000, 0 0 12px rgba(255,120,60,.6); }
+.dmgfloat i { font-style: normal; font-size: 11px; color: #e8dcc0; opacity: .9; }
+.hpbar i { transition: width .35s ease-out; }
