@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=451';
-import { CFG, SUITS } from './config.js?v=451';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=451';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=451';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=451';
+import { fmtNum } from './num.js?v=452';
+import { CFG, SUITS } from './config.js?v=452';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=452';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=452';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=452';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -66,6 +66,7 @@ let st = newRun();
 { const q0 = new URLSearchParams(location.search);
   if (q0.get('fresh')) { localStorage.clear(); st = newRun(); saveNow(); localStorage.setItem(VISIT_KEY, '1'); }
   if (st.enemy && st.enemy.maxHp > 0 && st.enemy.hp > st.enemy.maxHp) st.enemy.hp = st.enemy.maxHp;
+  for (const it of st.equipped || []) if (it && it.scope === 'held' && (!it.g || !it.g.snap)) snapshotHeld(st, it);
   if (q0.get('sel')) st.selected = st.hand.slice(0, Number(q0.get('sel'))).map(c => c.uid);
   if (q0.get('gear')) st.equipped = ['e_sword','e_short','e_pig'];
   if (q0.get('modcard')) { const c = st.deck.find(x => x.suit === 'fire' && x.rank === '8'); if (c) { c.bonus = 20; c.stickers.push('str'); } }
@@ -754,6 +755,7 @@ function showCardTip(el, c) {
   cardTipTimer = setTimeout(removeCardTip, 2400);
 }
 function equipScope(it) {
+  if (it.scope === 'held') return '持有时';
   const ms = it.mods || [];
   const battle = ms.some(m => m.perPlay || m.perRound || m.decay || m.random || m.valSuitX || m.luckyX);
   const growBattle = it.grow && (it.grow === 'grow' || it.grow === 'decay');
@@ -931,6 +933,7 @@ function pickEquip(key) {
   if (!item) return;
   st.equipped = st.equipped || [];
   while (st.equipped.length < maxSlots(st)) st.equipped.push(null);
+  snapshotHeld(st, item);
   st.equipped[eqSlotSel] = item;
   renderEqSlots();
   render();
