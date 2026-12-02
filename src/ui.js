@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=447';
-import { CFG, SUITS } from './config.js?v=447';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=447';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=447';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=447';
+import { fmtNum } from './num.js?v=448';
+import { CFG, SUITS } from './config.js?v=448';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=448';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=448';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=448';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -146,7 +146,7 @@ function shopHtml() {
       return `<button class="tile ${i === idx ? 'sel' : ''}" ${attr}="${i}">
         ${fr}<i class="tname">${m.name}</i><em>${hint}</em></button>`;
     }).join('');
-    desc = `<h4>${sel.name}</h4><p>${sel.desc}</p><div class="hint">已选 ${p.chosen.length}/${need} 张 · 点下方手牌选择，确认后生效</div>`;
+    desc = `<h4>${sel.name}</h4><p>${sel.desc}</p><div class="hint">${sel.target === 'equip' ? '点上方装备栏选 1 件装备，再点确认' : `点下方手牌选 1–${need} 张，再点确认`} · 已选 ${p.chosen.length}${sel.target === 'equip' ? ' 件' : ' 张'}</div>`;
   } else if (p.stage === 'equipItem') {
     const idx = p.chosen.length ? p.chosen[0] : 0;
     const sel = p.options[idx];
@@ -197,7 +197,8 @@ function shopHtml() {
     const it = (st.equipped || [])[i];
     if (!it) return `<button class="eslot5 emptybox" style="background-image:url(assets/ui/box_quality_1.png)">空</button>`;
     const p2 = st.shopPick;
-    const picking = p2 && p2.stage === 'equip';
+    const optCur = p2 && p2.options && p2.options[p2.sel || 0];
+    const picking = p2 && (p2.stage === 'equip' || (p2.stage === 'deco' && optCur && optCur.target === 'equip'));
     const sel = picking && p2.chosen.includes(i) ? 'sel' : '';
     const attr = picking ? `data-eqtarget="${i}"` : `data-shopeq="${i}"`;
     return `<button class="eslot5 filled ${sel}" ${attr} style="background-image:url(assets/ui/box_quality_${equipBox(it)}.png)">${it.name}</button>`;
@@ -213,7 +214,12 @@ function shopHtml() {
     <div class="shopmid">
       <div class="equipbar5">${eq}</div>
       <div class="stools"><span>排序</span><button id="shopSortRank" class="mini">点数</button><button id="shopSortSuit" class="mini">花色</button></div>
-      <div class="hand shopHand" style="--n:${Math.max(1, Math.min(8, st.hand.length))}">${st.hand.map(c => cardHtml(c, (st.shopPick && ['cards','mod','deco'].includes(st.shopPick.stage)) ? st.shopPick.chosen.includes(c.uid) : st.selected.includes(c.uid), 'card')).join('')}</div>
+      <div class="hand shopHand" style="--n:${Math.max(1, Math.min(8, st.hand.length))}">${st.hand.map(c => {
+      const pp = st.shopPick;
+      const oc = pp && pp.options && pp.options[pp.sel || 0];
+      const cardMode = pp && (pp.stage === 'cards' || ((pp.stage === 'mod' || pp.stage === 'deco') && (!oc || !oc.target || oc.target === 'card')));
+      return cardHtml(c, cardMode ? pp.chosen.includes(c.uid) : st.selected.includes(c.uid), 'card');
+    }).join('')}</div>
       <div class="foot"><span>本层出牌 ${st.playsMax || CFG.PLAYS}</span><span>本层回合 ${st.maxRounds || CFG.ROUNDS}</span><span>牌库总数 ${st.deck.length}</span></div>
     </div>
     <!--B-->
@@ -1378,14 +1384,14 @@ document.addEventListener('click', ev => {
     resetTable(st); st.shopPick = null; st.selected = []; render(); return true;
   };
   const md = ev.target.closest('[data-mod]');
-  if (md) { const p = st.shopPick; if (!p) return; p.sel = Number(md.dataset.mod); render(); return; }
+  if (md) { const p = st.shopPick; if (!p) return; p.sel = Number(md.dataset.mod); p.chosen = []; render(); return; }
   const dc = ev.target.closest('[data-deco]');
   if (dc) {
     const p = st.shopPick;
     if (!p) return;
     const i = Number(dc.dataset.deco);
     const opt = p.options[i];
-    if (opt && opt.target === 'equip') { selectDeco(st, i); toast('点上方装备栏选择装备'); render(); return; }
+    if (p.options[p.sel || 0] !== opt) p.chosen = [];
     p.sel = i; render(); return;
   }
   const ch = ev.target.closest('[data-charm]');
@@ -1408,7 +1414,15 @@ document.addEventListener('click', ev => {
     }
     else if (st.shopPick.stage === 'mod' || st.shopPick.stage === 'deco') {
       const p = st.shopPick, opt = p.options[p.sel || 0];
-      if (!p.chosen.length) { toast('至少要选 1 张牌'); render(); return; }
+      if (p.stage === 'deco' && opt.target === 'equip') {
+        if (!p.chosen.length) { toast('先点上方装备栏选择装备'); render(); return; }
+        p.deco = opt;
+        p.stage = 'equip';
+        const r = confirmPick(st);
+        if (!r.ok) toast(r.msg); else resetTable(st);
+        render(); return;
+      }
+      if (!p.chosen.length) { toast('先点下方手牌选择目标'); render(); return; }
       if (p.chosen.length > (opt.max || 1)) { toast('最多选 ' + (opt.max || 1) + ' 张'); render(); return; }
       if (opt.id === 'm_copy' && p.chosen.length !== 2) { toast('复制需要选 2 张牌'); render(); return; }
       if (p.stage === 'mod') p.mod = opt; else p.deco = opt;
