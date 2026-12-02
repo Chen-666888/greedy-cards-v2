@@ -525,3 +525,7 @@ select { background: #0f0c09; color: #e8dcc0; border: 1px solid #6b5a3c; border-
 .dmgfloat b { display: block; font-size: 24px; color: #ffd479; text-shadow: 0 2px 8px #000, 0 0 12px rgba(255,120,60,.6); }
 .dmgfloat i { font-style: normal; font-size: 11px; color: #e8dcc0; opacity: .9; }
 .hpbar i { transition: width .35s ease-out; }
+
+/* 卡牌内元素不越界（贴纸图标不能浮到相邻牌上） */
+.card { isolation: isolate; overflow: hidden; }
+.card .mk { z-index: 1; }

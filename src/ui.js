@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=426';
-import { CFG, SUITS } from './config.js?v=426';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=426';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=426';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=426';
+import { fmtNum } from './num.js?v=427';
+import { CFG, SUITS } from './config.js?v=427';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=427';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=427';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=427';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -65,6 +65,7 @@ function showStart(save) {
 let st = newRun();
 { const q0 = new URLSearchParams(location.search);
   if (q0.get('fresh')) { localStorage.clear(); st = newRun(); saveNow(); localStorage.setItem(VISIT_KEY, '1'); }
+  if (st.enemy && st.enemy.maxHp > 0 && st.enemy.hp > st.enemy.maxHp) st.enemy.hp = st.enemy.maxHp;
   if (q0.get('sel')) st.selected = st.hand.slice(0, Number(q0.get('sel'))).map(c => c.uid);
   if (q0.get('gear')) st.equipped = ['e_sword','e_short','e_pig'];
   if (q0.get('modcard')) { const c = st.deck.find(x => x.suit === 'fire' && x.rank === '8'); if (c) { c.bonus = 20; c.stickers.push('str'); } }
@@ -768,6 +769,7 @@ function render() {
   $('#hud').innerHTML = `金币 <b>${st.gold}</b>
     <span class="hact"><button class="mini" id="shopBtn" ${(st.phase === 'battle' || (st.cycle === 1 && st.floor === 1)) ? 'disabled' : ''}>商店</button><button class="mini" id="bagBtn">背包</button><button class="mini" id="setBtn">设置</button><button class="mini" id="restart">重开</button></span>`;
   const e = st.enemy || { name: '', hp: 0, maxHp: 1, kind: 'normal' };
+  if (e.maxHp > 0 && e.hp > e.maxHp) e.hp = e.maxHp;
   $('#bname').textContent = 'Lv.' + ((st.cycle - 1) * 12 + st.floor) + ' · ' + (e.kind === 'boss' ? 'BOSS · ' : e.kind === 'elite' ? '精英 · ' : '') + e.name;
   const wb = document.getElementById('bweak');
   if (wb) {
@@ -782,7 +784,7 @@ function render() {
   if (fightB) fightB.style.display = st.phase === 'idle' ? '' : 'none';
   const sb2 = document.getElementById('shopBtn2');
   if (sb2) sb2.style.display = (st.phase !== 'idle' || (st.cycle === 1 && st.floor === 1)) ? 'none' : '';
-  $('#bhpnum').textContent = Math.max(0, e.hp) + ' / ' + e.maxHp;
+  $('#bhpnum').textContent = fmtNum(Math.max(0, e.hp)) + ' / ' + fmtNum(e.maxHp);
   $('#bhpfill').style.width = Math.max(0, Math.min(100, e.hp / e.maxHp * 100)) + '%';
   $('#enemy').className = st.phase === 'idle' ? 'idle' : '';
   $('#enemy').innerHTML = `<div class="mstrip one" data-mon="0">${e.icon ? `<img class="msolo" src="${e.icon}" alt="${e.name}">` : ''}<em class="msname">${e.name}</em></div>`;
