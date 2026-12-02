@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=428';
-import { CFG, SUITS, RANKS } from './config.js?v=428';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=428';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=428';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=428';
+import { fmtNum } from './num.js?v=429';
+import { CFG, SUITS, RANKS } from './config.js?v=429';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=429';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=429';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=429';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -756,9 +756,10 @@ export function openTier(st, id, idx) {
   const o = st.shop.find(x => x.id === id);
   if (!o) return { ok: false, msg: '没有这一项' };
   if (idx != null && (st.shopUsed || []).includes(idx)) return { ok: false, msg: '本店这一项已买过' };
-  const cost = priceOf(st, o.price);
-  if (st.gold < cost) return { ok: false, msg: '金币不够' };
-  spendGold(st, cost);
+  const isEquipTier = id === 'equip';
+  const cost = isEquipTier ? 0 : priceOf(st, o.price);
+  if (!isEquipTier && st.gold < cost) return { ok: false, msg: '金币不够' };
+  if (!isEquipTier) spendGold(st, cost);
   if (['charm', 'deco', 'type', 'mod', 'card', 'equip'].indexOf(id) >= 0) bumpBought(st, id);
   if (idx != null) { st.shopUsed = st.shopUsed || []; if (!st.shopUsed.includes(idx)) st.shopUsed.push(idx); }
   pushLog(st, `进入 ${o.name} · 金币 -${cost}`);
@@ -858,6 +859,10 @@ export function confirmPick(st) {
     if (!st.shopPick.chosen.length) { st.shopPick = null; return { ok: true }; }
     const have = (st.equipped || []).filter(Boolean).length;
     if (have + st.shopPick.chosen.length > 5) return { ok: false, msg: '装备栏空间不足（最多 5 件）' };
+    const buyItems = st.shopPick.chosen.map(i => st.shopPick.options[i]).filter(Boolean);
+    const total = buyItems.reduce((a2, e2) => a2 + (e2.price || 0), 0);
+    if (st.gold < total) return { ok: false, msg: `金币不够（需要 ${total} 金）` };
+    spendGold(st, total);
     st.equipped = st.equipped || [];
     for (const i of st.shopPick.chosen) {
       const e = st.shopPick.options[i];

@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=428';
-import { CFG, SUITS } from './config.js?v=428';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=428';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=428';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=428';
+import { fmtNum } from './num.js?v=429';
+import { CFG, SUITS } from './config.js?v=429';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=429';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=429';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=429';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -122,7 +122,7 @@ function shopHtml() {
         <i class="gicon">${ICON[c.id] || '★'}</i>
         <b class="gname">${c.name}</b>
         <em class="gtier">${c.n} 选 ${c.pick}</em>
-        <u class="gprice">${used.includes(i) ? '已购买' : priceOf(st, c.price) + ' 金'}</u>
+        <u class="gprice">${used.includes(i) ? '已购买' : (c.id === 'equip' ? '按品质计价' : priceOf(st, c.price) + ' 金')}</u>
       </button>`).join('')}</div>`;
     desc = `<div class="own">你拥有金币 <b>${st.gold}</b></div>
       <h4>${o.name}</h4><p>从 ${o.n} 个里选 ${o.pick} 个</p>
@@ -147,9 +147,11 @@ function shopHtml() {
     const idx = p.chosen.length ? p.chosen[0] : 0;
     const sel = p.options[idx];
     title = `装备（${p.options.length} 选 1）`;
+    const tierCn = { blue: '蓝', purple: '紫', gold: '金' };
     tiles = p.options.map((m, i) => `<button class="tile ${p.chosen.includes(i) ? 'sel' : ''}" data-eqopt="${i}">
-        <i class="tname">${m.name}</i></button>`).join('');
-    desc = `<h4>${sel.name}</h4><p>${sel.desc}</p><div class="hint">已选 ${p.chosen.length}/${p.need || 1} · 装备栏 ${(st.equipped || []).filter(Boolean).length}/5 · 再点一次取消</div>`;
+        <i class="tname">${m.name}</i><em class="tp-${m.tier}">${tierCn[m.tier] || '紫'} · ${m.price} 金</em></button>`).join('');
+    const totalSel = p.chosen.reduce((a2, i) => a2 + ((p.options[i] && p.options[i].price) || 0), 0);
+    desc = `<h4>${sel.name}</h4><p>${sel.desc}</p><div class="hint">已选 ${p.chosen.length}/${p.need || 1} · 合计 ${totalSel} 金 · 装备栏 ${(st.equipped || []).filter(Boolean).length}/5 · 再点一次取消</div>`;
   } else if (p.stage === 'choice') {
     const need = p.need || 1;
     const sel = p.chosen.length ? p.options[p.chosen[0]] : p.options[0];

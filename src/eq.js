@@ -230,6 +230,29 @@ export const SPECIAL_EQUIPS = [
   { id: 'sp_whale', name: '氪金的力量', price: 4, sell: 3, desc: '每在商店购买1次任意商品，获得倍率×0.3', mods: [{ boughtAny: 0.3 }] },
 ];
 
+// 装备品质与价格：蓝 1 金、紫 2 金、金 3 金；出售价 = 价格-1（最低 1）
+const EQUIP_TIER = {
+  // 金
+  sp_allscore:'gold', sp_flushc:'gold', sp_last:'gold', sp_played:'gold', sp_darklight:'gold',
+  sp_atkwater:'gold', sp_stickers6:'gold', sp_four:'gold', sp_empty:'gold', sp_plays1:'gold',
+  sp_plays2:'gold', sp_plays3:'gold', sp_firstup:'gold', sp_breakeven:'gold', sp_breakodd:'gold',
+  sp_valsuitx:'gold', sp_diode:'gold', sp_birth:'gold', sp_noskill:'gold', sp_whale:'gold',
+  // 蓝
+  sp_fire3:'blue', sp_fire30:'blue', sp_water3:'blue', sp_light3:'blue', sp_lightgold:'blue',
+  sp_dark3:'blue', sp_atk3:'blue', sp_wood3:'blue', sp_rank2:'blue', sp_rank82:'blue',
+  sp_even:'blue', sp_odd:'blue', sp_luckygold:'blue', sp_pairm:'blue', sp_pairc:'blue',
+  sp_fourcards:'blue', sp_lastround:'blue', sp_flat3:'blue', sp_endgold:'blue', sp_selfsell:'blue',
+  sp_allsell:'blue', sp_sellatk:'blue', sp_leftsell:'blue', sp_buy_mod:'blue', sp_buy_type:'blue',
+  sp_buy_card:'blue', sp_buy_deco:'blue', sp_straight8:'blue', sp_freefresh:'blue',
+  sp_valgold:'blue', sp_valtype:'blue', sp_valrank:'blue',
+};
+const TIER_PRICE = { blue: 1, purple: 2, gold: 3 };
+for (const e of SPECIAL_EQUIPS) {
+  e.tier = EQUIP_TIER[e.id] || 'purple';
+  e.price = TIER_PRICE[e.tier];
+  e.sell = Math.max(1, e.price - 1);
+}
+
 export function statsOf(items) {
   const r = { pts: 0, mult: 0, typeMult: {}, xmult: 1, gold: 0, recycle: 0, weakPts: 0, weakMult: 1, shopOff: 0, hand: 0, plays: 0, rounds: 0, free: 0, freePlay: 0, extraPlay: 0, allScore: 0 };
   const seen = {};
