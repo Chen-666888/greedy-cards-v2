@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=419';
-import { CFG, SUITS } from './config.js?v=419';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=419';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=419';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=419';
+import { fmtNum } from './num.js?v=420';
+import { CFG, SUITS } from './config.js?v=420';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=420';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=420';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS } from './eq.js?v=420';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -148,7 +148,7 @@ function shopHtml() {
     title = `装备（${p.options.length} 选 1）`;
     tiles = p.options.map((m, i) => `<button class="tile ${p.chosen.includes(i) ? 'sel' : ''}" data-eqopt="${i}">
         <i class="tname">${m.name}</i></button>`).join('');
-    desc = `<h4>${sel.name}</h4><p>${sel.desc}</p><div class="hint">已选 ${p.chosen.length}/${p.need || 1} · 装备栏 ${st.equipped.length}/5 · 再点一次取消</div>`;
+    desc = `<h4>${sel.name}</h4><p>${sel.desc}</p><div class="hint">已选 ${p.chosen.length}/${p.need || 1} · 装备栏 ${(st.equipped || []).filter(Boolean).length}/5 · 再点一次取消</div>`;
   } else if (p.stage === 'choice') {
     const need = p.need || 1;
     const sel = p.chosen.length ? p.options[p.chosen[0]] : p.options[0];
@@ -509,6 +509,30 @@ function tryDevUnlock() {
   toast('已进入开发者模式');
 }
 
+let cardTipEl = null, cardTipTimer = null;
+const TAG_CN = { broken: '破碎贴纸', steel: '钢铁贴纸', charge: '蓄力贴纸', lucky: '幸运贴纸', gold: '黄金边框', combo: '连击边框', upgrade: '升级边框', prism: '棱彩附魔' };
+function removeCardTip() { if (cardTipEl) { cardTipEl.remove(); cardTipEl = null; } if (cardTipTimer) { clearTimeout(cardTipTimer); cardTipTimer = null; } }
+function showCardTip(el, c) {
+  removeCardTip();
+  const rows = [`${c.rank} · ${SUIT[c.suit].cn}`];
+  if (c.bonus) rows.push(`点数 +${c.bonus}`);
+  if (c.enchBonus) rows.push(`附魔点数 +${c.enchBonus}`);
+  if (c.mult) rows.push(`倍率 +${c.mult}`);
+  if (c.enchMult) rows.push(`附魔倍率 +${c.enchMult}`);
+  if (c.ench) rows.push('附魔：' + ({ atk: '攻击', int: '倍率', mp: '棱彩' }[c.ench] || c.ench));
+  const tags = (c.stickers || []).filter(t => TAG_CN[t]);
+  if (tags.length) rows.push('边框 / 贴纸：' + tags.map(t => TAG_CN[t]).join('、'));
+  if (rows.length === 1) rows.push('无附加效果');
+  const tip = document.createElement('div');
+  tip.className = 'cardtip';
+  tip.innerHTML = rows.map(r => `<div>${r}</div>`).join('');
+  document.body.appendChild(tip);
+  const r = el.getBoundingClientRect();
+  tip.style.left = Math.max(8, Math.min((window.innerWidth || 360) - 168, r.left + r.width / 2 - 80)) + 'px';
+  tip.style.top = Math.max(8, r.top - tip.offsetHeight - 8) + 'px';
+  cardTipEl = tip;
+  cardTipTimer = setTimeout(removeCardTip, 2400);
+}
 function openLogPanel() {
   const list = (st.log || []).slice(0, 30).map((x, i) => `<div class="logitem"><span>${i + 1}</span><em>${x}</em></div>`).join('') || '<div class="dline empty">还没有记录</div>';
   document.getElementById('logList').innerHTML = list;
@@ -929,6 +953,7 @@ document.addEventListener('click', ev => {
   if (eqb) { const i = Number(eqb.dataset.eq); if (st.eqSel == null) st.eqSel = i; else { swapEquip(st, st.eqSel, i); st.eqSel = null; } render(); return; }
   const card = ev.target.closest('[data-card]');
   if (card && card.dataset.card) {
+    { const cc = (st.hand || []).find(x => x.uid === card.dataset.card) || (st.deck || []).find(x => x.uid === card.dataset.card); if (cc) showCardTip(card, cc); }
     if (st.phase === 'shop' && st.shopPick && ['cards','mod','deco'].includes(st.shopPick.stage)) toggleCardPick(st, card.dataset.card);
     else toggleSelect(st, card.dataset.card);
     render(); return;

@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=419';
-import { CFG, SUITS, RANKS } from './config.js?v=419';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=419';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=419';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=419';
+import { fmtNum } from './num.js?v=420';
+import { CFG, SUITS, RANKS } from './config.js?v=420';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=420';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=420';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=420';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -274,7 +274,7 @@ export function startFloor(st, floor) {
   refill(st);
   sortHand(st, 'rank');
   if (field && field.kind === 'forceSelect' && st.hand.length) st.forcedUid = st.hand[Math.floor(Math.random() * st.hand.length)].uid;
-  if (field && field.kind === 'hades' && (st.equipped || []).length) st.hadesIdx = Math.floor(Math.random() * st.equipped.length);
+  if (field && field.kind === 'hades' && (st.equipped || []).filter(Boolean).length) st.hadesIdx = pickEquipSlot(st);
   pushLog(st, `循环 ${st.cycle} · 第 ${floor} 层：${st.enemy.name}（${h} HP）${field ? ' · ' + field.text : ''}`);
 }
 
@@ -348,6 +348,11 @@ export function beginBattle(st, idx) {
   return st.phase === 'battle';
 }
 
+function pickEquipSlot(st) {
+  const idx = [];
+  (st.equipped || []).forEach((it, i) => { if (it) idx.push(i); });
+  return idx.length ? idx[Math.floor(Math.random() * idx.length)] : null;
+}
 function addDestroy(st, c) {
   st.destroy = st.destroy || { even: 0, odd: 0, broken: 0 };
   if ((c.value || 0) % 2 === 0) st.destroy.even++;
@@ -626,8 +631,8 @@ export function refreshPriceOf(st) {
 export function applyCharm(st, ch) {
   if (ch.id === 'wallet') addGold(st, 15);
   if (ch.id === 'contract') {
-    const eq = st.equipped || [];
-    addGold(st, 2 * eq.reduce((a, e) => a + (e.price || 0), 0));
+    const eq = (st.equipped || []).filter(Boolean);
+    addGold(st, 2 * eq.reduce((a, e) => a + (e.sell || 0), 0));
   }
   if (ch.id === 'pocket') st.bHand = (st.bHand || 0) + 1;
   if (ch.id === 'magichand' || ch.id === 'gambler') st.bPlays = (st.bPlays || 0) + 1;
@@ -832,11 +837,16 @@ function bumpBought(st, k) { st.bought = st.bought || {}; st.bought[k] = (st.bou
 export function confirmPick(st) {
   if (st.shopPick && st.shopPick.stage === 'equipItem') {
     if (!st.shopPick.chosen.length) { st.shopPick = null; return { ok: true }; }
-    if (st.equipped.length + st.shopPick.chosen.length > 5) return { ok: false, msg: '装备栏空间不足（最多 5 件）' };
+    const have = (st.equipped || []).filter(Boolean).length;
+    if (have + st.shopPick.chosen.length > 5) return { ok: false, msg: '装备栏空间不足（最多 5 件）' };
+    st.equipped = st.equipped || [];
     for (const i of st.shopPick.chosen) {
       const e = st.shopPick.options[i];
       if (!e) continue;
-      st.equipped.push(e);
+      const hole = st.equipped.indexOf(null);
+      if (hole >= 0) st.equipped[hole] = e;
+      else if (st.equipped.length < 5) st.equipped.push(e);
+      else st.equipped.push(e);
       pushLog(st, `获得装备：${e.name}`);
     }
     st.shopPick = null;
