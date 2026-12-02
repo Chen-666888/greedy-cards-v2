@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=439';
-import { CFG, SUITS } from './config.js?v=439';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=439';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=439';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=439';
+import { fmtNum } from './num.js?v=440';
+import { CFG, SUITS } from './config.js?v=440';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=440';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=440';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=440';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -224,74 +224,125 @@ let handCompact = localStorage.getItem('ktp2_hand') !== '0';
 let animMode = localStorage.getItem('ktp2_anim') || 'normal';
 let animating = false;
 function animLabel() { return animMode === 'off' ? '关' : animMode === 'ultra' ? '极快' : animMode === 'fast' ? '快' : '正常'; }
+// 音效接口（目前没有音频，接入后在这里播放）
+function playSfx(name) { if (window.KTP_SFX && typeof window.KTP_SFX.play === 'function') { try { window.KTP_SFX.play(name); } catch (e) {} } }
 function playAnim(sel, res) {
   if (animMode === 'off' || !res) { render(); return; }
   animating = true;
-  const dur = animMode === 'ultra' ? 150 : animMode === 'fast' ? 250 : 400;
   const stepMs = animMode === 'ultra' ? 100 : animMode === 'fast' ? 250 : 500;
   const scoreEl = document.getElementById('score');
   const enemyEl = document.getElementById('enemy');
   const trace = res.trace || [];
-  const cards = [...document.querySelectorAll('#hand .card')].filter(el => sel.indexOf(el.dataset.card) >= 0);
+  const handEls = [...document.querySelectorAll('#hand .card')];
+  const selEls = handEls.filter(el => sel.indexOf(el.dataset.card) >= 0);
+  const enemyRect = enemyEl ? enemyEl.getBoundingClientRect() : null;
+  const handRect = (handEls[0] || { getBoundingClientRect: () => ({ top: 500, left: 0, width: 360, height: 80 }) }).getBoundingClientRect();
+  const cardW = (selEls[0] && selEls[0].getBoundingClientRect().width) || 44;
+  const cardH = (selEls[0] && selEls[0].getBoundingClientRect().height) || 60;
+
+  const stage = document.createElement('div');
+  stage.id = 'animstage';
+  stage.innerHTML = '<div class="skiphint">点击任意处跳过</div>';
+  document.body.appendChild(stage);
+  let skipped = false;
+  stage.addEventListener('click', () => { skipped = true; });
+
+  const sleep = ms => new Promise(r => setTimeout(r, skipped ? 0 : ms));
+  const clones = [];
   const clearGlow = () => document.querySelectorAll('#hand .card.counting').forEach(el => el.classList.remove('counting'));
-  const showCard = (uid) => {
-    clearGlow();
-    const el = document.querySelector(`#hand .card[data-card="${uid}"]`);
-    if (el) el.classList.add('counting');
+
+  const makeClone = (el, i, n) => {
+    const r = el.getBoundingClientRect();
+    const c = el.cloneNode(true);
+    c.classList.add('anim-clone');
+    c.style.left = r.left + 'px';
+    c.style.top = r.top + 'px';
+    c.style.width = r.width + 'px';
+    c.style.height = r.height + 'px';
+    document.body.appendChild(c);
+    c._home = r;
+    c._slot = { x: handRect.left + handRect.width / 2 + (i - (n - 1) / 2) * cardW * 0.85, y: handRect.top - cardH * 1.05 };
+    stage.appendChild(c);
+    return c;
   };
-  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const move = async (el, x, y, scale, ms) => {
+    el.style.transition = `transform ${ms}ms cubic-bezier(.2,.7,.3,1), opacity ${ms}ms ease-out`;
+    el.style.transform = `translate(${x - parseFloat(el.style.left)}px, ${y - parseFloat(el.style.top)}px) scale(${scale})`;
+    await sleep(ms);
+  };
 
   const seq = async () => {
     for (const stp of trace) {
+      if (skipped) break;
       if (stp.t === 'base') {
         scoreEl.innerHTML = `<span class="stype">${stp.name} Lv.${stp.level}</span><span><b>${fmtNum(stp.chips)}</b> × <b>${fmtNum(stp.mult)}</b></span>`;
+        await sleep(stepMs);
       } else if (stp.t === 'card') {
-        showCard(stp.uid);
+        const idx = sel.indexOf(stp.uid);
+        const el = handEls.find(x => x.dataset.card === stp.uid);
+        if (el) el.classList.add('counting');
+        if (el) {
+          const c = makeClone(el, clones.length, Math.max(1, trace.filter(x => x.t === 'card').length));
+          clones.push(c);
+          const cur = c._home;
+          playSfx('card');
+          await move(c, c._slot.x + cardW / 2, c._slot.y + cardH / 2, 1.06, 260);
+        }
         scoreEl.innerHTML = `<span class="stype">${stp.rank} · ${(SUIT[stp.suit] || {}).cn || ''}</span><span><b>${fmtNum(stp.chips)}</b> × <b>${fmtNum(stp.mult)}</b> <i class="tick">+${fmtNum(stp.dChips)}${stp.dMult ? ' / +' + fmtNum(stp.dMult) : ''}</i></span>`;
+        await sleep(stepMs);
       } else if (stp.t === 'equip') {
         scoreEl.innerHTML = `<span class="stype">${stp.src}</span><span><b>${fmtNum(stp.chips)}</b> × <b>${fmtNum(stp.mult)}</b>${stp.xAfter > stp.xBefore ? ` <i class="tick">×${stp.xAfter.toFixed(1)}</i>` : ''}</span>`;
+        await sleep(Math.round(stepMs * 0.7));
       } else if (stp.t === 'extra') {
         scoreEl.innerHTML = `<span class="stype">点数 / 弱点加成</span><span><b>${fmtNum(stp.chips)}</b> × <b>${fmtNum(stp.mult)}</b></span>`;
+        await sleep(Math.round(stepMs * 0.7));
       } else if (stp.t === 'xmult') {
         scoreEl.innerHTML = `<span class="stype">倍率结算</span><span><b>${fmtNum(stp.chips)}</b> × <b>${fmtNum(stp.mult)}</b> × <b>${stp.xmult.toFixed(1)}</b></span>`;
+        await sleep(stepMs);
       } else if (stp.t === 'total') {
-        clearGlow();
         scoreEl.innerHTML = `<span class="stype">合计</span><span><b class="v">${fmtNum(stp.total)}</b></span>`;
+        await sleep(stepMs);
       }
-      await sleep(stepMs);
     }
-  };
-
-  (async () => {
-    await seq();
-    const eRect = enemyEl ? enemyEl.getBoundingClientRect() : null;
-    cards.forEach((el) => {
-      const r = el.getBoundingClientRect();
-      const dx = eRect ? (eRect.left + eRect.width / 2 - (r.left + r.width / 2)) : 0;
-      const dy = eRect ? (eRect.top + eRect.height / 2 - (r.top + r.height / 2)) : -60;
-      el.style.transition = `transform ${dur}ms ease-in, opacity ${dur}ms ease-in`;
-      el.style.transform = `translate(${dx}px, ${dy}px) scale(.6)`;
-      el.style.opacity = '0';
-    });
+    // 打向怪物
+    if (skipped) return;
+    const dur = animMode === 'ultra' ? 150 : animMode === 'fast' ? 250 : 420;
+    for (const c of clones) {
+      const tx = enemyRect ? enemyRect.left + enemyRect.width / 2 : c._slot.x;
+      const ty = enemyRect ? enemyRect.top + enemyRect.height / 2 : c._slot.y - 60;
+      move(c, tx, ty, 0.5, dur);
+      c.style.opacity = '0';
+    }
+    await sleep(dur);
+    playSfx('hit');
     if (enemyEl) {
       enemyEl.classList.remove('hit');
       void enemyEl.offsetWidth;
       enemyEl.classList.add('hit');
     }
-    if (eRect) {
+    if (enemyRect) {
       const fl = document.createElement('div');
       fl.className = 'dmgfloat';
       fl.innerHTML = `<b>-${fmtNum(res.total)}</b><i>${res.name || ''}</i>`;
-      fl.style.left = (eRect.left + eRect.width / 2) + 'px';
-      fl.style.top = (eRect.top + eRect.height * 0.35) + 'px';
+      fl.style.left = (enemyRect.left + enemyRect.width / 2) + 'px';
+      fl.style.top = (enemyRect.top + enemyRect.height * 0.35) + 'px';
       document.body.appendChild(fl);
       setTimeout(() => fl.remove(), 900);
     }
+  };
+
+  (async () => {
+    await seq();
+    clearGlow();
+    clones.forEach(c => c.remove());
+    if (stage.parentNode) stage.remove();
+    const dur = animMode === 'ultra' ? 120 : animMode === 'fast' ? 200 : 320;
     setTimeout(() => {
       animating = false;
-      if (enemyEl) enemyEl.classList.remove('hit');
+      const en = document.getElementById('enemy');
+      if (en) en.classList.remove('hit');
       render();
-    }, dur);
+    }, skipped ? 0 : dur);
   })();
 }
 

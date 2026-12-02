@@ -559,3 +559,8 @@ select { background: #0f0c09; color: #e8dcc0; border: 1px solid #6b5a3c; border-
 .tick { color: #7ee08a; font-style: normal; font-size: 12px; }
 
 .prange { color: #9c8a6c; font-size: 11px; }
+
+/* 出牌演出舞台 */
+#animstage { position: fixed; inset: 0; z-index: 85; background: rgba(0,0,0,.06); }
+.skiphint { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); font-size: 11px; color: #b9a37a; opacity: .8; pointer-events: none; }
+.anim-clone { position: fixed !important; z-index: 86; pointer-events: none; will-change: transform, opacity; }
