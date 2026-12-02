@@ -250,7 +250,7 @@ const TIER_PRICE = { blue: 1, purple: 2, gold: 3 };
 for (const e of SPECIAL_EQUIPS) {
   e.tier = EQUIP_TIER[e.id] || 'purple';
   e.price = TIER_PRICE[e.tier];
-  e.sell = Math.max(1, e.price - 1);
+  e.sell = e.price;
 }
 
 export function statsOf(items) {

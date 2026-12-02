@@ -529,7 +529,3 @@ select { background: #0f0c09; color: #e8dcc0; border: 1px solid #6b5a3c; border-
 /* 卡牌内元素不越界（贴纸图标不能浮到相邻牌上） */
 .card { isolation: isolate; overflow: hidden; }
 .card .mk { z-index: 1; }
-
-.tile em.tp-blue { color: #3f7fd4; font-weight: 700; }
-.tile em.tp-purple { color: #8a4fb3; font-weight: 700; }
-.tile em.tp-gold { color: #b8862b; font-weight: 700; }
