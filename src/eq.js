@@ -223,6 +223,11 @@ export const SPECIAL_EQUIPS = [
   { id: 'sp_valtype', name: '水银骰子', price: 3, sell: 2, desc: '每计分1次指定牌型，金币+1（每场重选牌型）', mods: [{ valTypeGold: 1 }] },
   { id: 'sp_valrank', name: '灌铅骰子', price: 3, sell: 2, desc: '每计分1张指定点数的牌，1/3 概率金币+1（每场重选点数）', mods: [{ valRankGold: { prob: 1 / 3, v: 1 } }] },
   { id: 'sp_valsuitx', name: '天选', price: 3, sell: 2, desc: '每计分1张指定花色的牌，倍率×1.5（每场重选花色）', mods: [{ valSuitX: 1.5 }] },
+  // —— 第四批：特殊计数 / 场地压制 ——
+  { id: 'sp_diode', name: '二极管', price: 3, sell: 2, desc: '每计分1张A或9，倍率×2.0', mods: [{ card: { ranks: ['A', '9'] }, xmult: 2 }] },
+  { id: 'sp_birth', name: '诞生', price: 4, sell: 3, desc: '累计计分 20 张牌后，获得倍率×5.0', mods: [{ scoredCount: 20, xmult: 5 }] },
+  { id: 'sp_noskill', name: '网线终结者', price: 4, sell: 3, desc: '所有敌人失去技能效果（场地效果失效）', noField: true },
+  { id: 'sp_whale', name: '氪金的力量', price: 4, sell: 3, desc: '每在商店购买1次任意商品，获得倍率×0.3', mods: [{ boughtAny: 0.3 }] },
 ];
 
 export function statsOf(items) {

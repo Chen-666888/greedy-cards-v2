@@ -1,5 +1,5 @@
-import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=421';
-import { SAFE_INT } from './num.js?v=421';
+import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=422';
+import { SAFE_INT } from './num.js?v=422';
 
 // 牌型：基础点数/倍率 + 每级成长（用户 2026-11-28 表）
 export const HAND_TYPES = [
@@ -180,7 +180,7 @@ export function scoreHand(cards, opts = {}) {
         ok = ['fire', 'light', 'dark', 'water'].every(x => suits.indexOf(x) >= 0);
       }
       if (!ok) continue;
-      const special = m.decay || m.perPlay || m.perRound || m.random || m.handRank || m.luckyX || m.perDraw || m.perMissing || m.emptySlots || m.goldPer || m.minCard || m.leftSell || m.bought || m.destroyEven || m.destroyOdd || m.destroyBroken || m.typeUps || m.cardsAdded || m.steelCards || m.equipCount || m.straightPlays || m.valGold || m.valTypeGold || m.valRankGold || m.valSuitX;
+      const special = m.scoredCount || m.boughtAny || m.decay || m.perPlay || m.perRound || m.random || m.handRank || m.luckyX || m.perDraw || m.perMissing || m.emptySlots || m.goldPer || m.minCard || m.leftSell || m.bought || m.destroyEven || m.destroyOdd || m.destroyBroken || m.typeUps || m.cardsAdded || m.steelCards || m.equipCount || m.straightPlays || m.valGold || m.valTypeGold || m.valRankGold || m.valSuitX;
       if (!special) {
         if (m.chips) chips += m.chips;
         if (m.mult) mult += m.mult;
@@ -219,6 +219,11 @@ export function scoreHand(cards, opts = {}) {
       if (m.valSuitX) {
         const vs2 = (ctx.val && ctx.val.suit) || null;
         if (vs2) { const n4 = scoredCards.filter(c => c.suit === vs2).length; for (let i = 0; i < n4; i++) itemX *= m.valSuitX; }
+      }
+      if (m.scoredCount) { if ((ctx.scoredCount || 0) >= m.scoredCount) itemX *= m.xmult; }
+      if (m.boughtAny) {
+        const total = Object.keys(ctx.bought || {}).reduce((a2, k) => a2 + ctx.bought[k], 0);
+        itemX += m.boughtAny * total;
       }
       if (m.bought) {
         const n = (ctx.bought || {})[m.bought] || 0;

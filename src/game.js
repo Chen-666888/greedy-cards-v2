@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=421';
-import { CFG, SUITS, RANKS } from './config.js?v=421';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=421';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=421';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=421';
+import { fmtNum } from './num.js?v=422';
+import { CFG, SUITS, RANKS } from './config.js?v=422';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=422';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=422';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=422';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -117,6 +117,7 @@ export function eqScoreSetup(st, cards, evKey) {
       steelCards: (st.deck || []).filter(c => (c.stickers || []).indexOf('steel') >= 0).length,
       equipCount: eqCount,
       straightPlays: st.straightPlays || 0,
+      scoredCount: st.scoredCards || 0,
       bought: st.bought || {},
       leftSell: (() => {
         let sum = 0;
@@ -252,7 +253,8 @@ export function startFloor(st, floor) {
   const cfg = floorCfg(floor);
   const globalFloor = (st.cycle - 1) * CFG.CYCLE_LEN + floor;
   const base = Math.round(120 * Math.pow(1.22, globalFloor - 1));
-  const field = makeField(globalFloor, cfg.kind);
+  let field = makeField(globalFloor, cfg.kind);
+  if (field && (st.equipped || []).some(it => it && it.noField)) field = null;
   st.field = field;
   if (field && field.kind === 'gamble') st.rounds = 1;
   const FIXED_CYCLES = 10;
@@ -414,6 +416,7 @@ export function playSelected(st) {
   st.lastPlay = { cards: cards.slice(), total: res.total, name: res.name, level: res.level };
   st.floatDmg = res.total;
   st.runStats.maxHit = Math.max(st.runStats.maxHit || 0, res.total);
+  st.scoredCards = (st.scoredCards || 0) + (res.scored ? res.scored.length : 0);
   st.enemy.hp -= res.total;
   if (!Number.isFinite(st.enemy.hp)) st.enemy.hp = 0;
   addGold(st, res.gold || 0);
