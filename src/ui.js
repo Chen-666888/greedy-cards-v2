@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=434';
-import { CFG, SUITS } from './config.js?v=434';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=434';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=434';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=434';
+import { fmtNum } from './num.js?v=435';
+import { CFG, SUITS } from './config.js?v=435';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=435';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=435';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=435';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -194,7 +194,7 @@ function shopHtml() {
     return `<button class="eslot5 selleq filled" data-shopsell="${i}" style="background-image:url(assets/ui/box_quality_${equipBox(it)}.png)">${it.name}</button>`;
   }).join('');
   return `
-    <div class="goldbar"><span class="coin">✹</span>金币 <b>${st.gold}</b><button class="gear" id="gear">⚙</button></div>
+    <div class="goldbar"><span class="coin">✹</span>金币 <b>${st.gold}</b><button class="mini" id="shopBag">背包</button><button class="gear" id="gear">⚙</button></div>
     <!--P-->
     <div class="panel">
       <div class="ptitle">${title}</div>
@@ -448,7 +448,7 @@ function statsHtml() {
 }
 function openBag() {
  try {
-  const eqs = (st.equipped || []).filter(it => it && it.part);
+  const eqs = st.equipped || [];
   const charms = (st.charms || []).map(id => CHARMS.find(c => c.id === id)).filter(Boolean);
   const typeRows = HAND_TYPES.slice().sort((a, b) => (b.chips * b.mult) - (a.chips * a.mult)).map(h => {
     const on = (st.unlocked || []).includes(h.key);
@@ -462,7 +462,19 @@ function openBag() {
   const tabs = [['equip','装备'],['charm','护符'],['type','牌型'],['deck','牌库'],['stats','统计']];
   const tabbar = tabs.map(([k, n]) => `<button class="bagtab ${bagTab === k ? 'on' : ''}" data-bagtab="${k}">${n}</button>`).join('');
   let content = '';
-  if (bagTab === 'equip') content = `<div class="bagrow">${eqs.map((e, k) => `<div class="eqline"><b>${e.name}</b> · ${e.desc}${e.grow ? `<small class="gprog">${growText(e)}</small>` : ''}<button class="mini sellbtn" data-sell="${(st.equipped || []).indexOf(e)}">出售 ${e.sell != null ? e.sell : 2} 金</button></div>`).join('') || '空'}</div>`;
+  if (bagTab === 'equip') {
+    const tierCn = { blue: '蓝', purple: '紫', gold: '金' };
+    const rows = eqs.map((e, i) => {
+      if (!e) return `<div class="eqline empty"><span class="eqslotno">槽${i + 1}</span> 空</div>`;
+      const deco = e.deco ? ` · 附魔：${({ d_e_atk: '锐利', d_e_mult: '倍率', d_e_prism: '棱彩', d_e_slot: '负重' })[e.deco] || e.deco}` : '';
+      return `<div class="eqline" data-eqrow="${i}">
+        <span class="eqslotno">槽${i + 1}</span><b>${e.name}</b><em class="eqtier t-${e.tier || 'purple'}">${tierCn[e.tier] || '紫'}</em>
+        <span class="eqdesc">${e.desc || ''}${deco}${e.grow ? growText(e) : ''}</span>
+        <button class="mini sellbtn" data-sell="${i}" ${e.bound ? 'disabled' : ''}>${e.bound ? '已绑定' : `出售 ${e.sell != null ? e.sell : 1} 金`}</button>
+      </div>`;
+    }).join('');
+    content = `<div class="bagrow">${rows || '<div class="eqline empty">还没有装备</div>'}</div>`;
+  }
   else if (bagTab === 'charm') content = `<div class="bagrow">${charms.map(c => `<b>${c.name}</b> · ${c.desc}`).join('<br>') || '空'}</div>`;
   else if (bagTab === 'type') content = `<table class="htab"><tr><th>牌型等级</th><th>出牌次数</th><th>伤害×倍率</th></tr>${typeRows}</table>`;
   else if (bagTab === 'stats') content = statsHtml();
@@ -965,7 +977,7 @@ document.addEventListener('click', ev => {
   if (lpFired) { lpFired = false; return; }
   if (ev.target.id === 'shopBtn' || ev.target.id === 'shopIdle') { if (st.phase === 'battle') return; if (st.cycle === 1 && st.floor === 1) { toast('通关第 1 层后解锁商店'); return; } openShop(st); render(); return; }
   if (ev.target.id === 'goShop') { st.victory = null; nextFloor(st); render(); return; }
-  if (ev.target.id === 'bagBtn') { openBag(); return; }
+  if (ev.target.id === 'bagBtn' || ev.target.id === 'shopBag') { openBag(); return; }
   const bt = ev.target.closest('[data-bagtab]');
   if (bt) { bagTab = bt.dataset.bagtab; openBag(); return; }
   if (ev.target.id === 'bagClose') { document.getElementById('bag').classList.remove('on'); return; }
@@ -1057,6 +1069,12 @@ document.addEventListener('click', ev => {
   }
   if (ev.target.id === 'confirm2') { confirm2 = !confirm2; localStorage.setItem('ktp2_confirm', confirm2 ? '1' : '0'); ev.target.textContent = confirm2 ? '开' : '关'; return; }
   if (ev.target.id === 'handMode') { handCompact = !handCompact; localStorage.setItem('ktp2_hand', handCompact ? '1' : '0'); render(); return; }
+  const eqRow = ev.target.closest('[data-eqrow]');
+  if (eqRow && !ev.target.closest('[data-sell]')) {
+    const itm = (st.equipped || [])[Number(eqRow.dataset.eqrow)];
+    if (itm) showEquipTip(eqRow, itm);
+    return;
+  }
   const sl = ev.target.closest('[data-sell],[data-shopsell]');
   if (sl) { const i = Number(sl.dataset.sell ?? sl.dataset.shopsell); const it = (st.equipped || [])[i]; if (!it) return; if (confirm2 && !confirm(`出售「${it.name}」？`)) return; const r = sellEquip(st, i); if (!r.ok) alert(r.msg); render(); return; }
   if (ev.target.id === 'closeSettings') { document.getElementById('settings').classList.remove('on'); return; }
