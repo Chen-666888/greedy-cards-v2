@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=435';
-import { CFG, SUITS, RANKS } from './config.js?v=435';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=435';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=435';
-import { rollEquip, statsOf, GROW, growText } from './eq.js?v=435';
+import { fmtNum } from './num.js?v=436';
+import { CFG, SUITS, RANKS } from './config.js?v=436';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=436';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=436';
+import { rollEquip, statsOf, GROW, growText } from './eq.js?v=436';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -92,7 +92,7 @@ function makeField(floor, kind) {
 
 /** 装备在计分阶段的加成：物品 mods + 上下文 */
 export function eqScoreSetup(st, cards, evKey) {
-  const mods = (st.equipped || []).filter(Boolean).reduce((a, it) => a.concat(it.mods || []), []);
+  const mods = (st.equipped || []).filter(Boolean).reduce((a, it) => a.concat((it.mods || []).map(m => Object.assign({ src: it.name }, m))), []);
   const key = evKey || (cards.length ? evaluateHand(cards).key : 'high');
   const eqCount = (st.equipped || []).filter(Boolean).length;
   return {
@@ -418,7 +418,8 @@ export function playSelected(st) {
 
   const recycleTotal = (st.floorRecycle || 0) + (eqs.recycle || 0);
   const setup = eqScoreSetup(st, cards, evKey);
-  const res = scoreHand(cards, { level, banSuit, hand: st.hand, recycle: recycleTotal, multAdd: eqs.mult, typeMult: eqs.typeMult, weakSuit: st.enemy && st.enemy.weak, pts: eqs.pts, weakPts: eqs.weakPts, weakMult: eqs.weakMult, eqXmult: eqs.xmult * taxX, allScore: eqs.allScore, itemMods: setup.itemMods, ctx: setup.ctx });
+  const scoreTrace = [];
+  const res = scoreHand(cards, { level, banSuit, hand: st.hand, recycle: recycleTotal, multAdd: eqs.mult, typeMult: eqs.typeMult, weakSuit: st.enemy && st.enemy.weak, pts: eqs.pts, weakPts: eqs.weakPts, weakMult: eqs.weakMult, eqXmult: eqs.xmult * taxX, allScore: eqs.allScore, itemMods: setup.itemMods, ctx: setup.ctx, trace: scoreTrace });
 
   // —— 场地：牌型限制 ——
   const f = st.field;
@@ -433,7 +434,7 @@ export function playSelected(st) {
   if (!st.fieldTypes.includes(evKey)) st.fieldTypes.push(evKey);
   if (f && f.kind === 'singleType' && !st.lockType) st.lockType = evKey;
 
-  st.lastPlay = { cards: cards.slice(), total: res.total, name: res.name, level: res.level };
+  st.lastPlay = { cards: cards.slice(), total: res.total, name: res.name, level: res.level, trace: scoreTrace };
   st.floatDmg = res.total;
   st.runStats.maxHit = Math.max(st.runStats.maxHit || 0, res.total);
   st.scoredCards = (st.scoredCards || 0) + (res.scored ? res.scored.length : 0);

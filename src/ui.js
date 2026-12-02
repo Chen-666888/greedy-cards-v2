@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=435';
-import { CFG, SUITS } from './config.js?v=435';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=435';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=435';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=435';
+import { fmtNum } from './num.js?v=436';
+import { CFG, SUITS } from './config.js?v=436';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=436';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=436';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=436';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -227,39 +227,74 @@ function animLabel() { return animMode === 'off' ? '关' : animMode === 'fast' ?
 function playAnim(sel, res) {
   if (animMode === 'off' || !res) { render(); return; }
   animating = true;
-  const dur = animMode === 'fast' ? 220 : 380;
-  const handEl = document.getElementById('hand');
+  const dur = animMode === 'fast' ? 200 : 340;
+  const stepMs = animMode === 'fast' ? 70 : 130;
+  const scoreEl = document.getElementById('score');
   const enemyEl = document.getElementById('enemy');
+  const trace = res.trace || [];
   const cards = [...document.querySelectorAll('#hand .card')].filter(el => sel.indexOf(el.dataset.card) >= 0);
-  const eRect = enemyEl ? enemyEl.getBoundingClientRect() : null;
-  cards.forEach((el, i) => {
-    const r = el.getBoundingClientRect();
-    const dx = eRect ? (eRect.left + eRect.width / 2 - (r.left + r.width / 2)) : 0;
-    const dy = eRect ? (eRect.top + eRect.height / 2 - (r.top + r.height / 2)) : -60;
-    el.style.transition = `transform ${dur}ms ease-in, opacity ${dur}ms ease-in`;
-    el.style.transform = `translate(${dx}px, ${dy}px) scale(.6)`;
-    el.style.opacity = '0';
-  });
-  if (enemyEl) {
-    enemyEl.classList.remove('hit');
-    void enemyEl.offsetWidth;
-    enemyEl.classList.add('hit');
-  }
-  if (eRect) {
-    const fl = document.createElement('div');
-    fl.className = 'dmgfloat';
-    fl.innerHTML = `<b>-${fmtNum(res.total)}</b><i>${res.name || ''}</i>`;
-    fl.style.left = (eRect.left + eRect.width / 2) + 'px';
-    fl.style.top = (eRect.top + eRect.height * 0.35) + 'px';
-    document.body.appendChild(fl);
-    setTimeout(() => fl.remove(), 900);
-  }
-  setTimeout(() => {
-    animating = false;
-    if (enemyEl) enemyEl.classList.remove('hit');
-    render();
-  }, dur);
+  const clearGlow = () => document.querySelectorAll('#hand .card.counting').forEach(el => el.classList.remove('counting'));
+  const showCard = (uid) => {
+    clearGlow();
+    const el = document.querySelector(`#hand .card[data-card="${uid}"]`);
+    if (el) el.classList.add('counting');
+  };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  const seq = async () => {
+    for (const stp of trace) {
+      if (stp.t === 'base') {
+        scoreEl.innerHTML = `<span class="stype">${stp.name} Lv.${stp.level}</span><span><b>${fmtNum(stp.chips)}</b> × <b>${fmtNum(stp.mult)}</b></span>`;
+      } else if (stp.t === 'card') {
+        showCard(stp.uid);
+        scoreEl.innerHTML = `<span class="stype">${stp.rank} · ${(SUIT[stp.suit] || {}).cn || ''}</span><span><b>${fmtNum(stp.chips)}</b> × <b>${fmtNum(stp.mult)}</b> <i class="tick">+${fmtNum(stp.dChips)}${stp.dMult ? ' / +' + fmtNum(stp.dMult) : ''}</i></span>`;
+      } else if (stp.t === 'equip') {
+        scoreEl.innerHTML = `<span class="stype">${stp.src}</span><span><b>${fmtNum(stp.chips)}</b> × <b>${fmtNum(stp.mult)}</b>${stp.xAfter > stp.xBefore ? ` <i class="tick">×${stp.xAfter.toFixed(1)}</i>` : ''}</span>`;
+      } else if (stp.t === 'extra') {
+        scoreEl.innerHTML = `<span class="stype">点数 / 弱点加成</span><span><b>${fmtNum(stp.chips)}</b> × <b>${fmtNum(stp.mult)}</b></span>`;
+      } else if (stp.t === 'xmult') {
+        scoreEl.innerHTML = `<span class="stype">倍率结算</span><span><b>${fmtNum(stp.chips)}</b> × <b>${fmtNum(stp.mult)}</b> × <b>${stp.xmult.toFixed(1)}</b></span>`;
+      } else if (stp.t === 'total') {
+        clearGlow();
+        scoreEl.innerHTML = `<span class="stype">合计</span><span><b class="v">${fmtNum(stp.total)}</b></span>`;
+      }
+      await sleep(stepMs);
+    }
+  };
+
+  (async () => {
+    await seq();
+    const eRect = enemyEl ? enemyEl.getBoundingClientRect() : null;
+    cards.forEach((el) => {
+      const r = el.getBoundingClientRect();
+      const dx = eRect ? (eRect.left + eRect.width / 2 - (r.left + r.width / 2)) : 0;
+      const dy = eRect ? (eRect.top + eRect.height / 2 - (r.top + r.height / 2)) : -60;
+      el.style.transition = `transform ${dur}ms ease-in, opacity ${dur}ms ease-in`;
+      el.style.transform = `translate(${dx}px, ${dy}px) scale(.6)`;
+      el.style.opacity = '0';
+    });
+    if (enemyEl) {
+      enemyEl.classList.remove('hit');
+      void enemyEl.offsetWidth;
+      enemyEl.classList.add('hit');
+    }
+    if (eRect) {
+      const fl = document.createElement('div');
+      fl.className = 'dmgfloat';
+      fl.innerHTML = `<b>-${fmtNum(res.total)}</b><i>${res.name || ''}</i>`;
+      fl.style.left = (eRect.left + eRect.width / 2) + 'px';
+      fl.style.top = (eRect.top + eRect.height * 0.35) + 'px';
+      document.body.appendChild(fl);
+      setTimeout(() => fl.remove(), 900);
+    }
+    setTimeout(() => {
+      animating = false;
+      if (enemyEl) enemyEl.classList.remove('hit');
+      render();
+    }, dur);
+  })();
 }
+
 function isHiddenCard(c) {
   const f = st.field;
   if (!f) return false;
@@ -819,7 +854,7 @@ function equipBox(it) {
 }
 function render() {
   $('#hud').innerHTML = `金币 <b>${st.gold}</b>
-    <span class="hact"><button class="mini" id="shopBtn" ${(st.phase === 'battle' || (st.cycle === 1 && st.floor === 1)) ? 'disabled' : ''}>商店</button><button class="mini" id="bagBtn">背包</button><button class="mini" id="setBtn">设置</button><button class="mini" id="restart">重开</button></span>`;
+    <span class="hact"><button class="mini" id="shopBtn" ${(st.phase === 'battle' || (st.cycle === 1 && st.floor === 1)) ? 'disabled' : ''}>商店</button><button class="mini" id="bagBtn">背包</button><button class="mini" id="setBtn">设置</button><button class="mini" id="helpBtn">?</button><button class="mini" id="restart">重开</button></span>`;
   const e = st.enemy || { name: '', hp: 0, maxHp: 1, kind: 'normal' };
   if (e.maxHp > 0 && e.hp > e.maxHp) e.hp = e.maxHp;
   $('#bname').textContent = 'Lv.' + ((st.cycle - 1) * 12 + st.floor) + ' · ' + (e.kind === 'boss' ? 'BOSS · ' : e.kind === 'elite' ? '精英 · ' : '') + e.name;
@@ -1055,6 +1090,8 @@ document.addEventListener('click', ev => {
     render(); openDev(); toast('已重置');
     return;
   }
+  if (ev.target.id === 'helpBtn') { document.getElementById('help').classList.add('on'); return; }
+  if (ev.target.id === 'helpClose') { document.getElementById('help').classList.remove('on'); return; }
   if (ev.target.id === 'setBtn') { const vn = document.querySelector('#settings .srow b'); if (vn) { const m = (document.querySelector('script[type=module]')||{}).src || ''; const mm = m.match(/v=(\d+)/); if (mm) vn.textContent = 'v' + mm[1]; } const ar = document.getElementById('autorec'); if (ar) ar.textContent = autoRec ? '是' : '否'; const sx = document.getElementById('sfx'); if (sx) sx.textContent = sfxOn ? '开' : '关';
     const hs = document.getElementById('hintsw'); if (hs) hs.textContent = hintOn ? '开' : '关';
     const asw = document.getElementById('animSw'); if (asw) asw.textContent = animLabel(); document.getElementById('settings').classList.add('on'); return; }

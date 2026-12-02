@@ -1,5 +1,5 @@
-import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=435';
-import { SAFE_INT } from './num.js?v=435';
+import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=436';
+import { SAFE_INT } from './num.js?v=436';
 
 // 牌型：基础点数/倍率 + 每级成长（用户 2026-11-28 表）
 export const HAND_TYPES = [
@@ -121,14 +121,18 @@ export function scoreHand(cards, opts = {}) {
   let chips = chipsBase;
   let mult = multBase + (opts.multAdd || 0) + ((opts.typeMult || {})[ev.key] || 0);
   let gold = 0;
+  const trace = opts.trace || null;
+  if (trace) trace.push({ t: 'base', key: ev.key, name: base.name, level: lv, chips, mult });
   const scoredCards = allScore ? cards.filter(c => !c.dead) : cards.filter(c => ev.scored.has(c.uid));
   for (const c of scoredCards) {
     if (!allScore && banSuit && c.suit === banSuit) continue; // 禁令：不记分（一方通行时照常计分）
+    const chips0 = chips, mult0 = mult;
     const v = (c.rank === 'A' ? 10 : c.value) + (c.bonus || 0) + (c.enchBonus || 0);
     chips += v;
     if (c.stickers.includes('combo')) chips += v; // 连击边框：重新触发 1 次
     mult += (c.mult || 0) + (c.enchMult || 0);
     if (c.stickers.includes('gold')) gold += 3; // 黄金边框
+    if (trace) trace.push({ t: 'card', uid: c.uid, suit: c.suit, rank: c.rank, dChips: chips - chips0, dMult: mult - mult0, chips, mult });
   }
 
   const ctx = opts.ctx || {};
@@ -152,10 +156,12 @@ export function scoreHand(cards, opts = {}) {
   if (mods.length) {
     const luckyN = () => scoredCards.filter(c => (c.stickers || []).includes('lucky')).length;
     for (const m of mods) {
+      const eqChips0 = chips, eqMult0 = mult, eqX0 = itemX;
       if (m.card) {
         let n = 0;
         for (const c of scoredCards) if (cardMatch(c, m.card)) n++;
         if (!n) continue;
+        const c0 = chips, m0 = mult, x0 = itemX;
         if (m.chips) chips += m.chips * n;
         if (m.mult) mult += m.mult * n;
         if (m.gold) {
@@ -163,6 +169,7 @@ export function scoreHand(cards, opts = {}) {
           else gold += m.gold * n;
         }
         if (m.xmult) { for (let i = 0; i < n; i++) if (!m.prob || rnd2() < m.prob) itemX *= m.xmult; }
+        if (trace) trace.push({ t: 'equip', src: m.src || '装备', dChips: chips - c0, dMult: mult - m0, xBefore: x0, xAfter: itemX, chips, mult });
         continue;
       }
       let ok = true;
@@ -231,6 +238,9 @@ export function scoreHand(cards, opts = {}) {
         if (m.mult) mult += m.mult * n;
         if (m.xmult) itemX += m.xmult * n;
       }
+      if (trace && (chips !== eqChips0 || mult !== eqMult0 || itemX !== eqX0)) {
+        trace.push({ t: 'equip', src: m.src || '装备', dChips: chips - eqChips0, dMult: mult - eqMult0, xBefore: eqX0, xAfter: itemX, chips, mult });
+      }
     }
   }
 
@@ -241,11 +251,14 @@ export function scoreHand(cards, opts = {}) {
       if (c.suit === opts.weakSuit && !c.dead && !c.invalid) weakCount += c.stickers.includes('combo') ? 2 : 1;
     }
   }
+  const extraC0 = chips, extraM0 = mult;
   chips += (opts.pts || 0) + (opts.weakPts || 0) * weakCount;
+  if (trace && (chips !== extraC0 || mult !== extraM0)) trace.push({ t: 'extra', dChips: chips - extraC0, dMult: mult - extraM0, chips, mult });
   const weakMult = 1 + 0.1 * weakCount;
   const recycleMult = allScore ? 1 : 1 + 0.1 * ((opts.recycle || 0) + recycled.length);
   const eqWeak = opts.weakMult || 1, eqX = opts.eqXmult || 1;
   let xmult = weakMult * recycleMult * eqWeak * eqX * itemX;
+  if (trace) trace.push({ t: 'xmult', xmult, chips, mult, weakMult, recycleMult, eqWeak, eqX, itemX });
   for (const c of scoredCards) if (c.stickers.includes('prism')) xmult *= 1.5;
   for (const c of hand) {
     if (c.stickers.includes('steel')) xmult *= 1.5;
@@ -282,8 +295,10 @@ export function scoreHand(cards, opts = {}) {
     total = Number(exact);
     if (!Number.isFinite(total)) total = Number.MAX_VALUE;
   }
+  if (trace) trace.push({ t: 'total', total, chips, mult, xmult });
   return {
     key: ev.key,
+    trace: trace || undefined,
     name: base.name,
     level: lv,
     chips,
