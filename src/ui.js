@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=465';
-import { CFG, SUITS } from './config.js?v=465';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=465';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=465';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=465';
+import { fmtNum } from './num.js?v=466';
+import { CFG, SUITS } from './config.js?v=466';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=466';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=466';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=466';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -731,29 +731,49 @@ function tryDevUnlock() {
 let cardTipEl = null, cardTipTimer = null;
 const TAG_CN = { broken: '破碎贴纸', steel: '钢铁贴纸', charge: '蓄力贴纸', lucky: '幸运贴纸', gold: '黄金边框', combo: '连击边框', upgrade: '升级边框', prism: '棱彩附魔' };
 function removeCardTip() { if (cardTipEl) { cardTipEl.remove(); cardTipEl = null; } if (cardTipTimer) { clearTimeout(cardTipTimer); cardTipTimer = null; } }
+const STICKER_INFO = {
+  charge: ['蓄力贴纸', '每次出牌点数+10（本牌累计）'],
+  steel: ['钢铁贴纸', '手牌中持有时，最终倍率×1.5'],
+  lucky: ['幸运贴纸', '1/5 概率倍率+15；1/10 概率金币+5'],
+  broken: ['破碎贴纸', '计分时 1/2 概率摧毁该牌；计分时最终倍率×2'],
+  prism: ['棱彩附魔', '计分时最终倍率×1.5'],
+  gold: ['黄金边框', '计分时金币+3'],
+  combo: ['连击边框', '计分时点数再触发一次'],
+  upgrade: ['升级边框', '战斗胜利时若此牌在手牌，升级本场最常用牌型 1 级'],
+};
+const ENCHANT_INFO = {
+  atk: ['攻击附魔', '点数+50'],
+  int: ['倍率附魔', '倍率+8'],
+  mp: ['棱彩附魔', '计分时最终倍率×1.5'],
+};
 function showCardTip(el, c) {
   removeCardTip();
-  const rows = isHiddenCard(c) ? ['???', '翻面中：看不到点数与贴纸'] : [`${c.rank} · ${SUIT[c.suit].cn}`];
-  if (!isHiddenCard(c)) {
-  if (c.bonus) rows.push(`点数 +${c.bonus}`);
-  if (c.enchBonus) rows.push(`附魔点数 +${c.enchBonus}`);
-  if (c.mult) rows.push(`倍率 +${c.mult}`);
-  if (c.enchMult) rows.push(`附魔倍率 +${c.enchMult}`);
-  if (c.ench) rows.push('附魔：' + ({ atk: '攻击', int: '倍率', mp: '棱彩' }[c.ench] || c.ench));
-  const tags = (c.stickers || []).filter(t => TAG_CN[t]);
-  if (tags.length) rows.push('边框 / 贴纸：' + tags.map(t => TAG_CN[t]).join('、'));
-  if (rows.length === 1) rows.push('无附加效果');
+  const hidden = isHiddenCard(c);
+  const rows = hidden ? ['???', '翻面中：看不到点数与贴纸'] : [`${(SUIT[c.suit] || {}).cn || c.suit} · ${c.rank}`];
+  if (!hidden) {
+    if (c.bonus) rows.push(`点数 +${fmtNum(c.bonus)}`);
+    if (c.mult) rows.push(`倍率 +${fmtNum(c.mult)}`);
+    for (const t of c.stickers || []) {
+      const inf = STICKER_INFO[t];
+      if (inf) rows.push(`<b>${inf[0]}</b>：${inf[1]}`);
+    }
+    if (c.ench) {
+      const e = ENCHANT_INFO[c.ench];
+      if (e) rows.push(`<b>${e[0]}</b>：${e[1]}`);
+    }
+    if (!(c.stickers || []).length && !c.ench && !c.bonus && !c.mult) rows.push('无改造 / 装饰 / 边框');
   }
   const tip = document.createElement('div');
   tip.className = 'cardtip';
-  tip.innerHTML = rows.map(r => `<div>${r}</div>`).join('');
+  tip.innerHTML = rows.map((r, i) => `<div class="${i ? '' : 'first'}">${r}</div>`).join('');
   document.body.appendChild(tip);
-  const r = el.getBoundingClientRect();
-  tip.style.left = Math.max(8, Math.min((window.innerWidth || 360) - 168, r.left + r.width / 2 - 80)) + 'px';
-  tip.style.top = Math.max(8, r.top - tip.offsetHeight - 8) + 'px';
+  const rect = el.getBoundingClientRect();
+  tip.style.left = Math.max(8, Math.min((window.innerWidth || 360) - 200, rect.left + rect.width / 2 - 96)) + 'px';
+  tip.style.top = Math.max(8, rect.top - tip.offsetHeight - 8) + 'px';
   cardTipEl = tip;
-  cardTipTimer = setTimeout(removeCardTip, 2400);
+  cardTipTimer = setTimeout(removeCardTip, 3000);
 }
+
 function equipScope(it) {
   if (it.scope === 'held') return '持有时';
   if (it.scope === 'battle') return '战斗内';
@@ -772,13 +792,15 @@ function equipScope(it) {
 function showEquipTip(el, it) {
   removeCardTip();
   const tierCn = { blue: '蓝', purple: '紫', gold: '金' };
-  const rows = [`${it.name} · ${tierCn[it.tier] || '紫'}`, `价格 ${it.price || 1} 金 · 售价 ${it.sell || 1} 金`];
+  const rows = [`${it.name} · ${tierCn[it.tier] || '紫'}`, `售价 ${it.sell || 1} 金`];
   if (it.desc) rows.push(it.desc);
-  const DECO_CN = {}; for (const d of DECOS) DECO_CN[d.id] = d.name;
-  if (it.deco) rows.push(`附魔：${DECO_CN[it.deco] || it.deco}`);
-  if (it.extra && it.extra.pts) rows.push(`饰品 · 攻击/点数 +${it.extra.pts}`);
-  if (it.extra && it.extra.mult) rows.push(`饰品 · 倍率 +${it.extra.mult}`);
-  if (it.extra && it.extra.xmult) rows.push(`饰品 · 倍率 ×${it.extra.xmult.toFixed(2)}`);
+  const DECO_INFO = {
+    d_e_atk: ['锐利附魔（装备）', '装备点数/攻击 +50'],
+    d_e_mult: ['倍率附魔（装备）', '装备倍率 +8'],
+    d_e_prism: ['棱彩附魔（装备）', '装备最终倍率 ×1.5'],
+    d_e_slot: ['负重附魔（装备）', '装备槽 +1，并绑定该装备'],
+  };
+  if (it.deco && DECO_INFO[it.deco]) rows.push(`<b>${DECO_INFO[it.deco][0]}</b>：${DECO_INFO[it.deco][1]}`);
   if (it.slotBonus) rows.push(`负重附魔：装备槽 +${it.slotBonus}（已绑定）`);
   rows.push(`成长范围：${equipScope(it)}`);
   if (it.grow) rows.push(growText(it));

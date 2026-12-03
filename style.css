@@ -589,3 +589,5 @@ select { background: #0f0c09; color: #e8dcc0; border: 1px solid #6b5a3c; border-
 .codexrow em { font-style: normal; font-size: 10.5px; padding: 0 4px; border-radius: 4px; border: 1px solid currentColor; }
 .codexrow em.cx { color: #8a7a5e; }
 .codexrow em.ct.blue { color: #4a90d9; } .codexrow em.ct.purple { color: #a06fd0; } .codexrow em.ct.gold { color: #d9b061; }
+
+.cardtip b { color: #ffd479; font-weight: 700; }
