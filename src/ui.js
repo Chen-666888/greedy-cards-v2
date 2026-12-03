@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=455';
-import { CFG, SUITS } from './config.js?v=455';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=455';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=455';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=455';
+import { fmtNum } from './num.js?v=456';
+import { CFG, SUITS } from './config.js?v=456';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=456';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=456';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=456';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -757,11 +757,11 @@ function showCardTip(el, c) {
 function equipScope(it) {
   if (it.scope === 'held') return '持有时';
   const ms = it.mods || [];
-  const battle = ms.some(m => m.perPlay || m.perRound || m.decay || m.random || m.valSuitX || m.luckyX);
+  const battle = ms.some(m => m.perPlay || m.perRound || m.decay || m.random || m.luckyX);
   const growBattle = it.grow && (it.grow === 'grow' || it.grow === 'decay');
   if (battle || growBattle || it.decayMult) return '战斗内';
   // 累计型计数器（整局保留的成长）
-  const GROW_KEYS = ['bought', 'boughtAny', 'destroyEven', 'destroyOdd', 'destroyBroken', 'typeUps', 'cardsAdded', 'straightPlays', 'scoredCount'];
+  const GROW_KEYS = ['bought', 'boughtAny', 'typeUps', 'cardsAdded', 'straightPlays', 'scoredCount'];
   if (ms.some(m => GROW_KEYS.some(k => m[k] != null))) return '全局';
   // 战斗结束类（涨金币/涨售价，收益整局保留）
   if (it.endGold || it.endSelfSell || it.endAllSell || it.sellOnAtk) return '全局';

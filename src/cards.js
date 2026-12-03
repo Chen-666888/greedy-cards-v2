@@ -1,5 +1,5 @@
-import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=455';
-import { SAFE_INT } from './num.js?v=455';
+import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=456';
+import { SAFE_INT } from './num.js?v=456';
 
 // 牌型：基础点数/倍率 + 每级成长（用户 2026-11-28 表）
 export const HAND_TYPES = [
@@ -138,16 +138,22 @@ export function scoreHand(cards, opts = {}) {
   const ctx = opts.ctx || {};
   // 破损贴纸：先确定本次摧毁，供摧毁计数类装备使用
   const destroy = [];
+  const playD = { even: 0, odd: 0, broken: 0 };
   for (const c of scoredCards) if (c.stickers.includes('broken') && rnd() < 0.5) destroy.push(c.uid);
-  if (ctx.destroy && destroy.length) {
+  if (destroy.length) {
     for (const u of destroy) {
       const c = scoredCards.find(x => x.uid === u);
       if (!c) continue;
-      if ((c.value || 0) % 2 === 0) ctx.destroy.even = (ctx.destroy.even || 0) + 1;
-      else ctx.destroy.odd = (ctx.destroy.odd || 0) + 1;
-      ctx.destroy.broken = (ctx.destroy.broken || 0) + 1;
+      if ((c.value || 0) % 2 === 0) playD.even++; else playD.odd++;
+      playD.broken++;
+      if (ctx.destroy) {
+        if ((c.value || 0) % 2 === 0) ctx.destroy.even = (ctx.destroy.even || 0) + 1;
+        else ctx.destroy.odd = (ctx.destroy.odd || 0) + 1;
+        ctx.destroy.broken = (ctx.destroy.broken || 0) + 1;
+      }
     }
   }
+  ctx.destroyPlay = playD;
 
   // —— 装备特效（计分阶段） ——
   let itemX = 1;   // 乘算区（相乘）
@@ -208,9 +214,9 @@ export function scoreHand(cards, opts = {}) {
       if (m.goldPer) mult += Math.floor((ctx.gold || 0) / m.goldPer) * (m.mult || 0);
       if (m.minCard) { const vals = (ctx.hand || []).map(c => c.rank === 'A' ? 10 : c.value); if (vals.length) mult += m.minCard * Math.min.apply(null, vals); }
       if (m.leftSell) mult += (ctx.leftSell || 0);
-      if (m.destroyEven) itemAdd += m.destroyEven * (m.held ? m.held.destroyEven : ((ctx.destroy && ctx.destroy.even) || 0));
-      if (m.destroyOdd) itemAdd += m.destroyOdd * (m.held ? m.held.destroyOdd : ((ctx.destroy && ctx.destroy.odd) || 0));
-      if (m.destroyBroken) itemAdd += m.destroyBroken * (m.held ? m.held.destroyBroken : ((ctx.destroy && ctx.destroy.broken) || 0));
+      if (m.destroyEven) itemAdd += m.destroyEven * (m.held ? m.held.destroyEven : ((ctx.destroyPlay && ctx.destroyPlay.even) || 0));
+      if (m.destroyOdd) itemAdd += m.destroyOdd * (m.held ? m.held.destroyOdd : ((ctx.destroyPlay && ctx.destroyPlay.odd) || 0));
+      if (m.destroyBroken) itemAdd += m.destroyBroken * (m.held ? m.held.destroyBroken : ((ctx.destroyPlay && ctx.destroyPlay.broken) || 0));
       if (m.typeUps) itemAdd += m.typeUps * (m.held ? m.held.typeUps : (ctx.typeUps || 0));
       if (m.cardsAdded) itemAdd += m.cardsAdded * (m.held ? m.held.cardsAdded : (ctx.cardsAdded || 0));
       if (m.steelCards) itemAdd += m.steelCards * (ctx.steelCards || 0);
@@ -254,6 +260,12 @@ export function scoreHand(cards, opts = {}) {
     for (const c of scoredCards) {
       if (c.suit === opts.weakSuit && !c.dead && !c.invalid) weakCount += c.stickers.includes('combo') ? 2 : 1;
     }
+  }
+  for (const m of mods) {
+    if (m.fourPlay && (m.sizeEq == null || cards.length === m.sizeEq)) chips += m.fourPlay * (m.fourN || 0);
+    if (m.luckyGrow) itemAdd += m.luckyGrow * (m.luckyN || 0);
+    if (m.stickerGrow) itemAdd += m.stickerGrow * (m.stickerN || 0);
+    if (m.deckOver) itemAdd += m.deckOver * Math.max(0, (ctx.deckSize || 0) - 54);
   }
   const extraC0 = chips, extraM0 = mult;
   chips += (opts.pts || 0) + (opts.weakPts || 0) * weakCount;

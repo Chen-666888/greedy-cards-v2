@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=455';
-import { CFG, SUITS, RANKS } from './config.js?v=455';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=455';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=455';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=455';
+import { fmtNum } from './num.js?v=456';
+import { CFG, SUITS, RANKS } from './config.js?v=456';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=456';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=456';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=456';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -95,7 +95,9 @@ export function eqScoreSetup(st, cards, evKey) {
   const heldNow = (it) => (it.scope === 'held' && it.g && it.g.snap ? heldNowOf(st, it) : null);
   const mods = (st.equipped || []).filter(Boolean).reduce((a, it) => {
     const h = heldNow(it);
-    return a.concat((it.mods || []).map(m => Object.assign({ src: it.name }, m, h ? { held: h } : {})));
+    const g = (it.g && it.g.held) || {};
+    const extra = { fourN: g.fourPlay || 0, luckyN: g.luckyGrow || 0, stickerN: g.stickerGrow || 0 };
+    return a.concat((it.mods || []).map(m => Object.assign({ src: it.name }, m, extra, h ? { held: h } : {})));
   }, []);
   const key = evKey || (cards.length ? evaluateHand(cards).key : 'high');
   const eqCount = (st.equipped || []).filter(Boolean).length;
@@ -136,7 +138,7 @@ export function eqScoreSetup(st, cards, evKey) {
     },
   };
 }
-function heldZero() { return { bought: {}, destroy: { even: 0, odd: 0, broken: 0 }, typeUps: 0, cardsAdded: 0, straightPlays: 0, scoredCards: 0 }; }
+function heldZero() { return { bought: {}, destroy: { even: 0, odd: 0, broken: 0 }, typeUps: 0, cardsAdded: 0, straightPlays: 0, scoredCards: 0, fourPlay: 0, luckyGrow: 0, stickerGrow: 0 }; }
 function heldKey(it) {
   if (it.defId) return it.defId;
   const d = SPECIAL_EQUIPS.find(e => e.name === it.name);
@@ -479,10 +481,21 @@ export function playSelected(st) {
       const tags = (c.stickers || []).filter(t => ['broken', 'steel', 'charge', 'lucky'].indexOf(t) >= 0);
       if (tags.length) { c.stickers = c.stickers.filter(t => tags.indexOf(t) < 0); removed++; }
     }
-    if (removed) taxX = 1 + removed * taxItems[0].taxSticker;
+    if (removed) for (const it of taxItems) {
+      it.g = it.g || {}; it.g.held = it.g.held || heldZero();
+      it.g.held.stickerGrow = (it.g.held.stickerGrow || 0) + removed;
+    }
   }
 
   const recycleTotal = (st.floorRecycle || 0) + (eqs.recycle || 0);
+  // 四方晶：本次 4 张出牌先计数，本手即生效
+  for (const it of st.equipped || []) {
+    if (!it || it.scope !== 'held') continue;
+    if (!(it.mods || []).some(m => m.fourPlay != null)) continue;
+    if (cards.length !== 4) continue;
+    it.g = it.g || {}; it.g.held = it.g.held || heldZero();
+    it.g.held.fourPlay = (it.g.held.fourPlay || 0) + 1;
+  }
   const setup = eqScoreSetup(st, cards, evKey);
   const scoreTrace = [];
   const res = scoreHand(cards, { level, banSuit, hand: st.hand, recycle: recycleTotal, multAdd: eqs.mult, typeMult: eqs.typeMult, weakSuit: st.enemy && st.enemy.weak, pts: eqs.pts, weakPts: eqs.weakPts, weakMult: eqs.weakMult, eqXmult: eqs.xmult * taxX, allScore: eqs.allScore, itemMods: setup.itemMods, ctx: setup.ctx, trace: scoreTrace, commit: true });
@@ -504,6 +517,17 @@ export function playSelected(st) {
   st.floatDmg = res.total;
   st.runStats.maxHit = Math.max(st.runStats.maxHit || 0, res.total);
   st.scoredCards = (st.scoredCards || 0) + (res.scored ? res.scored.length : 0);
+  {
+    const scoredSet = new Set(res.scored || []);
+    for (const it of st.equipped || []) {
+      if (!it || it.scope !== 'held') continue;
+      it.g = it.g || {};
+      it.g.held = it.g.held || heldZero();
+      const h = it.g.held, mods = it.mods || [];
+      if (mods.some(m => m.luckyGrow != null)) h.luckyGrow = (h.luckyGrow || 0) + cards.filter(c => scoredSet.has(c.uid) && (c.stickers || []).includes('lucky')).length;
+      if (mods.some(m => m.stickerGrow != null) && !it.taxSticker) h.stickerGrow = (h.stickerGrow || 0) + cards.filter(c => (c.stickers || []).length > 0).length;
+    }
+  }
   st.enemy.hp -= res.total;
   if (!Number.isFinite(st.enemy.hp)) st.enemy.hp = 0;
   addGold(st, res.gold || 0);
