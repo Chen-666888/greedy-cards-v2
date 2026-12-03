@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=476';
-import { CFG, SUITS } from './config.js?v=476';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=476';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=476';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=476';
+import { fmtNum } from './num.js?v=477';
+import { CFG, SUITS } from './config.js?v=477';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=477';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=477';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=477';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -755,6 +755,26 @@ const ENCHANT_INFO = {
   int: ['魔力附魔', '倍率+8'],
   mp: ['法力附魔', '计分时最终倍率×1.5'],
 };
+const RELIC_KEY = 'ktp2_relic';
+function applyRelic(st) {
+  try {
+    const raw = localStorage.getItem(RELIC_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (!d || !d.name) return;
+    st.relicItem = blankRelic(d);
+    st.relicPending = true;
+  } catch (e) {}
+}
+function clearRelic(st) {
+  try { localStorage.removeItem(RELIC_KEY); } catch (e) {}
+  if (st) { st.relicPending = false; delete st.relicItem; }
+}
+function openRelicPick() {
+  const list = (st.equipped || []).map((it, i) => it ? `<button class="relicrow" data-relicpick="${i}"><b>${it.name}</b><em>${it.desc || ''}</em></button>` : '').join('');
+  document.getElementById('relicList').innerHTML = list || '<div class="invtip">没有可保留的装备</div>';
+  document.getElementById('relicpick').classList.add('on');
+}
 function showCardTip(el, c) {
   removeCardTip();
   const hidden = isHiddenCard(c);
@@ -1261,7 +1281,14 @@ document.addEventListener('pointerdown', ev => {
 document.addEventListener('click', ev => {
   if (lpFired) { lpFired = false; return; }
   if (ev.target.id === 'shopBtn' || ev.target.id === 'shopIdle') { if (st.phase === 'battle') return; if (st.cycle === 1 && st.floor === 1) { toast('通关第 1 层后解锁商店'); return; } openShop(st); render(); return; }
-  if (ev.target.id === 'goShop') { st.victory = null; nextFloor(st); render(); return; }
+  if (ev.target.id === 'goShop') {
+    if (st.relicPending && st.relicItem) {
+      if (!confirm(`「${st.relicItem.name}」还没买，继续会永久失去这件遗物，确定？`)) return;
+      if (!confirm('真的确定放弃遗物吗？')) return;
+      clearRelic(st);
+    }
+    st.victory = null; nextFloor(st); render(); return;
+  }
   if (ev.target.id === 'bagBtn' || ev.target.id === 'shopBag') { openBag(); return; }
   const bt = ev.target.closest('[data-bagtab]');
   if (bt) { bagTab = bt.dataset.bagtab; openBag(); return; }
@@ -1496,6 +1523,15 @@ document.addEventListener('click', ev => {
   if (ev.target.id === 'shopSortRank') { sortHand(st, 'rank'); toast('按点数排序！'); render(); return; }
   if (ev.target.id === 'shopSortSuit') { sortHand(st, 'suit'); toast('按花色排序！'); render(); return; }
   if (ev.target.id === 'pickok') {
+    if (!st.shopPick) {
+      const idx0 = Math.min(st.shopSel || 0, st.shop.length - 1);
+      const o = st.shop[idx0];
+      if (o && o.id === 'relic') {
+        const rr = openTier(st, 'relic', idx0);
+        toast(rr.ok ? `遗物已购回：${o.name}` : rr.msg);
+        render(); return;
+      }
+    }
     if (st.shopPick && st.shopPick.need > 1 && st.shopPick.chosen.length < st.shopPick.need) {
       const lack = st.shopPick.need - st.shopPick.chosen.length;
       if (confirm2 && !confirm(`还差 ${lack} 个没选（要选 ${st.shopPick.need} 个），确定就这样？`)) return;
@@ -1553,7 +1589,30 @@ document.addEventListener('click', ev => {
     if (!r.ok) alert(r.msg);
     render(); return;
   }
-  if (ev.target.id === 'next') { nextFloor(st); render(); return; }
+  if (ev.target.id === 'next') {
+    if (st.relicPending && st.relicItem) {
+      if (!confirm(`「${st.relicItem.name}」还没买，继续会永久失去这件遗物，确定？`)) return;
+      if (!confirm('真的确定放弃遗物吗？')) return;
+      clearRelic(st);
+    }
+    nextFloor(st); render(); return;
+  }
+  if (ev.target.id === 'keepRelic') { openRelicPick(); return; }
+  if (ev.target.id === 'relicClose') { document.getElementById('relicpick').classList.remove('on'); return; }
+  const rp = ev.target.closest('[data-relicpick]');
+  if (rp) {
+    const it = (st.equipped || [])[Number(rp.dataset.relicpick)];
+    if (!it) return;
+    try { localStorage.setItem(RELIC_KEY, JSON.stringify({ name: it.name, tier: it.tier })); } catch (e) {}
+    document.getElementById('relicpick').classList.remove('on');
+    clearSave();
+    st = newRun();
+    applyRelic(st);
+    gameStarted = true;
+    render();
+    toast(`已保留遗物：${it.name}，打赢第一层后可花 5 金买回`);
+    return;
+  }
   if (ev.target.id === 'revive') {
     startFloor(st, st.floor);
     gameStarted = true;
@@ -1561,9 +1620,9 @@ document.addEventListener('click', ev => {
     toast(`已复活：循环 ${st.cycle} · 第 ${st.floor} 层，可以先逛商店`);
     return;
   }
-  if (ev.target.id === 'restart') { if (confirm2 && !confirm('重开会清空当前存档，确定？')) return; clearSave(); st = newRun(); render(); showStart(null); return; }
+  if (ev.target.id === 'restart') { if (confirm2 && !confirm('重开会清空当前存档，确定？')) return; clearSave(); st = newRun(); applyRelic(st); render(); showStart(null); return; }
   if (ev.target.id === 'restart2') { clearSave(); st = newRun(); render(); showStart(null); return; }
-  if (ev.target.id === 'startGo') { clearSave(); st = newRun(); gameStarted = true; applyDev(loadDev()); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
+  if (ev.target.id === 'startGo') { clearSave(); st = newRun(); applyRelic(st); gameStarted = true; applyDev(loadDev()); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
   if (ev.target.id === 'startCont') { st = loadSave() || newRun(); gameStarted = true; applyDev(loadDev()); st.shop = (st.shop || []).filter(o => { const g = CATS[o && o.id]; return !!g && g.tiers.some(t => t.n === o.n && (t.pick || 1) === (o.pick || 1)); }); if (!st.shop.length) { st.shopUsed = []; st.shopSel = 0; } localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
   if (ev.target.id === 'startRestart') { if (!confirm('重新开始会清空当前存档，确定？')) return; clearSave(); st = newRun(); gameStarted = true; applyDev(loadDev()); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
 });

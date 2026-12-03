@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-store">
 <meta http-equiv="Pragma" content="no-cache">
 <title>贪婪洞窟 · 坑特牌 v2</title>
-<link rel="stylesheet" href="style.css?v=476">
+<link rel="stylesheet" href="style.css?v=477">
 </head>
 <body>
 <header id="hud"></header>
@@ -137,6 +137,10 @@
     <p>每店随机 2–3 个商品；精英/BOSS 胜利后首次开店 +1（3–4 个），刷新后回到 2–3 个。</p>
     <p>点商品格看说明 → 点「确认」花金币进入 → 选选项和目标 → 再点「确认」生效。金币栏右侧「背包」可随时卖装备腾格。</p>
 
+    <b>遗物</b>
+    <p>回合耗尽时除了复活，还可以选择保留身上 1 件装备重开：那件装备会变成白板「遗物」（无成长/附魔/锻造）。</p>
+    <p>新的一轮打赢第一层后，商店必定出现 1 件装备和这个遗物，花 5 金可买回；不买就永久消失（离开商店会二次确认）。</p>
+
     <b>无效与失败</b>
     <p>禁令花色的牌会变灰并标「无效」；「冥王的注视」会让随机 1 件装备失效（变灰+✕）。</p>
     <p>回合耗尽可以复活回本层入口，金币与装备保留。</p>
@@ -154,7 +158,16 @@
   <div class="loglist" id="logList"></div>
   <button id="logClose" class="big ok">关闭</button>
 </div></div>
-<div id="dead"><div><h3>回合耗尽</h3><button id="revive">复活（回本层入口）</button><button id="restart2">再来一局</button></div></div>
-<script type="module" src="src/ui.js?v=476"></script>
+<div id="dead"><div><h3>回合耗尽</h3>
+  <button id="revive">复活（回本层入口）</button>
+  <button id="keepRelic">保留一件装备重开</button>
+  <button id="restart2">再来一局</button></div></div>
+<div id="relicpick" class="ov"><div class="ovbox dbox">
+  <h3>选择要保留的装备</h3>
+  <div class="invtip">保留的装备会成为下一轮的「遗物」：白板、无成长/附魔/锻造，打赢第一层后可在商店用 5 金买回。</div>
+  <div class="reliclist" id="relicList"></div>
+  <button id="relicClose" class="big">取消</button>
+</div></div>
+<script type="module" src="src/ui.js?v=477"></script>
 </body>
 </html>

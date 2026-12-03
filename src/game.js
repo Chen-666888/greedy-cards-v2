@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=476';
-import { CFG, SUITS, RANKS } from './config.js?v=476';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=476';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=476';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=476';
+import { fmtNum } from './num.js?v=477';
+import { CFG, SUITS, RANKS } from './config.js?v=477';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=477';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=477';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=477';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -851,6 +851,12 @@ export function shopRefreshCost(st) {
   return (free || regular) ? 0 : refreshPriceOf(st);
 }
 
+export function blankRelic(it) {
+  const base = SPECIAL_EQUIPS.find(e => e.name === it.name) || it;
+  const out = Object.assign({}, base, { id: 'relic_' + Date.now() + '_' + Math.floor(Math.random() * 1e4), defId: base.id, g: {} });
+  delete out.deco; delete out.extra; delete out.slotBonus; delete out.bound; delete out.charge;
+  return out;
+}
 export function openShop(st) {
   st.phase = 'shop';
   st.selected = [];
@@ -859,6 +865,12 @@ export function openShop(st) {
     st.shopBonus = st.shopBonus || 0;
     st.shop = rollShop(st);
     st.shopBonus = 0;
+    // 遗物局：打完第一层后的商店必出 1 件装备 + 1 个遗物
+    if (st.relicPending && st.relicItem && st.floor === 2) {
+      st.shop = st.shop.filter(o => o.id !== 'equip' && o.id !== 'relic');
+      st.shop.push({ id: 'equip', name: '装备', tierIdx: 0, n: 2, price: 3, pick: 1 });
+      st.shop.push({ id: 'relic', name: '遗物：' + st.relicItem.name, tierIdx: 0, n: 1, price: 5, pick: 1 });
+    }
     st.shopUsed = [];
     st.shopSel = 0;
   st.floorRecycle = 0;
@@ -915,6 +927,24 @@ export function refreshShop(st) {
 }
 
 export function openTier(st, id, idx) {
+  if (id === 'relic') {
+    if (!st.relicPending || !st.relicItem) return { ok: false, msg: '没有遗物可买' };
+    const cost = priceOf(st, 5);
+    if (st.gold < cost) return { ok: false, msg: '金币不够' };
+    if ((st.equipped || []).filter(Boolean).length >= maxSlots(st)) return { ok: false, msg: '装备栏已满' };
+    spendGold(st, cost);
+    const item = st.relicItem;
+    st.equipped = st.equipped || [];
+    const hole = st.equipped.indexOf(null);
+    if (hole >= 0) st.equipped[hole] = item; else st.equipped.push(item);
+    st.relicPending = false;
+    delete st.relicItem;
+    try { localStorage.removeItem('ktp2_relic'); } catch (e) {}
+    pushLog(st, `遗物回归：${item.name}`);
+    st.shop = (st.shop || []).filter(o => o.id !== 'relic');
+    st.shopSel = 0;
+    return { ok: true };
+  }
   const o = st.shop.find(x => x.id === id);
   if (!o) return { ok: false, msg: '没有这一项' };
   if (idx != null && (st.shopUsed || []).includes(idx)) return { ok: false, msg: '本店这一项已买过' };

@@ -602,3 +602,10 @@ select { background: #0f0c09; color: #e8dcc0; border: 1px solid #6b5a3c; border-
   font-size: 10px; color: #e8e8e8; background: rgba(0,0,0,.55); border: 1px solid #999; border-radius: 3px; padding: 0 3px; letter-spacing: 1px; }
 /* 无效装备：冥王的注视 */
 .eslot5.broken { filter: grayscale(1) brightness(.66); border-color: #a03a2a !important; }
+
+#relicpick { z-index: 78; }
+.reliclist { display: flex; flex-direction: column; gap: 8px; max-height: 52vh; overflow-y: auto; margin: 8px 0; }
+.relicrow { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+  background: #2a2118; border: 2px solid #6b5a3a; border-radius: 8px; padding: 8px 10px; color: #e8dcc0; font-size: 13px; }
+.relicrow b { color: #ffd479; }
+.relicrow em { font-style: normal; font-size: 11.5px; color: #a9987a; }
