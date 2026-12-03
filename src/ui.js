@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=466';
-import { CFG, SUITS } from './config.js?v=466';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=466';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=466';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=466';
+import { fmtNum } from './num.js?v=467';
+import { CFG, SUITS } from './config.js?v=467';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=467';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=467';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=467';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -732,19 +732,19 @@ let cardTipEl = null, cardTipTimer = null;
 const TAG_CN = { broken: '破碎贴纸', steel: '钢铁贴纸', charge: '蓄力贴纸', lucky: '幸运贴纸', gold: '黄金边框', combo: '连击边框', upgrade: '升级边框', prism: '棱彩附魔' };
 function removeCardTip() { if (cardTipEl) { cardTipEl.remove(); cardTipEl = null; } if (cardTipTimer) { clearTimeout(cardTipTimer); cardTipTimer = null; } }
 const STICKER_INFO = {
-  charge: ['蓄力贴纸', '每次出牌点数+10（本牌累计）'],
-  steel: ['钢铁贴纸', '手牌中持有时，最终倍率×1.5'],
+  charge: ['蓄力贴纸', '手牌中持有时每次计分 +10，打出后清零'],
+  steel: ['法力贴纸', '结算时手牌中持有此牌，最终倍率×1.5'],
   lucky: ['幸运贴纸', '1/5 概率倍率+15；1/10 概率金币+5'],
-  broken: ['破碎贴纸', '计分时 1/2 概率摧毁该牌；计分时最终倍率×2'],
-  prism: ['棱彩附魔', '计分时最终倍率×1.5'],
+  broken: ['破碎贴纸', '计分时倍率×2；同时 1/2 概率摧毁该牌'],
+  prism: ['法力附魔', '计分时最终倍率×1.5'],
   gold: ['黄金边框', '计分时金币+3'],
-  combo: ['连击边框', '计分时点数再触发一次'],
+  combo: ['连击边框', '计分时该牌再触发一次'],
   upgrade: ['升级边框', '战斗胜利时若此牌在手牌，升级本场最常用牌型 1 级'],
 };
 const ENCHANT_INFO = {
-  atk: ['攻击附魔', '点数+50'],
-  int: ['倍率附魔', '倍率+8'],
-  mp: ['棱彩附魔', '计分时最终倍率×1.5'],
+  atk: ['力量附魔', '伤害+50'],
+  int: ['魔力附魔', '倍率+8'],
+  mp: ['法力附魔', '计分时最终倍率×1.5'],
 };
 function showCardTip(el, c) {
   removeCardTip();
@@ -755,7 +755,7 @@ function showCardTip(el, c) {
     if (c.mult) rows.push(`倍率 +${fmtNum(c.mult)}`);
     for (const t of c.stickers || []) {
       const inf = STICKER_INFO[t];
-      if (inf) rows.push(`<b>${inf[0]}</b>：${inf[1]}`);
+      if (inf) rows.push(`<b>${inf[0]}</b>：${inf[1]}${t === 'charge' && c.charge ? `（当前 +${c.charge}）` : ''}`);
     }
     if (c.ench) {
       const e = ENCHANT_INFO[c.ench];
@@ -795,10 +795,10 @@ function showEquipTip(el, it) {
   const rows = [`${it.name} · ${tierCn[it.tier] || '紫'}`, `售价 ${it.sell || 1} 金`];
   if (it.desc) rows.push(it.desc);
   const DECO_INFO = {
-    d_e_atk: ['锐利附魔（装备）', '装备点数/攻击 +50'],
-    d_e_mult: ['倍率附魔（装备）', '装备倍率 +8'],
-    d_e_prism: ['棱彩附魔（装备）', '装备最终倍率 ×1.5'],
-    d_e_slot: ['负重附魔（装备）', '装备槽 +1，并绑定该装备'],
+    d_e_atk: ['攻击锻造', '装备伤害 +50'],
+    d_e_mult: ['魔力锻造', '装备倍率 +8'],
+    d_e_prism: ['棱彩锻造', '装备最终倍率 ×1.5'],
+    d_e_slot: ['负重锻造', '装备槽 +1，并绑定该装备'],
   };
   if (it.deco && DECO_INFO[it.deco]) rows.push(`<b>${DECO_INFO[it.deco][0]}</b>：${DECO_INFO[it.deco][1]}`);
   if (it.slotBonus) rows.push(`负重附魔：装备槽 +${it.slotBonus}（已绑定）`);

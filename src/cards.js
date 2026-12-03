@@ -1,5 +1,5 @@
-import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=466';
-import { SAFE_INT } from './num.js?v=466';
+import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=467';
+import { SAFE_INT } from './num.js?v=467';
 
 // 牌型：基础点数/倍率 + 每级成长（用户 2026-11-28 表）
 export const HAND_TYPES = [
@@ -116,7 +116,7 @@ export function scoreHand(cards, opts = {}) {
   const rnd = opts.rnd || Math.random;
 
   // 蓄力：只在真正出牌时累加（预览不结算，避免反复看公式刷伤害）
-  if (opts.commit) for (const c of hand) if (c.stickers.includes('charge')) c.bonus += 10;
+
 
   let chips = chipsBase;
   let mult = multBase + (opts.multAdd || 0) + ((opts.typeMult || {})[ev.key] || 0);
@@ -127,7 +127,7 @@ export function scoreHand(cards, opts = {}) {
   for (const c of scoredCards) {
     if (!allScore && banSuit && c.suit === banSuit) continue; // 禁令：不记分（一方通行时照常计分）
     const chips0 = chips, mult0 = mult;
-    const v = (c.rank === 'A' ? 10 : c.value) + (c.bonus || 0) + (c.enchBonus || 0);
+    const v = (c.rank === 'A' ? 10 : c.value) + (c.bonus || 0) + (c.enchBonus || 0) + (c.chargeUsed || 0);
     chips += v;
     if (c.stickers.includes('combo')) chips += v; // 连击边框：重新触发 1 次
     mult += (c.mult || 0) + (c.enchMult || 0);

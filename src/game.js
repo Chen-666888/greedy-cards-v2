@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=466';
-import { CFG, SUITS, RANKS } from './config.js?v=466';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=466';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=466';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=466';
+import { fmtNum } from './num.js?v=467';
+import { CFG, SUITS, RANKS } from './config.js?v=467';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=467';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=467';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=467';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -511,6 +511,11 @@ export function playSelected(st) {
       it.g.held.rank2 = (it.g.held.rank2 || 0) + cards.filter(c => scoredSet2.has(c.uid) && c.rank === '2').length;
     }
   }
+  for (const c of st.hand) {
+    if (!(c.stickers || []).includes('charge')) continue;
+    if (cards.indexOf(c) >= 0) { c.chargeUsed = c.charge || 0; c.charge = 0; }
+    else c.charge = (c.charge || 0) + 10;
+  }
   const setup = eqScoreSetup(st, cards, evKey);
   const scoreTrace = [];
   const res = scoreHand(cards, { level, banSuit, hand: st.hand, recycle: recycleTotal, multAdd: eqs.mult, typeMult: eqs.typeMult, weakSuit: st.enemy && st.enemy.weak, pts: eqs.pts, weakPts: eqs.weakPts, weakMult: eqs.weakMult, eqXmult: eqs.xmult * taxX, allScore: eqs.allScore, itemMods: setup.itemMods, ctx: setup.ctx, trace: scoreTrace, commit: true });
@@ -634,16 +639,16 @@ export function playSelected(st) {
 }
 
 export const DECOS = [
-  { id: 'd_gold', w: 20, name: '黄金边框', target: 'card', desc: '打出并计分时，金币 +3', icon: 'ui_tavern_box_05' },
-  { id: 'd_combo', w: 20, name: '连击边框', target: 'card', desc: '重新触发此牌 1 次', icon: 'ui_tavern_box_04' },
-  { id: 'd_atk', w: 20, name: '攻击附魔', target: 'card', desc: '攻击力 +50' },
-  { id: 'd_mult', w: 20, name: '倍率附魔', target: 'card', desc: '倍率 +8' },
-  { id: 'd_prism', w: 10, name: '棱彩附魔', target: 'card', desc: '倍率 ×1.5' },
-  { id: 'd_upgrade', w: 20, name: '升级边框', target: 'card', desc: '战斗胜利时若此牌仍在手牌，升级本场最常用的牌型 1 级（多张可叠加）' },
-  { id: 'd_e_atk', w: 20, name: '锐利附魔（装备）', target: 'equip', desc: '装备攻击力 +50' },
-  { id: 'd_e_mult', w: 20, name: '倍率附魔（装备）', target: 'equip', desc: '装备倍率 +8' },
-  { id: 'd_e_prism', w: 10, name: '棱彩附魔（装备）', target: 'equip', desc: '装备倍率 ×1.5' },
-  { id: 'd_e_slot', w: 5, name: '负重附魔（装备）', target: 'equip', desc: '装备槽 +1，并绑定该装备（不可出售）', max: 3 },
+  { id: 'd_gold', w: 10, name: '黄金边框', target: 'card', desc: '计分时金币+3' },
+  { id: 'd_combo', w: 10, name: '连击边框', target: 'card', desc: '计分时该牌再触发一次' },
+  { id: 'd_upgrade', w: 10, name: '升级边框', target: 'card', desc: '战斗胜利时若此牌在手牌，升级本场最常用牌型 1 级（多张可叠加）' },
+  { id: 'd_atk', w: 30, name: '力量附魔', target: 'card', desc: '伤害+50' },
+  { id: 'd_mult', w: 30, name: '魔力附魔', target: 'card', desc: '倍率+8' },
+  { id: 'd_prism', w: 5, name: '法力附魔', target: 'card', desc: '倍率×1.5' },
+  { id: 'd_e_atk', w: 20, name: '攻击锻造', target: 'equip', desc: '伤害 +50' },
+  { id: 'd_e_mult', w: 20, name: '魔力锻造', target: 'equip', desc: '倍率 +8' },
+  { id: 'd_e_prism', w: 5, name: '棱彩锻造', target: 'equip', desc: '倍率 ×1.5' },
+  { id: 'd_e_slot', w: 1, name: '负重锻造', target: 'equip', desc: '装备槽 +1，并绑定该装备（不可出售）', max: 3 },
 ];
 
 function clearStick(c) { c.stickers = []; delete c.bonus; delete c.mult; delete c.ench; }
@@ -693,21 +698,21 @@ function pickWeighted(list, n, rng = Math.random) {
 }
 
 export const MODS = [
-  { id: 'm_str', name: '力量贴纸', max: 2, desc: '攻击力 +20' },
-  { id: 'm_mult', name: '倍率贴纸', max: 2, desc: '倍率 +3' },
-  { id: 'm_broken', name: '破碎贴纸', max: 1, desc: '倍率 ×2.0，1/2 摧毁' },
-  { id: 'm_steel', name: '钢铁贴纸', max: 1, desc: '持有此牌时倍率 ×1.5' },
-  { id: 'm_charge', name: '蓄力贴纸', max: 2, desc: '每次出牌攻击力 +10' },
-  { id: 'm_lucky', name: '幸运贴纸', max: 2, desc: '1/5 倍率 +15，1/10 金币 +5' },
-  { id: 'm_plus', name: '点数增幅', max: 2, desc: '点数 +1' },
-  { id: 'm_del', name: '手牌摧毁', max: 2, desc: '从牌库删除' },
-  { id: 'm_copy', name: '手牌复制', max: 2, desc: '左牌变成右牌' },
-  { id: 'm_fire', name: '火元素转换', max: 3, desc: '转为火' },
-  { id: 'm_water', name: '水元素转换', max: 3, desc: '转为水' },
-  { id: 'm_wood', name: '木元素转换', max: 3, desc: '转为木' },
-  { id: 'm_light', name: '光元素转换', max: 3, desc: '转为光' },
-  { id: 'm_dark', name: '暗元素转换', max: 3, desc: '转为暗' },
-  { id: 'm_atk', name: '物攻转换', max: 3, desc: '转为物攻' },
+  { id: 'm_str', name: '力量贴纸', w: 10, max: 2, desc: '伤害 +20' },
+  { id: 'm_mult', name: '魔力贴纸', w: 10, max: 2, desc: '倍率 +3' },
+  { id: 'm_broken', name: '破碎贴纸', w: 5, max: 1, desc: '倍率×2，1/2 概率摧毁该牌' },
+  { id: 'm_steel', name: '法力贴纸', w: 1, max: 1, desc: '结算时手牌中持有此牌，每张获得倍率×1.5' },
+  { id: 'm_charge', name: '蓄力贴纸', w: 10, max: 2, desc: '手牌中持有此牌，每次计分此牌伤害+10' },
+  { id: 'm_lucky', name: '幸运贴纸', w: 10, max: 2, desc: '1/5 概率倍率+15；1/10 概率金币+5' },
+  { id: 'm_plus', name: '点数增幅', w: 10, max: 2, desc: '点数 +1' },
+  { id: 'm_del', name: '手牌删除', w: 10, max: 2, desc: '从牌库删除' },
+  { id: 'm_copy', name: '手牌复制', w: 10, max: 2, desc: '左牌变成右牌' },
+  { id: 'm_fire', name: '火元素转换', w: 10, max: 3, desc: '转为火' },
+  { id: 'm_water', name: '水元素转换', w: 10, max: 3, desc: '转为水' },
+  { id: 'm_wood', name: '木元素转换', w: 10, max: 3, desc: '转为木' },
+  { id: 'm_light', name: '光元素转换', w: 10, max: 3, desc: '转为光' },
+  { id: 'm_dark', name: '暗元素转换', w: 10, max: 3, desc: '转为暗' },
+  { id: 'm_atk', name: '物攻转换', w: 10, max: 3, desc: '转为物攻' },
 ];
 
 export function applyMod(st, mod, cards) {
@@ -926,7 +931,15 @@ export function openTier(st, id, idx) {
     st.shopPick = { id, need: t.pick || 1, price: 0, options, chosen: [], stage: 'choice' };
     return { ok: true };
   } else if (id === 'mod') {
-    options = shuffle(MODS.slice()).slice(0, t.n);
+    {
+      const bag = MODS.slice(); options = [];
+      while (options.length < t.n && bag.length) {
+        const total = bag.reduce((a2, m) => a2 + (m.w || 1), 0);
+        let r = Math.random() * total, k = bag.length - 1;
+        for (let j = 0; j < bag.length; j++) { r -= (bag[j].w || 1); if (r <= 0) { k = j; break; } }
+        options.push(bag.splice(k, 1)[0]);
+      }
+    }
     st.shopPick = { id, need: 1, price: 0, options, chosen: [], stage: 'mod' };
     return { ok: true };
   } else if (id === 'deco') {
