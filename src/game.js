@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=462';
-import { CFG, SUITS, RANKS } from './config.js?v=462';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=462';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=462';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=462';
+import { fmtNum } from './num.js?v=463';
+import { CFG, SUITS, RANKS } from './config.js?v=463';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=463';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=463';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=463';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -96,7 +96,7 @@ export function eqScoreSetup(st, cards, evKey) {
   const mods = (st.equipped || []).filter(Boolean).reduce((a, it) => {
     const h = heldNow(it);
     const g = (it.g && it.g.held) || {};
-    const extra = { fourN: g.fourPlay || 0, luckyN: g.luckyGrow || 0, stickerN: g.stickerGrow || 0, rank2N: g.rank2 || 0, evenN: g.evenGrow || 0, oddN: g.oddGrow || 0, brokenN: g.brokenGrow || 0 };
+    const extra = { fourN: g.fourPlay || 0, luckyN: g.luckyGrow || 0, stickerN: g.stickerGrow || 0, rank2N: g.rank2 || 0, evenN: g.evenGrow || 0, oddN: g.oddGrow || 0, brokenN: g.brokenGrow || 0, refreshN: g.refreshGrow || 0 };
     return a.concat((it.mods || []).map(m => Object.assign({ src: it.name }, m, extra, h ? { held: h } : {})));
   }, []);
   const key = evKey || (cards.length ? evaluateHand(cards).key : 'high');
@@ -125,6 +125,7 @@ export function eqScoreSetup(st, cards, evKey) {
       straightPlays: st.straightPlays || 0,
       scoredCount: st.battleScored || 0,
       refresh: st.shopRefresh || 0,
+      purpleCount: (st.equipped || []).filter(it => it && (it.tier === 'purple' || it.tier === 'gold')).length,
       bought: st.bought || {},
       leftSell: (() => {
         let sum = 0;
@@ -139,7 +140,7 @@ export function eqScoreSetup(st, cards, evKey) {
     },
   };
 }
-function heldZero() { return { bought: {}, destroy: { even: 0, odd: 0, broken: 0 }, typeUps: 0, cardsAdded: 0, straightPlays: 0, scoredCards: 0, fourPlay: 0, luckyGrow: 0, stickerGrow: 0, rank2: 0, evenGrow: 0, oddGrow: 0, brokenGrow: 0 }; }
+function heldZero() { return { bought: {}, destroy: { even: 0, odd: 0, broken: 0 }, typeUps: 0, cardsAdded: 0, straightPlays: 0, scoredCards: 0, fourPlay: 0, luckyGrow: 0, stickerGrow: 0, rank2: 0, evenGrow: 0, oddGrow: 0, brokenGrow: 0, refreshGrow: 0 }; }
 function heldKey(it) {
   if (it.defId) return it.defId;
   const d = SPECIAL_EQUIPS.find(e => e.name === it.name);
@@ -877,6 +878,12 @@ export function refreshShop(st) {
   if (eqFree) st.equipFreeUsed = true;
   if (regular) st.freeRefreshUsed = true;
   if (price > 0) st.shopRefresh++;
+  for (const it of st.equipped || []) {
+    if (!it || it.scope !== 'held') continue;
+    if (!(it.mods || []).some(m => m.refreshGrow != null)) continue;
+    it.g = it.g || {}; it.g.held = it.g.held || heldZero();
+    it.g.held.refreshGrow = (it.g.held.refreshGrow || 0) + 1;
+  }
   st.shopBonus = 0;
   st.shop = rollShop(st);
   st.shopUsed = [];

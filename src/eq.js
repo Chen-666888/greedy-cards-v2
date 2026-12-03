@@ -238,14 +238,16 @@ export const SPECIAL_EQUIPS = [
   { id: 'sp_harmony', name: '谐乐颂', price: 3, sell: 3, desc: '牌型包含四条，获得倍率 ×3.0', mods: [{ type: 'quads', mode: 'contains', xmult: 3 }] },
   { id: 'sp_dragonline', name: '一条龙', price: 3, sell: 3, desc: '牌型包含顺子，获得倍率×2.5', mods: [{ type: 'straight', mode: 'contains', xmult: 2.5 }] },
   { id: 'sp_kingorder', name: '王者号令', price: 2, sell: 2, desc: '手牌中每持有1张A，获得倍率×1.5', mods: [{ handRankX: 'A', per: 1.5 }] },
-  { id: 'sp_chargering', name: '蓄能环', price: 2, sell: 2, desc: '每刷新1次商店，获得倍率+3', mods: [{ refreshX: 3 }] },
+  { id: 'sp_chargering', scope: 'held', name: '蓄能环', price: 2, sell: 2, desc: '每刷新1次商店，永久获得倍率+3（需持有）', mods: [{ refreshGrow: 3 }] },
   { id: 'sp_usd', name: '美金', price: 2, sell: 2, desc: '倍率+10', mods: [{ mult: 10 }] },
+  { id: 'sp_moneypower', name: '金钱的力量', price: 2, sell: 2, desc: '每拥有1金币，获得伤害+3', mods: [{ goldPts: 3 }] },
+  { id: 'sp_purpleveil', name: '紫气东来', price: 2, sell: 2, desc: '每拥有1张紫色及以上装备，获得倍率×0.5', mods: [{ purpleX: 0.5 }] },
 ];
 
 // 装备品质与价格：蓝 1 金、紫 2 金、金 3 金；出售价 = 价格-1（最低 1）
 const EQUIP_TIER = {
   sp_lovebirds:'gold', sp_triangle:'gold', sp_bloom:'gold', sp_harmony:'gold', sp_dragonline:'gold',
-  sp_kingorder:'purple', sp_chargering:'purple', sp_usd:'purple',
+  sp_kingorder:'purple', sp_chargering:'purple', sp_usd:'purple', sp_moneypower:'purple', sp_purpleveil:'purple',
   // 金
   sp_stickers6:'gold', sp_plays2:'gold', sp_firstup:'gold', sp_breakeven:'gold', sp_breakodd:'gold', sp_valsuitx:'gold', sp_diode:'gold', sp_birth:'gold', sp_noskill:'gold', sp_whale:'gold',
   // 紫
@@ -262,7 +264,7 @@ export const TIER_BOX = { blue: 2, purple: 6, gold: 3 }; // assets/ui/box_qualit
 for (const e of SPECIAL_EQUIPS) {
   e.tier = EQUIP_TIER[e.id] || 'purple';
   e.price = TIER_PRICE[e.tier];
-  e.sell = SELL_OVERRIDE[e.id] != null ? SELL_OVERRIDE[e.id] : e.price;
+  e.sell = e.price;
   e.w = EQUIP_W[e.id] != null ? EQUIP_W[e.id] : (e.tier === 'blue' ? 3 : e.tier === 'purple' ? 2 : 1);
 }
 
