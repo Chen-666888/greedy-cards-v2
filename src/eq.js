@@ -105,11 +105,14 @@ export function rollEquip(st, n, rng = Math.random) {
   const owned = new Set((st.equipped || []).filter(Boolean).map(e => e.name));
   const pool = SPECIAL_EQUIPS.filter(e => !owned.has(e.name));
   const picked = [];
-  const idx = pool.map((_, i) => i);
-  for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
-  for (let i = 0; i < n; i++) {
-    const src = pool[idx[i % idx.length]];
-    picked.push(Object.assign({}, src, { id: src.id + '_' + Math.floor(rng() * 1e6), g: {} }));
+  const bag = pool.slice();
+  for (let i = 0; i < n && bag.length; i++) {
+    const total = bag.reduce((a, e) => a + (e.w || 1), 0);
+    let r = rng() * total;
+    let k = bag.length - 1;
+    for (let j = 0; j < bag.length; j++) { r -= (bag[j].w || 1); if (r <= 0) { k = j; break; } }
+    const src = bag.splice(k, 1)[0];
+    picked.push(Object.assign({}, src, { id: src.id + '_' + Math.floor(rng() * 1e6), defId: src.id, g: {} }));
   }
   return picked;
 }
@@ -247,11 +250,14 @@ const EQUIP_TIER = {
   sp_valgold:'blue', sp_valtype:'blue', sp_valrank:'blue',
 };
 const TIER_PRICE = { blue: 1, purple: 2, gold: 3 };
+// 装备出现权重（默认 1，可单独调）
+const EQUIP_W = {};
 export const TIER_BOX = { blue: 2, purple: 6, gold: 3 }; // assets/ui/box_quality_N.png
 for (const e of SPECIAL_EQUIPS) {
   e.tier = EQUIP_TIER[e.id] || 'purple';
   e.price = TIER_PRICE[e.tier];
   e.sell = e.price;
+  e.w = EQUIP_W[e.id] != null ? EQUIP_W[e.id] : 1;
 }
 
 export function statsOf(items) {

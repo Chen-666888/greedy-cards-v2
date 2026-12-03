@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=460';
-import { CFG, SUITS, RANKS } from './config.js?v=460';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=460';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=460';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=460';
+import { fmtNum } from './num.js?v=461';
+import { CFG, SUITS, RANKS } from './config.js?v=461';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=461';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=461';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=461';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -354,6 +354,7 @@ export function startFloor(st, floor) {
   const h = Math.round(base * mult * (hasCharm(st, 'nail') ? 0.8 : 1) * (field && field.ratio ? (1 + field.ratio) : 1));
   st.mons = [{ ...m, kind, hp: h, maxHp: h, dead: false }];
   st.battleScored = 0; st._battleStarted = false;
+  st.shopBonus = 0;
   st.targetIdx = 0;
   st.enemy = { ...st.mons[0] };
   st.phase = 'idle'; st.monSel = false;
@@ -598,6 +599,7 @@ export function playSelected(st) {
     if (st.enemy.kind === 'boss') growPlus(st, 'g_charm', 1);
     addGold(st, gain);
     st.victory = { base, roundGold, bounty, gain, rounds: st.rounds };
+    st.shopBonus = (st.enemy.kind === 'elite' || st.enemy.kind === 'boss') ? 1 : 0;
     const upN = st.hand.filter(c => (c.stickers || []).includes('upgrade')).length;
     if (upN > 0) {
       let best = null;
@@ -795,8 +797,9 @@ function rollShop(st) {
   const pool = Object.keys(CATS);
   const out = [];
   const k = (st.enemy && st.enemy.kind) || 'normal';
-  const lo = k === 'boss' ? 3 : 2, hi = k === 'boss' ? 4 : (k === 'elite' ? 4 : 3);
-  const want = lo + Math.floor(Math.random() * (hi - lo + 1));
+  const lo = 2, hi = 3; // 基础 2~3 个商品
+  const bonus = st.shopBonus || 0;
+  const want = lo + bonus + Math.floor(Math.random() * (hi - lo + 1));
   while (out.length < want) {
     const total = pool.reduce((a, id) => a + CATS[id].w * (id === 'deco' && hasCharm(st, 'glitter') ? 2 : 1), 0);
     let r = Math.random() * total;
@@ -830,7 +833,9 @@ export function openShop(st) {
   st.selected = [];
   if (!st.hand || !st.hand.length) refill(st);
   if (!st.shop || !st.shop.length) {
+    st.shopBonus = st.shopBonus || 0;
     st.shop = rollShop(st);
+    st.shopBonus = 0;
     st.shopUsed = [];
     st.shopSel = 0;
   st.floorRecycle = 0;
@@ -871,6 +876,7 @@ export function refreshShop(st) {
   if (eqFree) st.equipFreeUsed = true;
   if (regular) st.freeRefreshUsed = true;
   if (price > 0) st.shopRefresh++;
+  st.shopBonus = 0;
   st.shop = rollShop(st);
   st.shopUsed = [];
   st.shopSel = 0;
