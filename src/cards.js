@@ -1,5 +1,5 @@
-import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=456';
-import { SAFE_INT } from './num.js?v=456';
+import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=457';
+import { SAFE_INT } from './num.js?v=457';
 
 // 牌型：基础点数/倍率 + 每级成长（用户 2026-11-28 表）
 export const HAND_TYPES = [
@@ -262,6 +262,10 @@ export function scoreHand(cards, opts = {}) {
     }
   }
   for (const m of mods) {
+    if (m.rank2Grow) chips += m.rank2Grow * (m.rank2N || 0);
+    if (m.evenGrow) itemAdd += m.evenGrow * (m.evenN || 0);
+    if (m.oddGrow) itemAdd += m.oddGrow * (m.oddN || 0);
+    if (m.brokenGrow) itemAdd += m.brokenGrow * (m.brokenN || 0);
     if (m.fourPlay && (m.sizeEq == null || cards.length === m.sizeEq)) chips += m.fourPlay * (m.fourN || 0);
     if (m.luckyGrow) itemAdd += m.luckyGrow * (m.luckyN || 0);
     if (m.stickerGrow) itemAdd += m.stickerGrow * (m.stickerN || 0);
@@ -314,6 +318,9 @@ export function scoreHand(cards, opts = {}) {
   if (trace) trace.push({ t: 'total', total, chips, mult, xmult });
   return {
     key: ev.key,
+    destroyEven: playD.even,
+    destroyOdd: playD.odd,
+    destroyBroken: playD.broken,
     trace: trace || undefined,
     name: base.name,
     level: lv,
