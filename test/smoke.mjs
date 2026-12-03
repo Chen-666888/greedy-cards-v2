@@ -43,7 +43,8 @@ for (let f = 1; f <= CFG.CYCLE_LEN; f++) {
   const g0 = st.gold;
   playSelected(st);
   assert.equal(st.phase, 'victory');
-  assert.equal(st.gold - g0, 5 + st.victory.rounds);
+  const expectGain = (st.field && st.field.kind === 'miser') ? 0 : 5 + st.victory.rounds;
+  assert.equal(st.gold - g0, expectGain);
   st.victory = null; nextFloor(st);
 }
 assert.equal(st.cycle, 2);

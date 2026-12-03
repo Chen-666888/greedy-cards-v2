@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=475';
-import { CFG, SUITS, RANKS } from './config.js?v=475';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=475';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=475';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=475';
+import { fmtNum } from './num.js?v=476';
+import { CFG, SUITS, RANKS } from './config.js?v=476';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=476';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=476';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=476';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -24,9 +24,10 @@ function hash(n) {
 }
 
 // 随机启用的场地（其余效果保留在开发者面板里手动测试）
-const FIELD_POOL = ['ban', 'meme', 'curse', 'miser', 'fiveOnly'];
+const FIELD_ELITE = ['ban', 'meme', 'curse', 'curse2', 'curseX', 'flip4', 'gamble', 'miser', 'fiveOnly'];
+const FIELD_BOSS = ['ban', 'meme', 'curse', 'curse2', 'curseX', 'repeatBan', 'singleType', 'forceSelect', 'flip1', 'flip2', 'flip4', 'miser', 'hades', 'fiveOnly'];
 export const FIELD_NAMES = {
-  ban: '禁令', meme: '迷因', curse: '血源诅咒', curseX: '血源诅咒·超', repeatBan: '圣斗士',
+  ban: '禁令', meme: '迷因', curse: '血源诅咒', curse2: '血源诅咒·超', curseX: '血源诅咒·改', repeatBan: '圣斗士',
   singleType: '理想乡', forceSelect: '十二试炼', flip1: '离谱·超', flip2: '离谱·改', flip4: '离谱',
   gamble: '孤注一掷', miser: '守财奴', hades: '冥王的注视', fiveOnly: '五芒星',
 };
@@ -37,17 +38,18 @@ export function buildField(id, suitOverride) {
   switch (id) {
     case 'ban': return { kind: 'ban', suit, text: `${cn}禁令：${cn}牌打出时不记分` };
     case 'meme': return { kind: 'meme', suit, text: `${cn}迷因：${cn}牌翻面，看不到点数` };
-    case 'curse': return { kind: 'curse', ratio: 1, text: '血源诅咒：敌人血量 +100%' };
-    case 'curseX': return { kind: 'curse', ratio: 2, text: '血源诅咒·超：敌人血量 +200%' };
+    case 'curse': return { kind: 'curse', ratio: 0.5, text: '血源诅咒：敌人血量 +50%' };
+    case 'curse2': return { kind: 'curse', ratio: 1, text: '血源诅咒·超：敌人血量 +100%' };
+    case 'curseX': return { kind: 'curse', ratio: 1.5, text: '血源诅咒·改：敌人血量 +150%' };
     case 'repeatBan': return { kind: 'repeatBan', text: '圣斗士：重复牌型无法造成伤害' };
     case 'singleType': return { kind: 'singleType', text: '理想乡：本层只能打出一种牌型' };
     case 'forceSelect': return { kind: 'forceSelect', text: '十二试炼：1 张牌会被强制选中' };
-    case 'flip1': return { kind: 'flip', n: 1, text: '离谱·超：出牌 1 次后，抽到的牌全部翻面' };
-    case 'flip2': return { kind: 'flip', n: 2, text: '离谱·改：出牌 2 次后，抽到的牌全部翻面' };
-    case 'flip4': return { kind: 'flip', n: 4, text: '离谱：出牌 4 次后，抽到的牌全部翻面' };
+    case 'flip1': return { kind: 'flip', n: 3, text: '离谱·超：出牌 3 次后，抽到的牌全部翻面' };
+    case 'flip2': return { kind: 'flip', n: 4, text: '离谱·改：出牌 4 次后，抽到的牌全部翻面' };
+    case 'flip4': return { kind: 'flip', n: 5, text: '离谱：出牌 5 次后，抽到的牌全部翻面' };
     case 'gamble': return { kind: 'gamble', text: '孤注一掷：本层只有 1 回合' };
     case 'miser': return { kind: 'miser', text: '守财奴：击杀不再获得金币' };
-    case 'hades': return { kind: 'hades', text: '冥王的注视：随机 1 件装备失效' };
+    case 'hades': return { kind: 'hades', text: '冥王的注视：放在第一格的装备失效' };
     case 'fiveOnly': return { kind: 'fiveOnly', text: '五芒星：出牌不足 5 张无法计分' };
   }
   return null;
@@ -61,30 +63,29 @@ export function refreshFieldState(st) {
   st.playsFloor = 0;
   const f = st.field;
   if (f && f.kind === 'forceSelect' && st.hand && st.hand.length) st.forcedUid = st.hand[Math.floor(Math.random() * st.hand.length)].uid;
-  if (f && f.kind === 'hades' && (st.equipped || []).length) st.hadesIdx = Math.floor(Math.random() * st.equipped.length);
+  if (f && f.kind === 'hades' && (st.equipped || [])[0]) st.hadesIdx = 0;
 }
 function makeField(floor, kind) {
   if (kind === 'normal') return null;
   const h = hash(floor * 97 + 11);
   const suit = SUITS[h % SUITS.length].id;
   const cn = SUIT_CN[suit];
-  switch (FIELD_POOL[(h >>> 5) % FIELD_POOL.length]) {
+  const pool = kind === 'elite' ? FIELD_ELITE : FIELD_BOSS;
+  switch (pool[(h >>> 5) % pool.length]) {
     case 'ban': return { kind: 'ban', suit, text: `${cn}禁令：${cn}牌打出时不记分` };
     case 'meme': return { kind: 'meme', suit, text: `${cn}迷因：${cn}牌翻面，看不到点数` };
-    case 'curse': {
-      const ratio = kind === 'elite' ? 0.5 : (h % 2 ? 0.5 : 1);
-      return { kind: 'curse', ratio, text: `血源诅咒：敌人血量 +${Math.round(ratio * 100)}%` };
-    }
-    case 'curseX': return { kind: 'curse', ratio: 2, text: '血源诅咒·超：敌人血量 +200%' };
+    case 'curse': return { kind: 'curse', ratio: 0.5, text: '血源诅咒：敌人血量 +50%' };
+    case 'curse2': return { kind: 'curse', ratio: 1, text: '血源诅咒·超：敌人血量 +100%' };
+    case 'curseX': return { kind: 'curse', ratio: 1.5, text: '血源诅咒·改：敌人血量 +150%' };
     case 'repeatBan': return { kind: 'repeatBan', text: '圣斗士：重复牌型无法造成伤害' };
     case 'singleType': return { kind: 'singleType', text: '理想乡：本层只能打出一种牌型' };
     case 'forceSelect': return { kind: 'forceSelect', text: '十二试炼：1 张牌会被强制选中' };
-    case 'flip1': return { kind: 'flip', n: 1, text: '离谱·超：出牌 1 次后，抽到的牌全部翻面' };
-    case 'flip2': return { kind: 'flip', n: 2, text: '离谱·改：出牌 2 次后，抽到的牌全部翻面' };
-    case 'flip4': return { kind: 'flip', n: 4, text: '离谱：出牌 4 次后，抽到的牌全部翻面' };
+    case 'flip1': return { kind: 'flip', n: 3, text: '离谱·超：出牌 3 次后，抽到的牌全部翻面' };
+    case 'flip2': return { kind: 'flip', n: 4, text: '离谱·改：出牌 4 次后，抽到的牌全部翻面' };
+    case 'flip4': return { kind: 'flip', n: 5, text: '离谱：出牌 5 次后，抽到的牌全部翻面' };
     case 'gamble': return { kind: 'gamble', text: '孤注一掷：本层只有 1 回合' };
     case 'miser': return { kind: 'miser', text: '守财奴：击杀不再获得金币' };
-    case 'hades': return { kind: 'hades', text: '冥王的注视：随机 1 件装备失效' };
+    case 'hades': return { kind: 'hades', text: '冥王的注视：放在第一格的装备失效' };
     case 'fiveOnly': return { kind: 'fiveOnly', text: '五芒星：出牌不足 5 张无法计分' };
   }
   return null;
@@ -378,7 +379,7 @@ export function startFloor(st, floor) {
   refill(st);
   sortHand(st, 'rank');
   if (field && field.kind === 'forceSelect' && st.hand.length) st.forcedUid = st.hand[Math.floor(Math.random() * st.hand.length)].uid;
-  if (field && field.kind === 'hades' && (st.equipped || []).filter(Boolean).length) st.hadesIdx = pickEquipSlot(st);
+  if (field && field.kind === 'hades' && (st.equipped || [])[0]) st.hadesIdx = 0;
   pushLog(st, `循环 ${st.cycle} · 第 ${floor} 层：${st.enemy.name}（${h} HP）${field ? ' · ' + field.text : ''}`);
 }
 
@@ -595,7 +596,7 @@ export function playSelected(st) {
     for (const it of sellItems) for (let i = 0; i < atkN; i++) if (Math.random() < it.sellOnAtk.prob) it.sell = (it.sell || 0) + it.sellOnAtk.v;
   }
   refill(st);
-  if (f && f.kind === 'hades' && (st.equipped || []).length) st.hadesIdx = Math.floor(Math.random() * st.equipped.length);
+  if (f && f.kind === 'hades' && (st.equipped || [])[0]) st.hadesIdx = 0;
   if (f && f.kind === 'forceSelect' && (!st.forcedUid || !st.hand.some(c => c.uid === st.forcedUid)) && st.hand.length) {
     st.forcedUid = st.hand[Math.floor(Math.random() * st.hand.length)].uid;
   }
