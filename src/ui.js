@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=471';
-import { CFG, SUITS } from './config.js?v=471';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=471';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=471';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=471';
+import { fmtNum } from './num.js?v=472';
+import { CFG, SUITS } from './config.js?v=472';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=472';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=472';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=472';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -102,8 +102,9 @@ function cardHtml(c, sel, attr, force, off) {
   const fk=(c.stickers||[]).includes('upgrade')?'up':((c.stickers||[]).includes('gold')?'04':((c.stickers||[]).includes('combo')?'05':'01'));
   const plate=`assets/cards/plate_${fk}_${c.ench||'none'}_${c.suit}.png`;
   const st0=(c.stickers||[]).includes('gold')?'f4':((c.stickers||[]).includes('combo')?'f5':'');
+  const banned = !hidden && isBannedCard(c);
   if (hidden) return `<button class="card s-${c.suit} ${st0} plate meme ${sel ? 'on' : ''} ${off ? 'off' : ''}" ${a} style="background-image:url(assets/ui/cardback_02.png)"></button>`;
-  return `<button class="card s-${c.suit} ${st0} plate ${sel ? 'on' : ''} ${off ? 'off' : ''}" ${a} style="background-image:url(${plate})">
+  return `<button class="card s-${c.suit} ${st0} plate ${banned ? 'void' : ''} ${sel ? 'on' : ''} ${off ? 'off' : ''}" ${a} style="background-image:url(${plate})">
     <b>${c.rank}</b>
     ${(() => { const ic = markIcons(c), tx = ''; if (!ic.length) return ''; const show = ic.slice(0, 2), more = ic.length - show.length; return `<u class="mk">${show.map(k => `<img src="assets/ui/stick_${k}.png">`).join('')}${more > 0 ? `<i>+${more}</i>` : ''}</u>`; })()}
   </button>`;
@@ -424,6 +425,10 @@ function playAnim(sel, res, handBefore) {
   })();
 }
 
+function isBannedCard(c) {
+  const f = st.field;
+  return !!(f && f.kind === 'ban' && f.suit === c.suit);
+}
 function isHiddenCard(c) {
   const f = st.field;
   if (!f) return false;
