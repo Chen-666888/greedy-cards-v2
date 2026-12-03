@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=468';
-import { CFG, SUITS } from './config.js?v=468';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=468';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=468';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=468';
+import { fmtNum } from './num.js?v=469';
+import { CFG, SUITS } from './config.js?v=469';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=469';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=469';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=469';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -364,7 +364,11 @@ function playAnim(sel, res, handBefore) {
         }
         await sleep(Math.round(stepMs * 0.6));
       } else if (stp.t === 'equip') {
-        scoreEl.innerHTML = `<span class="stype">${stp.src}</span><span><b>${fmtNum(stp.chips)}</b> × <b>${fmtNum(stp.mult)}</b>${stp.xAfter > stp.xBefore ? ` <i class="tick">×${stp.xAfter.toFixed(1)}</i>` : ''}</span>`;
+        const isMul = stp.kind === 'mul';
+        const ratio = stp.xBefore ? stp.xAfter / stp.xBefore : stp.xAfter;
+        const delta = isMul ? `×${ratio.toFixed(2).replace(/0$/, '')}` : (stp.dChips ? `+${fmtNum(stp.dChips)} 点数` : `+${fmtNum(stp.dMult)} 倍率`);
+        const badge = isMul ? '<i class="tag mul">乘算</i>' : '<i class="tag add">加算</i>';
+        scoreEl.innerHTML = `<span class="stype">${stp.src}</span><span>${badge} <i class="tick">${delta}</i> → <b>${fmtNum(stp.chips)}</b> × <b>${fmtNum(stp.mult)}</b></span>`;
         await sleep(Math.round(stepMs * 0.7));
       } else if (stp.t === 'extra') {
         scoreEl.innerHTML = `<span class="stype">点数 / 弱点加成</span><span><b>${fmtNum(stp.chips)}</b> × <b>${fmtNum(stp.mult)}</b></span>`;
@@ -1149,10 +1153,10 @@ function render() {
     const rMin = scoreHand(cards, Object.assign({}, pvOpts, { rnd: () => 0.99999, trace: [] }));
     const rMax = scoreHand(cards, Object.assign({}, pvOpts, { rnd: () => 0.00001 }));
     const eqParts = pvTrace.filter(t => t.t === 'equip').map(t => {
-      const x = t.xAfter > t.xBefore ? `×${(t.xAfter / t.xBefore).toFixed(2).replace(/0$/, '')}` : '';
-      const c = t.dChips ? `+${fmtNum(t.dChips)}` : '';
-      const m = t.dMult ? `+${fmtNum(t.dMult)}` : '';
-      return `${t.src}${c}${m}${x}`;
+      const isMul = t.kind === 'mul';
+      const ratio = t.xBefore ? t.xAfter / t.xBefore : t.xAfter;
+      const val = isMul ? `×${ratio.toFixed(2).replace(/0$/, '')}` : (t.dChips ? `+${fmtNum(t.dChips)}` : `+${fmtNum(t.dMult)}`);
+      return `${t.src}${isMul ? '乘' : '加'}${val}`;
     });
     const r = rMax;
     const blk = fieldBlockMsg(cards);

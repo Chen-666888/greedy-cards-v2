@@ -1,5 +1,5 @@
-import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=468';
-import { SAFE_INT } from './num.js?v=468';
+import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=469';
+import { SAFE_INT } from './num.js?v=469';
 
 // 牌型：基础点数/倍率 + 每级成长（用户 2026-11-28 表）
 export const HAND_TYPES = [
@@ -180,14 +180,15 @@ export function scoreHand(cards, opts = {}) {
         let n = 0;
         for (const c of scoredCards) if (cardMatch(c, m.card)) n++;
         if (!n) continue;
+        let mulFlag = false;
         if (m.chips) chips += m.chips * n;
         if (m.mult) mult += m.mult * n;
         if (m.gold) {
           if (m.prob) { for (let i = 0; i < n; i++) if (rnd2() < m.prob) gold += m.gold; }
           else gold += m.gold * n;
         }
-        if (m.xmult) { for (let i = 0; i < n; i++) if (!m.prob || rnd2() < m.prob) mult *= m.xmult; }
-        if (trace) trace.push({ t: 'equip', src: m.src || '装备', dChips: chips - eqChips0, dMult: mult - eqMult0, xBefore: eqMult0, xAfter: mult, chips, mult });
+        if (m.xmult) { for (let i = 0; i < n; i++) if (!m.prob || rnd2() < m.prob) { mult *= m.xmult; mulFlag = true; } }
+        if (trace) trace.push({ t: 'equip', src: m.src || '装备', kind: mulFlag ? 'mul' : 'add', dChips: chips - eqChips0, dMult: mult - eqMult0, xBefore: eqMult0, xAfter: mult, chips, mult });
         continue;
       }
       let ok = true;
@@ -206,10 +207,11 @@ export function scoreHand(cards, opts = {}) {
       }
       if (!ok) continue;
       const special = m.scoredCount || m.boughtAny || m.decay || m.perPlay || m.perRound || m.random || m.handRank || m.luckyX || m.perDraw || m.perMissing || m.emptySlots || m.goldPer || m.minCard || m.leftSell || m.bought || m.destroyEven || m.destroyOdd || m.destroyBroken || m.typeUps || m.cardsAdded || m.steelCards || m.equipCount || m.straightPlays || m.refreshGrow || m.goldPts || m.purpleX || m.handRankX || m.valGold || m.valTypeGold || m.valRankGold || m.valSuitX;
+      let mulFlag = false;
       if (!special) {
         if (m.chips) chips += m.chips;
         if (m.mult) mult += m.mult;
-        if (m.xmult) mult *= m.xmult;
+        if (m.xmult) { mult *= m.xmult; mulFlag = true; }
         if (m.gold) gold += m.gold;
       }
       if (m.decay) chips += m.decay.base - m.decay.step * (ctx.playsFloor || 0);
@@ -261,7 +263,7 @@ export function scoreHand(cards, opts = {}) {
         if (m.xmult) mult += m.xmult * n;
       }
       if (trace && (chips !== eqChips0 || mult !== eqMult0)) {
-        trace.push({ t: 'equip', src: m.src || '装备', dChips: chips - eqChips0, dMult: mult - eqMult0, xBefore: eqMult0, xAfter: mult, chips, mult });
+        trace.push({ t: 'equip', src: m.src || '装备', kind: mulFlag ? 'mul' : 'add', dChips: chips - eqChips0, dMult: mult - eqMult0, xBefore: eqMult0, xAfter: mult, chips, mult });
       }
     }
   }
