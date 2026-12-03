@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=470';
-import { CFG, SUITS } from './config.js?v=470';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=470';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=470';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=470';
+import { fmtNum } from './num.js?v=471';
+import { CFG, SUITS } from './config.js?v=471';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=471';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=471';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=471';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -89,9 +89,9 @@ function cardMarks(c) {
 }
 function markIcons(c) {
   const out = [];
-  if (c.bonus) out.push('atk');
-  if (c.mult) out.push('int');
-  const ICONM = { broken: 'mp', steel: 'def', charge: 'life', lucky: 'luck' };
+  if (c.bonus) out.push('atk_n');
+  if (c.mult) out.push('int_n');
+  const ICONM = { broken: 'mp_n', steel: 'def_n', charge: 'life_n', lucky: 'luck' };
   for (const s0 of c.stickers || []) if (ICONM[s0]) out.push(ICONM[s0]);
   return out;
 }
