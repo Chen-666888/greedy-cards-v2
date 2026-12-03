@@ -231,33 +231,39 @@ export const SPECIAL_EQUIPS = [
   { id: 'sp_birth', scope: 'battle', name: '诞生', price: 4, sell: 3, desc: '每场战斗计分 20 张牌后，获得倍率×5.0', mods: [{ scoredCount: 20, xmult: 5 }] },
   { id: 'sp_noskill', name: '网线终结者', price: 4, sell: 3, desc: '所有敌人失去技能效果（场地效果失效）', noField: true },
   { id: 'sp_whale', scope: 'held', name: '氪金的力量', price: 4, sell: 3, desc: '每在商店购买1次任意商品，永久获得倍率×0.3（需持有）', mods: [{ boughtAny: 0.3 }] },
+  // —— 新增装备（设计表 2026-12） ——
+  { id: 'sp_lovebirds', name: '比翼连理', price: 3, sell: 3, desc: '牌型包含对子，获得倍率×1.5', mods: [{ type: 'pair', mode: 'contains', xmult: 1.5 }] },
+  { id: 'sp_triangle', name: '三角战略', price: 3, sell: 3, desc: '牌型包含三条，获得倍率 ×2.0', mods: [{ type: 'trips', mode: 'contains', xmult: 2 }] },
+  { id: 'sp_bloom', name: '盛放', price: 3, sell: 3, desc: '牌型包含同花，获得倍率 ×3.0', mods: [{ type: 'flush', mode: 'contains', xmult: 3 }] },
+  { id: 'sp_harmony', name: '谐乐颂', price: 3, sell: 3, desc: '牌型包含四条，获得倍率 ×3.0', mods: [{ type: 'quads', mode: 'contains', xmult: 3 }] },
+  { id: 'sp_dragonline', name: '一条龙', price: 3, sell: 3, desc: '牌型包含顺子，获得倍率×2.5', mods: [{ type: 'straight', mode: 'contains', xmult: 2.5 }] },
+  { id: 'sp_kingorder', name: '王者号令', price: 2, sell: 2, desc: '手牌中每持有1张A，获得倍率×1.5', mods: [{ handRankX: 'A', per: 1.5 }] },
+  { id: 'sp_chargering', name: '蓄能环', price: 2, sell: 2, desc: '每刷新1次商店，获得倍率+3', mods: [{ refreshX: 3 }] },
+  { id: 'sp_usd', name: '美金', price: 2, sell: 2, desc: '倍率+10', mods: [{ mult: 10 }] },
 ];
 
 // 装备品质与价格：蓝 1 金、紫 2 金、金 3 金；出售价 = 价格-1（最低 1）
 const EQUIP_TIER = {
+  sp_lovebirds:'gold', sp_triangle:'gold', sp_bloom:'gold', sp_harmony:'gold', sp_dragonline:'gold',
+  sp_kingorder:'purple', sp_chargering:'purple', sp_usd:'purple',
   // 金
-  sp_allscore:'gold', sp_flushc:'gold', sp_last:'gold', sp_played:'gold', sp_darklight:'gold',
-  sp_atkwater:'gold', sp_stickers6:'gold', sp_four:'gold', sp_empty:'gold', sp_plays1:'gold',
-  sp_plays2:'gold', sp_plays3:'gold', sp_firstup:'gold', sp_breakeven:'gold', sp_breakodd:'gold',
-  sp_valsuitx:'gold', sp_diode:'gold', sp_birth:'gold', sp_noskill:'gold', sp_whale:'gold',
+  sp_stickers6:'gold', sp_plays2:'gold', sp_firstup:'gold', sp_breakeven:'gold', sp_breakodd:'gold', sp_valsuitx:'gold', sp_diode:'gold', sp_birth:'gold', sp_noskill:'gold', sp_whale:'gold',
+  // 紫
+  sp_waterx:'purple', sp_dark6:'purple', sp_woodx:'purple', sp_flushc:'purple', sp_first:'purple', sp_last:'purple', sp_played:'purple', sp_darklight:'purple', sp_atkwater:'purple', sp_decay:'purple', sp_round40:'purple', sp_luckyx:'purple', sp_four:'purple', sp_empty:'purple', sp_plays3:'purple', sp_gold5:'purple', sp_buy_charm:'purple', sp_buy_equip:'purple', sp_lvlchance:'purple', sp_tax:'purple', sp_typeup:'purple', sp_cardadd:'purple', sp_steel:'purple', sp_book:'purple', sp_destruct:'purple', sp_breakbroken:'purple', sp_valgold:'purple', sp_valtype:'purple', sp_valrank:'purple',
   // 蓝
-  sp_fire3:'blue', sp_fire30:'blue', sp_water3:'blue', sp_light3:'blue', sp_lightgold:'blue',
-  sp_dark3:'blue', sp_atk3:'blue', sp_wood3:'blue', sp_rank2:'blue', sp_rank82:'blue',
-  sp_even:'blue', sp_odd:'blue', sp_luckygold:'blue', sp_pairm:'blue', sp_pairc:'blue',
-  sp_fourcards:'blue', sp_lastround:'blue', sp_flat3:'blue', sp_endgold:'blue', sp_selfsell:'blue',
-  sp_allsell:'blue', sp_sellatk:'blue', sp_leftsell:'blue', sp_buy_mod:'blue', sp_buy_type:'blue',
-  sp_buy_card:'blue', sp_buy_deco:'blue', sp_straight8:'blue', sp_freefresh:'blue',
-  sp_valgold:'blue', sp_valtype:'blue', sp_valrank:'blue',
+  sp_allscore:'blue', sp_fire3:'blue', sp_fire30:'blue', sp_water3:'blue', sp_light3:'blue', sp_lightgold:'blue', sp_dark3:'blue', sp_atk3:'blue', sp_wood3:'blue', sp_rank2:'blue', sp_rank7:'blue', sp_rank82:'blue', sp_rankA:'blue', sp_even:'blue', sp_odd:'blue', sp_luckygold:'blue', sp_pairm:'blue', sp_pairc:'blue', sp_twopairm:'blue', sp_twopairc:'blue', sp_tripsm:'blue', sp_tripsc:'blue', sp_fhm:'blue', sp_fhc:'blue', sp_straightm:'blue', sp_straightc:'blue', sp_small:'blue', sp_fourcards:'blue', sp_lastround:'blue', sp_grow:'blue', sp_random:'blue', sp_six:'blue', sp_deckcard:'blue', sp_missing:'blue', sp_flat3:'blue', sp_decay15:'blue', sp_plays1:'blue', sp_endgold:'blue', sp_selfsell:'blue', sp_allsell:'blue', sp_sellatk:'blue', sp_mincard:'blue', sp_leftsell:'blue', sp_buy_mod:'blue', sp_buy_type:'blue', sp_buy_card:'blue', sp_buy_deco:'blue', sp_straight8:'blue', sp_freefresh:'blue',
 };
 const TIER_PRICE = { blue: 1, purple: 2, gold: 3 };
+// 售价覆盖（按设计表；未列出的跟随品质价）
+const SELL_OVERRIDE = { sp_allscore:3, sp_rank7:2, sp_rankA:2, sp_twopairm:2, sp_twopairc:2, sp_tripsm:2, sp_tripsc:2, sp_fhm:2, sp_fhc:2, sp_straightm:2, sp_straightc:2, sp_flushc:3, sp_small:2, sp_last:3, sp_played:3, sp_darklight:3, sp_atkwater:3, sp_grow:2, sp_random:2, sp_six:2, sp_four:3, sp_deckcard:2, sp_missing:2, sp_empty:3, sp_decay15:2, sp_plays1:3, sp_plays3:3, sp_mincard:2, sp_valgold:1, sp_valtype:1, sp_valrank:1 };
 // 装备出现权重（默认 1，可单独调）
 const EQUIP_W = {};
 export const TIER_BOX = { blue: 2, purple: 6, gold: 3 }; // assets/ui/box_quality_N.png
 for (const e of SPECIAL_EQUIPS) {
   e.tier = EQUIP_TIER[e.id] || 'purple';
   e.price = TIER_PRICE[e.tier];
-  e.sell = e.price;
-  e.w = EQUIP_W[e.id] != null ? EQUIP_W[e.id] : 1;
+  e.sell = SELL_OVERRIDE[e.id] != null ? SELL_OVERRIDE[e.id] : e.price;
+  e.w = EQUIP_W[e.id] != null ? EQUIP_W[e.id] : (e.tier === 'blue' ? 3 : e.tier === 'purple' ? 2 : 1);
 }
 
 export function statsOf(items) {

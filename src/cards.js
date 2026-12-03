@@ -1,5 +1,5 @@
-import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=461';
-import { SAFE_INT } from './num.js?v=461';
+import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=462';
+import { SAFE_INT } from './num.js?v=462';
 
 // 牌型：基础点数/倍率 + 每级成长（用户 2026-11-28 表）
 export const HAND_TYPES = [
@@ -195,7 +195,7 @@ export function scoreHand(cards, opts = {}) {
         ok = ['fire', 'light', 'dark', 'water'].every(x => suits.indexOf(x) >= 0);
       }
       if (!ok) continue;
-      const special = m.scoredCount || m.boughtAny || m.decay || m.perPlay || m.perRound || m.random || m.handRank || m.luckyX || m.perDraw || m.perMissing || m.emptySlots || m.goldPer || m.minCard || m.leftSell || m.bought || m.destroyEven || m.destroyOdd || m.destroyBroken || m.typeUps || m.cardsAdded || m.steelCards || m.equipCount || m.straightPlays || m.valGold || m.valTypeGold || m.valRankGold || m.valSuitX;
+      const special = m.scoredCount || m.boughtAny || m.decay || m.perPlay || m.perRound || m.random || m.handRank || m.luckyX || m.perDraw || m.perMissing || m.emptySlots || m.goldPer || m.minCard || m.leftSell || m.bought || m.destroyEven || m.destroyOdd || m.destroyBroken || m.typeUps || m.cardsAdded || m.steelCards || m.equipCount || m.straightPlays || m.refreshX || m.handRankX || m.valGold || m.valTypeGold || m.valRankGold || m.valSuitX;
       if (!special) {
         if (m.chips) chips += m.chips;
         if (m.mult) mult += m.mult;
@@ -236,6 +236,8 @@ export function scoreHand(cards, opts = {}) {
         if (vs2) { const n4 = scoredCards.filter(c => c.suit === vs2).length; for (let i = 0; i < n4; i++) itemX *= m.valSuitX; }
       }
       if (m.scoredCount) { if ((m.held ? m.held.scoredCount : (ctx.scoredCount || 0)) >= m.scoredCount) itemX *= m.xmult; }
+      if (m.refreshX) mult += m.refreshX * (ctx.refresh || 0);
+      if (m.handRankX) { const n2 = (ctx.hand || []).filter(c => c.rank === m.handRankX).length; for (let i = 0; i < n2; i++) itemX *= m.per; }
       if (m.boughtAny) {
         const total = m.held ? m.held.boughtAny : Object.keys(ctx.bought || {}).reduce((a2, k) => a2 + ctx.bought[k], 0);
         itemAdd += m.boughtAny * total;
