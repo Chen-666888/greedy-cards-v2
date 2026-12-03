@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=469';
-import { CFG, SUITS, RANKS } from './config.js?v=469';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=469';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=469';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=469';
+import { fmtNum } from './num.js?v=470';
+import { CFG, SUITS, RANKS } from './config.js?v=470';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=470';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=470';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=470';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -656,8 +656,8 @@ export const DECOS = [
   { id: 'd_gold', w: 10, name: '黄金边框', target: 'card', desc: '计分时金币+3' },
   { id: 'd_combo', w: 10, name: '连击边框', target: 'card', desc: '计分时该牌再触发一次' },
   { id: 'd_upgrade', w: 10, name: '升级边框', target: 'card', desc: '战斗胜利时若此牌在手牌，升级本场最常用牌型 1 级（多张可叠加）' },
-  { id: 'd_atk', w: 30, name: '力量附魔', target: 'card', desc: '伤害+50' },
-  { id: 'd_mult', w: 30, name: '魔力附魔', target: 'card', desc: '倍率+8' },
+  { id: 'd_atk', w: 20, name: '力量附魔', target: 'card', desc: '伤害+50' },
+  { id: 'd_mult', w: 20, name: '魔力附魔', target: 'card', desc: '倍率+8' },
   { id: 'd_prism', w: 5, name: '法力附魔', target: 'card', desc: '倍率×1.5' },
   { id: 'd_e_atk', w: 20, name: '攻击锻造', target: 'equip', desc: '伤害 +50' },
   { id: 'd_e_mult', w: 20, name: '魔力锻造', target: 'equip', desc: '倍率 +8' },
