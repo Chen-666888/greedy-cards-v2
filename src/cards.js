@@ -1,5 +1,5 @@
-import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=467';
-import { SAFE_INT } from './num.js?v=467';
+import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=468';
+import { SAFE_INT } from './num.js?v=468';
 
 // 牌型：基础点数/倍率 + 每级成长（用户 2026-11-28 表）
 export const HAND_TYPES = [
@@ -158,29 +158,36 @@ export function scoreHand(cards, opts = {}) {
   }
   ctx.destroyPlay = playD;
 
-  // —— 装备特效（计分阶段） ——
-  let itemX = 1;   // 乘算区（相乘）
-  let itemAdd = 0; // 加算区（累加后与乘算区相乘）
-  const itemTotal = () => itemX * (1 + itemAdd);
+  // —— 手牌阶段的乘倍率（贴纸/边框），立即作用在当前倍率上 ——
+  for (const c of scoredCards) if (c.stickers.includes('prism')) mult *= 1.5;
+  for (const c of hand) {
+    if (c.stickers.includes('steel')) mult *= 1.5;
+    if (c.stickers.includes('lucky')) {
+      if (rnd() < 1 / 5) mult += 15;
+      if (rnd() < 1 / 10) gold += 5;
+    }
+  }
+  for (const c of scoredCards) if (c.stickers.includes('broken')) mult *= 2;
+
+  // —— 装备特效（计分阶段）：按装备顺序，依次作用在当前结果上 ——
   const mods = opts.itemMods || [];
   const rnd2 = opts.rnd || Math.random;
   if (mods.length) {
     const luckyN = () => scoredCards.filter(c => (c.stickers || []).includes('lucky')).length;
     for (const m of mods) {
-      const eqChips0 = chips, eqMult0 = mult, eqX0 = itemTotal();
+      const eqChips0 = chips, eqMult0 = mult;
       if (m.card) {
         let n = 0;
         for (const c of scoredCards) if (cardMatch(c, m.card)) n++;
         if (!n) continue;
-        const c0 = chips, m0 = mult, x0 = itemTotal();
         if (m.chips) chips += m.chips * n;
         if (m.mult) mult += m.mult * n;
         if (m.gold) {
           if (m.prob) { for (let i = 0; i < n; i++) if (rnd2() < m.prob) gold += m.gold; }
           else gold += m.gold * n;
         }
-        if (m.xmult) { for (let i = 0; i < n; i++) if (!m.prob || rnd2() < m.prob) itemX *= m.xmult; }
-        if (trace) trace.push({ t: 'equip', src: m.src || '装备', dChips: chips - c0, dMult: mult - m0, xBefore: x0, xAfter: itemTotal(), chips, mult });
+        if (m.xmult) { for (let i = 0; i < n; i++) if (!m.prob || rnd2() < m.prob) mult *= m.xmult; }
+        if (trace) trace.push({ t: 'equip', src: m.src || '装备', dChips: chips - eqChips0, dMult: mult - eqMult0, xBefore: eqMult0, xAfter: mult, chips, mult });
         continue;
       }
       let ok = true;
@@ -202,7 +209,7 @@ export function scoreHand(cards, opts = {}) {
       if (!special) {
         if (m.chips) chips += m.chips;
         if (m.mult) mult += m.mult;
-        if (m.xmult) itemX *= m.xmult;
+        if (m.xmult) mult *= m.xmult;
         if (m.gold) gold += m.gold;
       }
       if (m.decay) chips += m.decay.base - m.decay.step * (ctx.playsFloor || 0);
@@ -210,19 +217,19 @@ export function scoreHand(cards, opts = {}) {
       if (m.perRound) chips += m.perRound * (ctx.rounds || 0);
       if (m.random) mult += Math.floor(rnd2() * (m.random + 1));
       if (m.handRank) mult += (ctx.hand || []).filter(c => c.rank === m.handRank).length * m.mult;
-      if (m.luckyX) itemAdd += m.luckyX * luckyN();
+      if (m.luckyX) mult += m.luckyX * luckyN();
       if (m.perDraw) chips += m.perDraw * (ctx.drawCount || 0);
       if (m.perMissing) mult += m.perMissing * Math.max(0, (ctx.deckBase || 54) - (ctx.deckSize || 0));
-      if (m.emptySlots) itemAdd += m.emptySlots * (ctx.emptySlots || 0);
+      if (m.emptySlots) mult += m.emptySlots * (ctx.emptySlots || 0);
       if (m.goldPer) mult += Math.floor((ctx.gold || 0) / m.goldPer) * (m.mult || 0);
       if (m.minCard) { const vals = (ctx.hand || []).map(c => c.rank === 'A' ? 10 : c.value); if (vals.length) mult += m.minCard * Math.min.apply(null, vals); }
       if (m.leftSell) mult += (ctx.leftSell || 0);
-      if (m.destroyEven) itemAdd += m.destroyEven * (m.held ? m.held.destroyEven : ((ctx.destroyPlay && ctx.destroyPlay.even) || 0));
-      if (m.destroyOdd) itemAdd += m.destroyOdd * (m.held ? m.held.destroyOdd : ((ctx.destroyPlay && ctx.destroyPlay.odd) || 0));
-      if (m.destroyBroken) itemAdd += m.destroyBroken * (m.held ? m.held.destroyBroken : ((ctx.destroyPlay && ctx.destroyPlay.broken) || 0));
-      if (m.typeUps) itemAdd += m.typeUps * (m.held ? m.held.typeUps : (ctx.typeUps || 0));
-      if (m.cardsAdded) itemAdd += m.cardsAdded * (m.held ? m.held.cardsAdded : (ctx.cardsAdded || 0));
-      if (m.steelCards) itemAdd += m.steelCards * (ctx.steelCards || 0);
+      if (m.destroyEven) mult += m.destroyEven * (m.held ? m.held.destroyEven : ((ctx.destroyPlay && ctx.destroyPlay.even) || 0));
+      if (m.destroyOdd) mult += m.destroyOdd * (m.held ? m.held.destroyOdd : ((ctx.destroyPlay && ctx.destroyPlay.odd) || 0));
+      if (m.destroyBroken) mult += m.destroyBroken * (m.held ? m.held.destroyBroken : ((ctx.destroyPlay && ctx.destroyPlay.broken) || 0));
+      if (m.typeUps) mult += m.typeUps * (m.held ? m.held.typeUps : (ctx.typeUps || 0));
+      if (m.cardsAdded) mult += m.cardsAdded * (m.held ? m.held.cardsAdded : (ctx.cardsAdded || 0));
+      if (m.steelCards) mult += m.steelCards * (ctx.steelCards || 0);
       if (m.equipCount) mult += m.equipCount * (ctx.equipCount || 0);
       if (m.straightPlays) chips += m.straightPlays * (m.held ? m.held.straightPlays : (ctx.straightPlays || 0));
       if (m.valGold) {
@@ -236,25 +243,25 @@ export function scoreHand(cards, opts = {}) {
       }
       if (m.valSuitX) {
         const vs2 = (ctx.val && ctx.val.suit) || null;
-        if (vs2) { const n4 = scoredCards.filter(c => c.suit === vs2).length; for (let i = 0; i < n4; i++) itemX *= m.valSuitX; }
+        if (vs2) { const n4 = scoredCards.filter(c => c.suit === vs2).length; for (let i = 0; i < n4; i++) mult *= m.valSuitX; }
       }
-      if (m.scoredCount) { if ((m.held ? m.held.scoredCount : (ctx.scoredCount || 0)) >= m.scoredCount) itemX *= m.xmult; }
+      if (m.scoredCount) { if ((m.held ? m.held.scoredCount : (ctx.scoredCount || 0)) >= m.scoredCount) mult *= m.xmult; }
       if (m.refreshGrow) mult += m.refreshGrow * (m.refreshN || 0);
       if (m.goldPts) chips += m.goldPts * (ctx.gold || 0);
-      if (m.purpleX) itemAdd += m.purpleX * (ctx.purpleCount || 0);
-      if (m.handRankX) { const n2 = (ctx.hand || []).filter(c => c.rank === m.handRankX).length; for (let i = 0; i < n2; i++) itemX *= m.per; }
+      if (m.purpleX) mult += m.purpleX * (ctx.purpleCount || 0);
+      if (m.handRankX) { const n2 = (ctx.hand || []).filter(c => c.rank === m.handRankX).length; for (let i = 0; i < n2; i++) mult *= m.per; }
       if (m.boughtAny) {
         const total = m.held ? m.held.boughtAny : Object.keys(ctx.bought || {}).reduce((a2, k) => a2 + ctx.bought[k], 0);
-        itemAdd += m.boughtAny * total;
+        mult += m.boughtAny * total;
       }
       if (m.bought) {
         const n = m.held ? (m.held.bought[m.bought] || 0) : ((ctx.bought || {})[m.bought] || 0);
         if (m.chips) chips += m.chips * n;
         if (m.mult) mult += m.mult * n;
-        if (m.xmult) itemAdd += m.xmult * n;
+        if (m.xmult) mult += m.xmult * n;
       }
-      if (trace && (chips !== eqChips0 || mult !== eqMult0 || itemX !== eqX0)) {
-        trace.push({ t: 'equip', src: m.src || '装备', dChips: chips - eqChips0, dMult: mult - eqMult0, xBefore: eqX0, xAfter: itemTotal(), chips, mult });
+      if (trace && (chips !== eqChips0 || mult !== eqMult0)) {
+        trace.push({ t: 'equip', src: m.src || '装备', dChips: chips - eqChips0, dMult: mult - eqMult0, xBefore: eqMult0, xAfter: mult, chips, mult });
       }
     }
   }
@@ -270,11 +277,11 @@ export function scoreHand(cards, opts = {}) {
   }
   for (const m of mods) {
     if (m.rank2Grow) chips += m.rank2Grow * (m.rank2N || 0);
-    if (m.brokenGrow) itemAdd += m.brokenGrow * (m.brokenN || 0);
+    if (m.brokenGrow) mult += m.brokenGrow * (m.brokenN || 0);
     if (m.fourPlay && (m.sizeEq == null || cards.length === m.sizeEq)) chips += m.fourPlay * (m.fourN || 0);
-    if (m.luckyGrow) itemAdd += m.luckyGrow * (m.luckyN || 0);
-    if (m.stickerGrow) itemAdd += m.stickerGrow * (m.stickerN || 0);
-    if (m.deckOver) itemAdd += m.deckOver * Math.max(0, (ctx.deckSize || 0) - 54);
+    if (m.luckyGrow) mult += m.luckyGrow * (m.luckyN || 0);
+    if (m.stickerGrow) mult += m.stickerGrow * (m.stickerN || 0);
+    if (m.deckOver) mult += m.deckOver * Math.max(0, (ctx.deckSize || 0) - 54);
   }
   const extraC0 = chips, extraM0 = mult;
   chips += (opts.pts || 0) + (opts.weakPts || 0) * weakCount;
@@ -282,41 +289,27 @@ export function scoreHand(cards, opts = {}) {
   const weakMult = 1 + 0.1 * weakCount;
   const recycleMult = allScore ? 1 : 1 + 0.1 * ((opts.recycle || 0) + recycled.length);
   const eqWeak = opts.weakMult || 1, eqX = opts.eqXmult || 1;
-  let xmult = weakMult * recycleMult * eqWeak * eqX * itemTotal();
-  if (trace) trace.push({ t: 'xmult', xmult, chips, mult, weakMult, recycleMult, eqWeak, eqX, itemX: itemTotal() });
+  let xmult = weakMult * recycleMult * eqWeak * eqX;
+  if (trace) trace.push({ t: 'xmult', xmult, chips, mult, weakMult, recycleMult, eqWeak, eqX });
   if (trace && destroy.length) trace.push({ t: 'destroy', uids: destroy.slice() });
-  for (const c of scoredCards) if (c.stickers.includes('prism')) xmult *= 1.5;
-  for (const c of hand) {
-    if (c.stickers.includes('steel')) xmult *= 1.5;
-    if (c.stickers.includes('lucky')) {
-      if (rnd() < 1 / 5) mult += 15;
-      if (rnd() < 1 / 10) gold += 5;
-    }
-  }
-  for (const c of scoredCards) if (c.stickers.includes('broken')) xmult *= 2;
 
 
   // 精确结算：把倍率拆成整数分子/分母，超出安全整数时走 BigInt
   const recycleFac = allScore ? 0 : ((opts.recycle || 0) + recycled.length); // 一方通行：回收倍率失效
   const fac = [{ n: 10 + weakCount, d: 10 }, { n: 10 + recycleFac, d: 10 }];
-  for (const c of scoredCards) if (c.stickers.includes('prism')) fac.push({ n: 15, d: 10 });
-  for (const c of hand) if (c.stickers.includes('steel')) fac.push({ n: 15, d: 10 });
-  for (const c of scoredCards) if (c.stickers.includes('broken')) fac.push({ n: 2, d: 1 });
   if (eqWeak !== 1) fac.push({ n: Math.round(eqWeak * 100), d: 100 });
   if (eqX !== 1) fac.push({ n: Math.round(eqX * 100), d: 100 });
   let approx = chips * mult;
   for (const f of fac) approx = approx * f.n / f.d;
-  approx *= itemX;
   let exact = null;
   let total;
   if (approx <= SAFE_INT) {
     total = Math.floor(approx);
   } else {
-    let bn = BigInt(chips) * BigInt(mult);
-    let bd = 1n;
+    // 倍率可能是小数，统一放大 1000 倍做整数运算
+    let bn = BigInt(Math.round(chips * 1000)) * BigInt(Math.round(mult * 1000));
+    let bd = 1000000n;
     for (const f of fac) { bn *= BigInt(f.n); bd *= BigInt(f.d); }
-    bn *= BigInt(Math.round(itemX * 1000));
-    bd *= 1000n;
     exact = bn / bd;
     total = Number(exact);
     if (!Number.isFinite(total)) total = Number.MAX_VALUE;

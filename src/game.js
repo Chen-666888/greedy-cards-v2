@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=467';
-import { CFG, SUITS, RANKS } from './config.js?v=467';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=467';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=467';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=467';
+import { fmtNum } from './num.js?v=468';
+import { CFG, SUITS, RANKS } from './config.js?v=468';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=468';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=468';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=468';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -93,12 +93,26 @@ function makeField(floor, kind) {
 /** 装备在计分阶段的加成：物品 mods + 上下文 */
 export function eqScoreSetup(st, cards, evKey) {
   const heldNow = (it) => (it.scope === 'held' && it.g && it.g.snap ? heldNowOf(st, it) : null);
-  const mods = (st.equipped || []).filter(Boolean).reduce((a, it) => {
+  const mods = [];
+  for (const it of (st.equipped || []).filter(Boolean)) {
     const h = heldNow(it);
     const g = (it.g && it.g.held) || {};
     const extra = { fourN: g.fourPlay || 0, luckyN: g.luckyGrow || 0, stickerN: g.stickerGrow || 0, rank2N: g.rank2 || 0, evenN: g.evenGrow || 0, oddN: g.oddGrow || 0, brokenN: g.brokenGrow || 0, refreshN: g.refreshGrow || 0 };
-    return a.concat((it.mods || []).map(m => Object.assign({ src: it.name }, m, extra, h ? { held: h } : {})));
-  }, []);
+    // 装备自带的基础点数/倍率也按槽位顺序参与结算
+    if (it.pts) mods.push(Object.assign({ src: it.name, chips: it.pts }, extra, h ? { held: h } : {}));
+    if (it.mult) mods.push(Object.assign({ src: it.name, mult: it.mult }, extra, h ? { held: h } : {}));
+    if (it.gold) mods.push(Object.assign({ src: it.name, gold: it.gold }, extra, h ? { held: h } : {}));
+    for (const k in (it.stat || {})) {
+      if (k === 'pts') mods.push(Object.assign({ src: it.name, chips: it.stat[k] }, extra, h ? { held: h } : {}));
+      else if (k === 'mult') mods.push(Object.assign({ src: it.name, mult: it.stat[k] }, extra, h ? { held: h } : {}));
+      else if (k === 'gold') mods.push(Object.assign({ src: it.name, gold: it.stat[k] }, extra, h ? { held: h } : {}));
+    }
+    if (it.extra) {
+      if (it.extra.pts) mods.push(Object.assign({ src: it.name, chips: it.extra.pts }, extra, h ? { held: h } : {}));
+      if (it.extra.mult) mods.push(Object.assign({ src: it.name, mult: it.extra.mult }, extra, h ? { held: h } : {}));
+    }
+    for (const m of (it.mods || [])) mods.push(Object.assign({ src: it.name }, m, extra, h ? { held: h } : {}));
+  }
   const key = evKey || (cards.length ? evaluateHand(cards).key : 'high');
   const eqCount = (st.equipped || []).filter(Boolean).length;
   return {
@@ -518,7 +532,7 @@ export function playSelected(st) {
   }
   const setup = eqScoreSetup(st, cards, evKey);
   const scoreTrace = [];
-  const res = scoreHand(cards, { level, banSuit, hand: st.hand, recycle: recycleTotal, multAdd: eqs.mult, typeMult: eqs.typeMult, weakSuit: st.enemy && st.enemy.weak, pts: eqs.pts, weakPts: eqs.weakPts, weakMult: eqs.weakMult, eqXmult: eqs.xmult * taxX, allScore: eqs.allScore, itemMods: setup.itemMods, ctx: setup.ctx, trace: scoreTrace, commit: true });
+  const res = scoreHand(cards, { level, banSuit, hand: st.hand, recycle: recycleTotal, multAdd: 0, typeMult: eqs.typeMult, weakSuit: st.enemy && st.enemy.weak, pts: 0, weakPts: eqs.weakPts, weakMult: eqs.weakMult, eqXmult: eqs.xmult * taxX, allScore: eqs.allScore, itemMods: setup.itemMods, ctx: setup.ctx, trace: scoreTrace, commit: true });
 
   // —— 场地：牌型限制 ——
   const f = st.field;
