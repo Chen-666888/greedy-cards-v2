@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=477';
-import { CFG, SUITS, RANKS } from './config.js?v=477';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=477';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=477';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=477';
+import { fmtNum } from './num.js?v=478';
+import { CFG, SUITS, RANKS } from './config.js?v=478';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=478';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=478';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=478';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -29,7 +29,7 @@ const FIELD_BOSS = ['ban', 'meme', 'curse', 'curse2', 'curseX', 'repeatBan', 'si
 export const FIELD_NAMES = {
   ban: '禁令', meme: '迷因', curse: '血源诅咒', curse2: '血源诅咒·超', curseX: '血源诅咒·改', repeatBan: '圣斗士',
   singleType: '理想乡', forceSelect: '十二试炼', flip1: '离谱·超', flip2: '离谱·改', flip4: '离谱',
-  gamble: '孤注一掷', miser: '守财奴', hades: '冥王的注视', fiveOnly: '五芒星',
+  gamble: '时间刺客', miser: '守财奴', hades: '冥王的注视', fiveOnly: '五芒星',
 };
 /** 按 key 生成场地（开发者手动控制用） */
 export function buildField(id, suitOverride) {
@@ -41,13 +41,13 @@ export function buildField(id, suitOverride) {
     case 'curse': return { kind: 'curse', ratio: 0.5, text: '血源诅咒：敌人血量 +50%' };
     case 'curse2': return { kind: 'curse', ratio: 1, text: '血源诅咒·超：敌人血量 +100%' };
     case 'curseX': return { kind: 'curse', ratio: 1.5, text: '血源诅咒·改：敌人血量 +150%' };
-    case 'repeatBan': return { kind: 'repeatBan', text: '圣斗士：重复牌型无法造成伤害' };
+    case 'repeatBan': return { kind: 'repeatBan', text: '圣斗士：所有牌型等级提升至最高，但重复牌型无法造成伤害' };
     case 'singleType': return { kind: 'singleType', text: '理想乡：本层只能打出一种牌型' };
     case 'forceSelect': return { kind: 'forceSelect', text: '十二试炼：1 张牌会被强制选中' };
-    case 'flip1': return { kind: 'flip', n: 3, text: '离谱·超：出牌 3 次后，抽到的牌全部翻面' };
-    case 'flip2': return { kind: 'flip', n: 4, text: '离谱·改：出牌 4 次后，抽到的牌全部翻面' };
-    case 'flip4': return { kind: 'flip', n: 5, text: '离谱：出牌 5 次后，抽到的牌全部翻面' };
-    case 'gamble': return { kind: 'gamble', text: '孤注一掷：本层只有 1 回合' };
+    case 'flip1': return { kind: 'flip', p: 0.25, text: '离谱·超：抽牌时 25% 概率抽到翻面牌' };
+    case 'flip2': return { kind: 'flip', p: 0.5, text: '离谱·改：抽牌时 50% 概率抽到翻面牌' };
+    case 'flip4': return { kind: 'flip', p: 0.75, text: '离谱：抽牌时 75% 概率抽到翻面牌' };
+    case 'gamble': return { kind: 'gamble', minPlays: 5, minRounds: 3, text: '时间刺客：玩家回合数 -1（需单回合出牌≥5、回合≥3）' };
     case 'miser': return { kind: 'miser', text: '守财奴：击杀不再获得金币' };
     case 'hades': return { kind: 'hades', text: '冥王的注视：放在第一格的装备失效' };
     case 'fiveOnly': return { kind: 'fiveOnly', text: '五芒星：出牌不足 5 张无法计分' };
@@ -77,13 +77,13 @@ function makeField(floor, kind) {
     case 'curse': return { kind: 'curse', ratio: 0.5, text: '血源诅咒：敌人血量 +50%' };
     case 'curse2': return { kind: 'curse', ratio: 1, text: '血源诅咒·超：敌人血量 +100%' };
     case 'curseX': return { kind: 'curse', ratio: 1.5, text: '血源诅咒·改：敌人血量 +150%' };
-    case 'repeatBan': return { kind: 'repeatBan', text: '圣斗士：重复牌型无法造成伤害' };
+    case 'repeatBan': return { kind: 'repeatBan', text: '圣斗士：所有牌型等级提升至最高，但重复牌型无法造成伤害' };
     case 'singleType': return { kind: 'singleType', text: '理想乡：本层只能打出一种牌型' };
     case 'forceSelect': return { kind: 'forceSelect', text: '十二试炼：1 张牌会被强制选中' };
-    case 'flip1': return { kind: 'flip', n: 3, text: '离谱·超：出牌 3 次后，抽到的牌全部翻面' };
-    case 'flip2': return { kind: 'flip', n: 4, text: '离谱·改：出牌 4 次后，抽到的牌全部翻面' };
-    case 'flip4': return { kind: 'flip', n: 5, text: '离谱：出牌 5 次后，抽到的牌全部翻面' };
-    case 'gamble': return { kind: 'gamble', text: '孤注一掷：本层只有 1 回合' };
+    case 'flip1': return { kind: 'flip', p: 0.25, text: '离谱·超：抽牌时 25% 概率抽到翻面牌' };
+    case 'flip2': return { kind: 'flip', p: 0.5, text: '离谱·改：抽牌时 50% 概率抽到翻面牌' };
+    case 'flip4': return { kind: 'flip', p: 0.75, text: '离谱：抽牌时 75% 概率抽到翻面牌' };
+    case 'gamble': return { kind: 'gamble', minPlays: 5, minRounds: 3, text: '时间刺客：玩家回合数 -1（需单回合出牌≥5、回合≥3）' };
     case 'miser': return { kind: 'miser', text: '守财奴：击杀不再获得金币' };
     case 'hades': return { kind: 'hades', text: '冥王的注视：放在第一格的装备失效' };
     case 'fiveOnly': return { kind: 'fiveOnly', text: '五芒星：出牌不足 5 张无法计分' };
@@ -356,7 +356,10 @@ export function startFloor(st, floor) {
   let field = makeField(globalFloor, cfg.kind);
   if (field && (st.equipped || []).some(it => it && it.noField)) field = null;
   st.field = field;
-  if (field && field.kind === 'gamble') st.rounds = 1;
+  if (field && field.kind === 'gamble') {
+    if (st.playsLeft >= (field.minPlays || 5) && st.rounds >= (field.minRounds || 3)) st.rounds = Math.max(1, st.rounds - 1);
+    else st.field = null; // 条件不满足，本层不生效
+  }
   const FIXED_CYCLES = 10;
   let m;
   if (st.cycle <= FIXED_CYCLES) {
@@ -410,7 +413,9 @@ export function refill(st) {
       st.drawPile = shuffle(st.discardPile.slice());
       st.discardPile = [];
     }
-    st.hand.push(st.drawPile.pop());
+    const drawn = st.drawPile.pop();
+    if (st.field && st.field.kind === 'flip' && drawn) drawn.flipped = Math.random() < (st.field.p || 0);
+    st.hand.push(drawn);
   }
 }
 
@@ -490,7 +495,13 @@ export function playSelected(st) {
   for (const it of st.equipped || []) if (it && it.chanceLevel && Math.random() < it.chanceLevel) upType();
   // 系统升级：每场战斗首次计分时升级该牌型
   if ((st.playsFloor || 0) === 0) for (const it of st.equipped || []) if (it && it.firstUp) { upType(); break; }
-  const level = (st.types[evKey] || { level: 1 }).level;
+  let level = (st.types[evKey] || { level: 1 }).level;
+  if (st.field && st.field.kind === 'repeatBan') {
+    // 圣斗士：所有牌型等级提升至当前最高
+    let mx = 1;
+    for (const k of Object.keys(st.types || {})) mx = Math.max(mx, (st.types[k] && st.types[k].level) || 1);
+    level = mx;
+  }
   const eqs = equipStats(st);
   const banSuit = st.field && st.field.kind === 'ban' ? st.field.suit : null;
   // 扣税条例：打出的贴纸牌移除贴纸，每张换 0.1 倍率

@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=477';
-import { CFG, SUITS } from './config.js?v=477';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=477';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=477';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=477';
+import { fmtNum } from './num.js?v=478';
+import { CFG, SUITS } from './config.js?v=478';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=478';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=478';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=478';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -433,7 +433,7 @@ function isHiddenCard(c) {
   const f = st.field;
   if (!f) return false;
   if (f.kind === 'meme') return f.suit === c.suit;
-  if (f.kind === 'flip') return (st.playsFloor || 0) >= f.n;
+  if (f.kind === 'flip') return !!c.flipped;
   return false;
 }
 function fieldBlockMsg(cards) {
