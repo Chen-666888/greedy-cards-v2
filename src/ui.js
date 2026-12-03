@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=459';
-import { CFG, SUITS } from './config.js?v=459';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=459';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=459';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=459';
+import { fmtNum } from './num.js?v=460';
+import { CFG, SUITS } from './config.js?v=460';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=460';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=460';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=460';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -633,9 +633,9 @@ function openBag() {
         <button class="mini sellbtn" data-sell="${i}" ${e.bound ? 'disabled' : ''}>${e.bound ? '已绑定' : `出售 ${e.sell != null ? e.sell : 1} 金`}</button>
       </div>`;
     }).join('');
-    content = `<div class="bagrow">${rows || '<div class="eqline empty">还没有装备</div>'}</div>`;
+    content = `<div class="bagrow"><button class="mini" id="bagCodexEquip">装备图鉴</button></div><div class="bagrow">${rows || '<div class="eqline empty">还没有装备</div>'}</div>`;
   }
-  else if (bagTab === 'charm') content = `<div class="bagrow">${charms.map(c => `<b>${c.name}</b> · ${c.desc}`).join('<br>') || '空'}</div>`;
+  else if (bagTab === 'charm') content = `<div class="bagrow"><button class="mini" id="bagCodexCharm">护符图鉴</button></div><div class="bagrow">${charms.map(c => `<b>${c.name}</b> · ${c.desc}`).join('<br>') || '空'}</div>`;
   else if (bagTab === 'type') content = `<table class="htab"><tr><th>牌型等级</th><th>出牌次数</th><th>伤害×倍率</th></tr>${typeRows}</table>`;
   else if (bagTab === 'stats') content = statsHtml();
   else content = `<div class="bagdeck"><div class="dhead"><span>${bagView === 'cur' ? '当前牌库一览' : '完整牌库一览'}</span><button class="mini" id="bagSwap">切换牌库</button></div>${bagDeckHtml(st)}</div>`;
@@ -810,6 +810,34 @@ function drawInAnimation(handBefore) {
       el.classList.add('drawin');
     }
   });
+}
+function escapeHtml(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function openCodex(kind) {
+  const tierCn = { blue: '蓝', purple: '紫', gold: '金' };
+  const title = document.getElementById('codexTitle');
+  const body = document.getElementById('codexBody');
+  if (kind === 'charm') {
+    title.textContent = `护符图鉴（${CHARMS.length}）`;
+    body.innerHTML = CHARMS.map(c => `<div class="codexrow"><b>${c.name}</b>${c.unique ? '<em class="cx">唯一</em>' : '<em class="cx">可重复</em>'}<span>${escapeHtml(c.desc)}</span></div>`).join('');
+  } else {
+    title.textContent = `装备图鉴（${SPECIAL_EQUIPS.length}）`;
+    const order = { gold: 0, purple: 1, blue: 2 };
+    const list = SPECIAL_EQUIPS.slice().sort((a, b) => (order[a.tier] - order[b.tier]) || a.name.localeCompare(b.name));
+    body.innerHTML = list.map(e => `<div class="codexrow"><b>${e.name}</b><em class="ct ${e.tier}">${tierCn[e.tier] || '紫'}</em><em class="cx">${equipScope(e)}</em><span>${escapeHtml(e.desc || '')}</span></div>`).join('');
+  }
+  document.getElementById('codex').classList.add('on');
+}
+function openCharmList() {
+  const owned = st.charms || [];
+  const body = document.getElementById('charmBody');
+  body.innerHTML = CHARMS.map(c => {
+    const n = owned.filter(x => x === c.id).length;
+    return `<div class="codexrow"><b>${c.name}</b><em class="cx">${n ? '已有 ' + n : ''}</em>
+      <button class="mini" data-addcharm="${c.id}">添加</button>
+      ${n ? `<button class="mini" data-delcharm="${c.id}">移除</button>` : ''}
+      <span>${escapeHtml(c.desc)}</span></div>`;
+  }).join('');
+  document.getElementById('charmlist').classList.add('on');
 }
 function openLogPanel() {
   const list = (st.log || []).slice(0, 30).map((x, i) => `<div class="logitem"><span>${i + 1}</span><em>${x}</em></div>`).join('') || '<div class="dline empty">还没有记录</div>';
@@ -1282,6 +1310,32 @@ document.addEventListener('click', ev => {
     st.gold = CFG.START_GOLD;
     render(); openDev(); toast('已重置');
     return;
+  }
+  if (ev.target.id === 'codexClose') { document.getElementById('codex').classList.remove('on'); return; }
+  if (ev.target.id === 'charmClose') { document.getElementById('charmlist').classList.remove('on'); return; }
+  if (ev.target.id === 'bagCodexEquip') { openCodex('equip'); return; }
+  if (ev.target.id === 'bagCodexCharm') { openCodex('charm'); return; }
+  if (ev.target.id === 'dvCharm') { openCharmList(); return; }
+  if (ev.target.id === 'charmClear') {
+    if (!confirm('清空当前所有护符？')) return;
+    st.charms = [];
+    openCharmList(); render(); return;
+  }
+  const addC = ev.target.closest('[data-addcharm]');
+  if (addC) {
+    const ch = CHARMS.find(c => c.id === addC.dataset.addcharm);
+    if (!ch) return;
+    st.charms = st.charms || [];
+    if (ch.unique && st.charms.includes(ch.id)) { toast('这个护符是唯一的'); return; }
+    st.charms.push(ch.id);
+    openCharmList(); render(); return;
+  }
+  const delC = ev.target.closest('[data-delcharm]');
+  if (delC) {
+    const id2 = delC.dataset.delcharm;
+    const idx2 = (st.charms || []).indexOf(id2);
+    if (idx2 >= 0) st.charms.splice(idx2, 1);
+    openCharmList(); render(); return;
   }
   if (ev.target.id === 'helpBtn') { document.getElementById('help').classList.add('on'); return; }
   if (ev.target.id === 'helpClose') { document.getElementById('help').classList.remove('on'); return; }

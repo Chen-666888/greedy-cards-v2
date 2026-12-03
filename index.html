@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-store">
 <meta http-equiv="Pragma" content="no-cache">
 <title>贪婪洞窟 · 坑特牌 v2</title>
-<link rel="stylesheet" href="style.css?v=459">
+<link rel="stylesheet" href="style.css?v=460">
 </head>
 <body>
 <header id="hud"></header>
@@ -70,9 +70,19 @@
   <div class="dbtns"><button id="dvApply" class="big ok">应用</button><button id="dvSave" class="big">保存</button></div>
   <div class="dbtns"><button id="dvFieldApply" class="big">应用场地</button></div>
   <div class="dbtns"><button id="dvDeck" class="big">编辑牌库</button><button id="dvEq" class="big">装备列表</button></div>
-  <div class="dbtns"><button id="dvHt" class="big">牌型数值</button></div>
+  <div class="dbtns"><button id="dvHt" class="big">牌型数值</button><button id="dvCharm" class="big">护符列表</button></div>
   <div class="dbtns"><button id="dvReset" class="big no">重置全部修改</button><button id="dvClose" class="big">关闭</button></div>
   </div>
+</div></div>
+<div id="codex" class="ov"><div class="ovbox dbox">
+  <h3 id="codexTitle">图鉴</h3>
+  <div class="codexlist" id="codexBody"></div>
+  <button id="codexClose" class="big ok">关闭</button>
+</div></div>
+<div id="charmlist" class="ov"><div class="ovbox dbox">
+  <h3>护符列表（开发者）</h3>
+  <div class="codexlist" id="charmBody"></div>
+  <div class="dbtns"><button id="charmClear" class="big no">清空护符</button><button id="charmClose" class="big">关闭</button></div>
 </div></div>
 <div id="shopinfo" class="ov"><div class="ovbox dbox">
   <h3>商店总览</h3>
@@ -125,6 +135,6 @@
   <button id="logClose" class="big ok">关闭</button>
 </div></div>
 <div id="dead"><div><h3>回合耗尽</h3><button id="revive">复活（回本层入口）</button><button id="restart2">再来一局</button></div></div>
-<script type="module" src="src/ui.js?v=459"></script>
+<script type="module" src="src/ui.js?v=460"></script>
 </body>
 </html>
