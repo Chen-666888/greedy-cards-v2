@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=474';
-import { CFG, SUITS, RANKS } from './config.js?v=474';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=474';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=474';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=474';
+import { fmtNum } from './num.js?v=475';
+import { CFG, SUITS, RANKS } from './config.js?v=475';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=475';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=475';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=475';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -370,6 +370,7 @@ export function startFloor(st, floor) {
   const h = Math.round(base * mult * (hasCharm(st, 'nail') ? 0.8 : 1) * (field && field.ratio ? (1 + field.ratio) : 1));
   st.mons = [{ ...m, kind, hp: h, maxHp: h, dead: false }];
   st.battleScored = 0; st._battleStarted = false;
+  for (const c of st.deck || []) if (c.charge) c.charge = 0;
   st.shopBonus = 0;
   st.targetIdx = 0;
   st.enemy = { ...st.mons[0] };
