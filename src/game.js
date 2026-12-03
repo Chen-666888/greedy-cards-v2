@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=473';
-import { CFG, SUITS, RANKS } from './config.js?v=473';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=473';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=473';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=473';
+import { fmtNum } from './num.js?v=474';
+import { CFG, SUITS, RANKS } from './config.js?v=474';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=474';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=474';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=474';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -735,7 +735,7 @@ export function applyMod(st, mod, cards) {
     for (const c of cs) {
       normalizeCard(c);
       dropTags(c, STICKER_TAGS);
-      delete c.bonus; delete c.mult;
+      delete c.bonus; delete c.mult; delete c.charge; delete c.chargeUsed;
       if (mod.id === 'm_str') c.bonus = 20;
       if (mod.id === 'm_mult') c.mult = 3;
       if (mod.id === 'm_broken') c.stickers.push('broken');

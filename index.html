@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-store">
 <meta http-equiv="Pragma" content="no-cache">
 <title>贪婪洞窟 · 坑特牌 v2</title>
-<link rel="stylesheet" href="style.css?v=473">
+<link rel="stylesheet" href="style.css?v=474">
 </head>
 <body>
 <header id="hud"></header>
@@ -123,7 +123,8 @@
     <p>所以摆放顺序会影响结果：例如「+3 倍率」放在「×2 倍率」前面 = (基础+3)×2，反过来 = 基础×2+3。</p>
 
     <b>手牌改造</b>
-    <p>贴纸最多叠 2 层（破碎、法力贴纸 1 层），附魔每张牌只能有一种，边框决定卡面外观。</p>
+    <p>贴纸唯一：新贴纸会覆盖旧贴纸（连同旧贴纸的加成一起清掉）。附魔每张牌只能有一种，边框决定卡面外观。</p>
+    <p>改造花色、点数、复制只改对应的部分，不会动已有的贴纸、边框和附魔。</p>
     <p>蓄力贴纸：留在手牌里每回合 +10，打出时一次性结算并清零。</p>
     <p>破碎贴纸：计分时倍率×2，同时 1/2 概率摧毁该牌。</p>
 
@@ -154,6 +155,6 @@
   <button id="logClose" class="big ok">关闭</button>
 </div></div>
 <div id="dead"><div><h3>回合耗尽</h3><button id="revive">复活（回本层入口）</button><button id="restart2">再来一局</button></div></div>
-<script type="module" src="src/ui.js?v=473"></script>
+<script type="module" src="src/ui.js?v=474"></script>
 </body>
 </html>
