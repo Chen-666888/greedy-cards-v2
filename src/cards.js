@@ -1,5 +1,5 @@
-import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=463';
-import { SAFE_INT } from './num.js?v=463';
+import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=464';
+import { SAFE_INT } from './num.js?v=464';
 
 // 牌型：基础点数/倍率 + 每级成长（用户 2026-11-28 表）
 export const HAND_TYPES = [
@@ -139,12 +139,15 @@ export function scoreHand(cards, opts = {}) {
   // 破损贴纸：先确定本次摧毁，供摧毁计数类装备使用
   const destroy = [];
   const playD = { even: 0, odd: 0, broken: 0 };
+  // 偶数/奇数毁灭者：按“计分的破碎贴纸牌”计数（不论是否被摧毁）
+  for (const c of scoredCards) if (c.stickers.includes('broken')) {
+    if ((c.value || 0) % 2 === 0) playD.even++; else playD.odd++;
+  }
   for (const c of scoredCards) if (c.stickers.includes('broken') && rnd() < 0.5) destroy.push(c.uid);
   if (destroy.length) {
     for (const u of destroy) {
       const c = scoredCards.find(x => x.uid === u);
       if (!c) continue;
-      if ((c.value || 0) % 2 === 0) playD.even++; else playD.odd++;
       playD.broken++;
       if (ctx.destroy) {
         if ((c.value || 0) % 2 === 0) ctx.destroy.even = (ctx.destroy.even || 0) + 1;
@@ -258,7 +261,7 @@ export function scoreHand(cards, opts = {}) {
 
   const recycled = (opts.excludeNow || allScore) ? [] : cards.filter(c => !ev.scored.has(c.uid) && !c.dead && !c.invalid);
   if (trace) trace.push({ t: 'recycle', uids: recycled.map(c => c.uid) });
-  if (trace && destroy.length) trace.push({ t: 'destroy', uids: destroy.slice() });
+
   let weakCount = 0;
   if (opts.weakSuit) {
     for (const c of scoredCards) {
@@ -281,6 +284,7 @@ export function scoreHand(cards, opts = {}) {
   const eqWeak = opts.weakMult || 1, eqX = opts.eqXmult || 1;
   let xmult = weakMult * recycleMult * eqWeak * eqX * itemTotal();
   if (trace) trace.push({ t: 'xmult', xmult, chips, mult, weakMult, recycleMult, eqWeak, eqX, itemX: itemTotal() });
+  if (trace && destroy.length) trace.push({ t: 'destroy', uids: destroy.slice() });
   for (const c of scoredCards) if (c.stickers.includes('prism')) xmult *= 1.5;
   for (const c of hand) {
     if (c.stickers.includes('steel')) xmult *= 1.5;
