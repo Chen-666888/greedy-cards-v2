@@ -216,8 +216,8 @@ export const SPECIAL_EQUIPS = [
   { id: 'sp_book', name: '秘传书', price: 3, sell: 2, desc: '每拥有1张装备，倍率+3', mods: [{ equipCount: 3 }] },
   { id: 'sp_freefresh', name: '熟客优惠', price: 3, sell: 2, desc: '金币商店，每关可免费刷新1次', freeRefresh: true },
   { id: 'sp_destruct', name: '解构与重组', price: 4, sell: 3, desc: '每场战斗开始前摧毁右侧1件装备，售价×4加至本装备倍率', destructRebuild: 4 },
-  { id: 'sp_breakeven', scope: 'held', name: '偶数破坏者', price: 3, sell: 2, desc: '计分时被破损贴纸摧毁的偶数牌，每张永久倍率×1.0（需持有）', mods: [{ evenGrow: 1 }] },
-  { id: 'sp_breakodd', scope: 'held', name: '奇数毁灭者', price: 3, sell: 2, desc: '计分时被破损贴纸摧毁的奇数牌，每张永久倍率×1.0（需持有）', mods: [{ oddGrow: 1 }] },
+  { id: 'sp_breakeven', name: '偶数破坏者', price: 3, sell: 2, desc: '计分时被破损贴纸摧毁的偶数牌，每张获得倍率×1.0', mods: [{ destroyEven: 1 }] },
+  { id: 'sp_breakodd', name: '奇数毁灭者', price: 3, sell: 2, desc: '计分时被破损贴纸摧毁的奇数牌，每张获得倍率×1.0', mods: [{ destroyOdd: 1 }] },
   { id: 'sp_breakbroken', scope: 'held', name: '回收利用', price: 3, sell: 2, desc: '每摧毁1张破碎贴纸牌，永久倍率×0.3（需持有）', mods: [{ brokenGrow: 0.3 }] },
   { id: 'sp_valgold', name: '绘梦颜料', price: 3, sell: 2, desc: '每打出1张指定花色的牌，1/2 概率金币+1（每场重选花色）', mods: [{ valGold: { prob: 0.5, v: 1 } }] },
   { id: 'sp_valtype', name: '水银骰子', price: 3, sell: 2, desc: '每计分1次指定牌型，金币+1（每场重选牌型）', mods: [{ valTypeGold: 1 }] },
@@ -227,7 +227,7 @@ export const SPECIAL_EQUIPS = [
   { id: 'sp_diode', name: '二极管', price: 3, sell: 2, desc: '每计分1张A或9，倍率×2.0', mods: [{ card: { ranks: ['A', '9'] }, xmult: 2 }] },
   { id: 'sp_birth', scope: 'battle', name: '诞生', price: 4, sell: 3, desc: '累计计分 20 张牌后，获得倍率×5.0', mods: [{ scoredCount: 20, xmult: 5 }] },
   { id: 'sp_noskill', name: '网线终结者', price: 4, sell: 3, desc: '所有敌人失去技能效果（场地效果失效）', noField: true },
-  { id: 'sp_whale', name: '氪金的力量', price: 4, sell: 3, desc: '每在商店购买1次任意商品，获得倍率×0.3', mods: [{ boughtAny: 0.3 }] },
+  { id: 'sp_whale', scope: 'held', name: '氪金的力量', price: 4, sell: 3, desc: '每在商店购买1次任意商品，获得倍率×0.3', mods: [{ boughtAny: 0.3 }] },
 ];
 
 // 装备品质与价格：蓝 1 金、紫 2 金、金 3 金；出售价 = 价格-1（最低 1）
