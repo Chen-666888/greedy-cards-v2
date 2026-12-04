@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=495';
-import { CFG, SUITS } from './config.js?v=495';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=495';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=495';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=495';
+import { fmtNum } from './num.js?v=496';
+import { CFG, SUITS } from './config.js?v=496';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=496';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=496';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=496';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -821,7 +821,7 @@ function playerInfo(silent) {
   try { localStorage.setItem('ktp2_player', JSON.stringify(p)); } catch (e) {}
   return p;
 }
-function submitScore(silent) {
+function submitScore(silent, notify) {
   const p = playerInfo(silent);
   if (!p) return;
   const floor = (st.cycle - 1) * 12 + st.floor;
@@ -850,8 +850,11 @@ function submitScore(silent) {
   }
   fetch('/api/score', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: p.id, name: p.name, hit, floor, cycle: st.cycle, elapsed, ver, snap, equip: equipNames, topType }) })
     .then(r => r.json())
-    .then(d => { if (!silent) toast(d.ok ? (d.flag ? '已上传（数据存疑，暂不进榜）' : '成绩已上传') : (d.msg || '上传失败')); })
-    .catch(() => { if (!silent) toast('网络异常，上传失败'); });
+    .then(d => {
+      if (!silent || notify) toast(d.ok ? (d.flag ? '成绩已上传（数据存疑，暂不进榜）' : `本局成绩已上传：第 ${floor} 层 · ${fmtNum(hit)}`) : (d.msg || '上传失败'));
+      if (!d.ok) st.scorePending = true;
+    })
+    .catch(() => { if (!silent || notify) toast('网络异常，成绩未上传（可稍后手动上传）'); st.scorePending = true; });
 }
 function openMeta(tab) {
   metaTab = tab || 'a';
@@ -1400,7 +1403,7 @@ function render() {
   }
   const deadEl = document.getElementById('dead');
   if (deadEl) deadEl.classList.toggle('on', st.phase === 'dead');
-  if (st.phase === 'dead' && !st.runSubmitted) { st.runSubmitted = true; try { submitScore(true); } catch (e) {} }
+  if (st.phase === 'dead' && !st.runSubmitted) { st.runSubmitted = true; try { submitScore(false, true); } catch (e) {} }
   const vic = document.getElementById('victory');
   vic.classList.toggle('on', st.phase === 'victory');
   if (st.phase === 'victory' && st.victory) {
@@ -1881,7 +1884,7 @@ document.addEventListener('click', ev => {
   if (ev.target.id === 'restart') {
     if (!confirm('重开会清空当前存档，确定？')) return;
     if (!confirm('再次确认：重开会放弃当前进度，无法撤销。要继续吗？')) return;
-    if (!st.runSubmitted) { st.runSubmitted = true; try { submitScore(true); } catch (e) {} }
+    if (!st.runSubmitted) { st.runSubmitted = true; try { submitScore(false, true); } catch (e) {} }
     if (loadMeta().relic && (st.equipped || []).filter(Boolean).length) { openRelicPick('restart'); return; }
     clearSave(); st = newRun(); applyRelic(st); startGold(st); applyMeta(st); st.gold += (st.metaGold || 0); render(); showStart(null); return;
   }
