@@ -49,7 +49,7 @@ export async function onRequestPost({ request, env }) {
       let list = [];
       try { const raw = await env.FEEDBACK.get(key); if (raw) list = JSON.parse(raw); } catch (e) {}
       const old = list.find(x => x.id === id);
-      if (old) { if (scoreFn(rec) > scoreFn(old)) Object.assign(old, rec); }
+      if (old) { const better = scoreFn(rec) > scoreFn(old); Object.assign(old, rec); if (!better) old.hit = Math.max(old.hit, rec.hit); }
       else list.push(rec);
       list.sort((a, b2) => scoreFn(b2) - scoreFn(a));
       list = list.slice(0, 200);

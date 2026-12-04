@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=493';
-import { CFG, SUITS } from './config.js?v=493';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=493';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=493';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=493';
+import { fmtNum } from './num.js?v=494';
+import { CFG, SUITS } from './config.js?v=494';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=494';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=494';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=494';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -797,14 +797,21 @@ function applyMeta(st) {
   for (const k of Object.keys(m.typeLv || {})) if (m.typeLv[k]) { st.types[k] = st.types[k] || { level: 1 }; st.types[k].level += 1; }
   if (m.charm) { st.charms = st.charms || []; if (!st.charms.includes(m.charm)) st.charms.push(m.charm); }
 }
+function refreshPname() {
+  const el = document.getElementById('pname');
+  if (!el) return;
+  let p = null;
+  try { p = JSON.parse(localStorage.getItem('ktp2_player') || 'null'); } catch (e) {}
+  el.textContent = (p && p.name) || '未设置';
+}
 function playerInfo(silent) {
   let p = null;
   try { p = JSON.parse(localStorage.getItem('ktp2_player') || 'null'); } catch (e) {}
   if (!p || !p.id) {
     p = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), name: '' };
   }
-  if (!p.name) {
-    if (silent) { p.name = '无名冒险者'; }
+  if (!p.name || (!silent && p.name === '无名冒险者')) {
+    if (silent && !p.name) { p.name = '无名冒险者'; }
     else {
       const nm = prompt('排行榜昵称（1–12 字）', '');
       if (!nm) return null;
@@ -1563,7 +1570,8 @@ document.addEventListener('click', ev => {
   if (ev.target.id === 'helpClose') { document.getElementById('help').classList.remove('on'); return; }
   if (ev.target.id === 'setBtn') { const vn = document.querySelector('#settings .srow b'); if (vn) { const m = (document.querySelector('script[type=module]')||{}).src || ''; const mm = m.match(/v=(\d+)/); if (mm) vn.textContent = 'v' + mm[1]; } const ar = document.getElementById('autorec'); if (ar) ar.textContent = autoRec ? '是' : '否'; const sx = document.getElementById('sfx'); if (sx) sx.textContent = sfxOn ? '开' : '关';
     const hs = document.getElementById('hintsw'); if (hs) hs.textContent = hintOn ? '开' : '关';
-    const asw = document.getElementById('animSw'); if (asw) asw.textContent = animLabel(); document.getElementById('settings').classList.add('on'); return; }
+    const asw = document.getElementById('animSw'); if (asw) asw.textContent = animLabel();
+    refreshPname(); document.getElementById('settings').classList.add('on'); return; }
   if (ev.target.id === 'hintsw') { hintOn = !hintOn; localStorage.setItem('ktp2_hint', hintOn ? '1' : '0'); ev.target.textContent = hintOn ? '开' : '关'; render(); return; }
   if (ev.target.id === 'sfx') { sfxOn = !sfxOn; localStorage.setItem('ktp2_sfx', sfxOn ? '1' : '0'); ev.target.textContent = sfxOn ? '开' : '关'; return; }
   if (ev.target.id === 'autorec') { autoRec = !autoRec; localStorage.setItem('ktp2_auto', autoRec ? '1' : '0'); ev.target.textContent = autoRec ? '是' : '否'; hintKey = ''; hintList = null; render(); return; }
@@ -1760,6 +1768,18 @@ document.addEventListener('click', ev => {
       clearRelic(st);
     }
     nextFloor(st); render(); return;
+  }
+  if (ev.target.id === 'renameBtn') {
+    let p = null;
+    try { p = JSON.parse(localStorage.getItem('ktp2_player') || 'null'); } catch (e) {}
+    if (!p) p = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), name: '' };
+    const nm = prompt('设置排行榜昵称（1–12 字）', p.name || '');
+    if (!nm) return;
+    p.name = nm.trim().slice(0, 12);
+    try { localStorage.setItem('ktp2_player', JSON.stringify(p)); } catch (e) {}
+    refreshPname();
+    toast('昵称已更新：' + p.name + '（下次上传生效）');
+    return;
   }
   if (ev.target.id === 'rankBtn') { window.open('/rank.html', '_blank'); return; }
   if (ev.target.id === 'submitScore') { submitScore(); return; }
