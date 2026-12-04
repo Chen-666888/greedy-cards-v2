@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=485';
-import { CFG, SUITS } from './config.js?v=485';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=485';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=485';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=485';
+import { fmtNum } from './num.js?v=486';
+import { CFG, SUITS } from './config.js?v=486';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=486';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=486';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=486';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -1454,6 +1454,15 @@ document.addEventListener('click', ev => {
   if (ev.target.id === 'bagCodexEquip') { openCodex('equip'); return; }
   if (ev.target.id === 'bagCodexCharm') { openCodex('charm'); return; }
   if (ev.target.id === 'dvCharm') { openCharmList(); return; }
+  if (ev.target.id === 'dvFb') {
+    let k = '';
+    try { k = localStorage.getItem('ktp_fb_key') || ''; } catch (e) {}
+    const input = prompt('输入反馈后台口令 FB_KEY', k);
+    if (!input) return;
+    try { localStorage.setItem('ktp_fb_key', input); } catch (e) {}
+    window.open('/feedback.html?key=' + encodeURIComponent(input), '_blank');
+    return;
+  }
   if (ev.target.id === 'charmClear') {
     if (!confirm('清空当前所有护符？')) return;
     st.charms = [];

@@ -25,11 +25,14 @@
 <script>
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
-if (qs.get('key')) $('key').value = qs.get('key');
+const SAVED = 'ktp_fb_key';
+if (qs.get('key')) { $('key').value = qs.get('key'); try { localStorage.setItem(SAVED, qs.get('key')); } catch (e) {} }
+else { try { const k = localStorage.getItem(SAVED); if (k) $('key').value = k; } catch (e) {} }
 function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 async function load() {
   const key = $('key').value.trim();
   if (!key) return;
+  try { localStorage.setItem(SAVED, key); } catch (e) {}
   const list = $('list');
   list.className = 'empty';
   list.textContent = '读取中…';
