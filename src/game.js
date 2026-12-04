@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=478';
-import { CFG, SUITS, RANKS } from './config.js?v=478';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=478';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=478';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=478';
+import { fmtNum } from './num.js?v=479';
+import { CFG, SUITS, RANKS } from './config.js?v=479';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=479';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=479';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=479';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -27,8 +27,8 @@ function hash(n) {
 const FIELD_ELITE = ['ban', 'meme', 'curse', 'curse2', 'curseX', 'flip4', 'gamble', 'miser', 'fiveOnly'];
 const FIELD_BOSS = ['ban', 'meme', 'curse', 'curse2', 'curseX', 'repeatBan', 'singleType', 'forceSelect', 'flip1', 'flip2', 'flip4', 'miser', 'hades', 'fiveOnly'];
 export const FIELD_NAMES = {
-  ban: '禁令', meme: '迷因', curse: '血源诅咒', curse2: '血源诅咒·超', curseX: '血源诅咒·改', repeatBan: '圣斗士',
-  singleType: '理想乡', forceSelect: '十二试炼', flip1: '离谱·超', flip2: '离谱·改', flip4: '离谱',
+  ban: '禁令', meme: '迷因', curse: '血源诅咒', curse2: '血源诅咒·改', curseX: '血源诅咒·超', repeatBan: '圣斗士',
+  singleType: '理想乡', forceSelect: '十二试炼', flip1: '混沌迷因', flip2: '混沌迷因·改', flip4: '混沌迷因·超',
   gamble: '时间刺客', miser: '守财奴', hades: '冥王的注视', fiveOnly: '五芒星',
 };
 /** 按 key 生成场地（开发者手动控制用） */
@@ -39,14 +39,14 @@ export function buildField(id, suitOverride) {
     case 'ban': return { kind: 'ban', suit, text: `${cn}禁令：${cn}牌打出时不记分` };
     case 'meme': return { kind: 'meme', suit, text: `${cn}迷因：${cn}牌翻面，看不到点数` };
     case 'curse': return { kind: 'curse', ratio: 0.5, text: '血源诅咒：敌人血量 +50%' };
-    case 'curse2': return { kind: 'curse', ratio: 1, text: '血源诅咒·超：敌人血量 +100%' };
-    case 'curseX': return { kind: 'curse', ratio: 1.5, text: '血源诅咒·改：敌人血量 +150%' };
+    case 'curse2': return { kind: 'curse', ratio: 1, text: '血源诅咒·改：敌人血量 +100%' };
+    case 'curseX': return { kind: 'curse', ratio: 1.5, text: '血源诅咒·超：敌人血量 +150%' };
     case 'repeatBan': return { kind: 'repeatBan', text: '圣斗士：所有牌型等级提升至最高，但重复牌型无法造成伤害' };
     case 'singleType': return { kind: 'singleType', text: '理想乡：本层只能打出一种牌型' };
     case 'forceSelect': return { kind: 'forceSelect', text: '十二试炼：1 张牌会被强制选中' };
-    case 'flip1': return { kind: 'flip', p: 0.25, text: '离谱·超：抽牌时 25% 概率抽到翻面牌' };
-    case 'flip2': return { kind: 'flip', p: 0.5, text: '离谱·改：抽牌时 50% 概率抽到翻面牌' };
-    case 'flip4': return { kind: 'flip', p: 0.75, text: '离谱：抽牌时 75% 概率抽到翻面牌' };
+    case 'flip1': return { kind: 'flip', p: 0.25, text: '混沌迷因：抽牌时 25% 概率抽到翻面牌' };
+    case 'flip2': return { kind: 'flip', p: 0.5, text: '混沌迷因·改：抽牌时 50% 概率抽到翻面牌' };
+    case 'flip4': return { kind: 'flip', p: 0.75, text: '混沌迷因·超：抽牌时 75% 概率抽到翻面牌' };
     case 'gamble': return { kind: 'gamble', minPlays: 5, minRounds: 3, text: '时间刺客：玩家回合数 -1（需单回合出牌≥5、回合≥3）' };
     case 'miser': return { kind: 'miser', text: '守财奴：击杀不再获得金币' };
     case 'hades': return { kind: 'hades', text: '冥王的注视：放在第一格的装备失效' };
@@ -75,14 +75,14 @@ function makeField(floor, kind) {
     case 'ban': return { kind: 'ban', suit, text: `${cn}禁令：${cn}牌打出时不记分` };
     case 'meme': return { kind: 'meme', suit, text: `${cn}迷因：${cn}牌翻面，看不到点数` };
     case 'curse': return { kind: 'curse', ratio: 0.5, text: '血源诅咒：敌人血量 +50%' };
-    case 'curse2': return { kind: 'curse', ratio: 1, text: '血源诅咒·超：敌人血量 +100%' };
-    case 'curseX': return { kind: 'curse', ratio: 1.5, text: '血源诅咒·改：敌人血量 +150%' };
+    case 'curse2': return { kind: 'curse', ratio: 1, text: '血源诅咒·改：敌人血量 +100%' };
+    case 'curseX': return { kind: 'curse', ratio: 1.5, text: '血源诅咒·超：敌人血量 +150%' };
     case 'repeatBan': return { kind: 'repeatBan', text: '圣斗士：所有牌型等级提升至最高，但重复牌型无法造成伤害' };
     case 'singleType': return { kind: 'singleType', text: '理想乡：本层只能打出一种牌型' };
     case 'forceSelect': return { kind: 'forceSelect', text: '十二试炼：1 张牌会被强制选中' };
-    case 'flip1': return { kind: 'flip', p: 0.25, text: '离谱·超：抽牌时 25% 概率抽到翻面牌' };
-    case 'flip2': return { kind: 'flip', p: 0.5, text: '离谱·改：抽牌时 50% 概率抽到翻面牌' };
-    case 'flip4': return { kind: 'flip', p: 0.75, text: '离谱：抽牌时 75% 概率抽到翻面牌' };
+    case 'flip1': return { kind: 'flip', p: 0.25, text: '混沌迷因：抽牌时 25% 概率抽到翻面牌' };
+    case 'flip2': return { kind: 'flip', p: 0.5, text: '混沌迷因·改：抽牌时 50% 概率抽到翻面牌' };
+    case 'flip4': return { kind: 'flip', p: 0.75, text: '混沌迷因·超：抽牌时 75% 概率抽到翻面牌' };
     case 'gamble': return { kind: 'gamble', minPlays: 5, minRounds: 3, text: '时间刺客：玩家回合数 -1（需单回合出牌≥5、回合≥3）' };
     case 'miser': return { kind: 'miser', text: '守财奴：击杀不再获得金币' };
     case 'hades': return { kind: 'hades', text: '冥王的注视：放在第一格的装备失效' };
