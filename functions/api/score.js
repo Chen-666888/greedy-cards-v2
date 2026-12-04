@@ -48,7 +48,7 @@ export async function onRequestPost({ request, env }) {
     await merge(KEY_FLOOR, x => x.flag ? -1 : x.floor * 1e15 + Math.min(1e15, x.hit));
     return json({ ok: true, flag });
   } catch (e) {
-    return json({ ok: false, msg: '提交失败' }, 500);
+    return json({ ok: false, msg: '提交失败', err: String(e && e.message || e).slice(0, 200) }, 500);
   }
 }
 export async function onRequestGet({ request, env }) {
