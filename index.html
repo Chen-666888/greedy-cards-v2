@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-store">
 <meta http-equiv="Pragma" content="no-cache">
 <title>贪婪洞窟 · 坑特牌 v2</title>
-<link rel="stylesheet" href="style.css?v=484">
+<link rel="stylesheet" href="style.css?v=485">
 </head>
 <body>
 <header id="hud"></header>
@@ -48,6 +48,7 @@
   <div class="srow">手牌显示 <button class="mini" id="handMode">一行</button></div>
   <div class="srow">二次确认 <button class="mini" id="confirm2">开</button></div>
   <div class="srow">出牌动画 <button class="mini" id="animSw">正常</button></div>
+  <div class="srow">问题反馈 <button class="mini" id="fbBtn">写反馈</button></div>
   <div class="srow">版本 <b>v386</b></div>
   <div class="srow">开发者 <button class="mini" id="devBtn">打开</button></div>
   <button id="closeSettings" class="big ok">关闭</button>
@@ -109,6 +110,15 @@
   <div class="htwrap" id="htBody"></div>
   <div class="dbtns"><button id="htApply" class="big ok">应用</button><button id="htSave" class="big">保存</button></div>
   <div class="dbtns"><button id="htReset" class="big no">还原默认</button><button id="htClose" class="big">关闭</button></div>
+</div></div>
+<div id="fb" class="ov"><div class="ovbox dbox">
+  <h3>问题反馈</h3>
+  <div class="fbtypes"><button class="mini on" data-fbtype="bug">Bug</button><button class="mini" data-fbtype="建议">优化建议</button><button class="mini" data-fbtype="其他">其他</button></div>
+  <textarea id="fbText" class="fbtext" maxlength="2000" placeholder="描述一下遇到的问题或建议（越具体越好）"></textarea>
+  <input id="fbContact" class="fbinput" maxlength="100" placeholder="联系方式（可选，QQ/群昵称）">
+  <div class="fbhint" id="fbMsg"></div>
+  <div class="dbtns"><button id="fbSend" class="big ok">提交</button><button id="fbClose" class="big">关闭</button></div>
+  <button id="fbCopy" class="mini" style="display:none">复制内容</button>
 </div></div>
 <div id="help" class="ov"><div class="ovbox dbox">
   <h3>操作指引</h3>
@@ -185,6 +195,6 @@
   <div class="reliclist" id="relicList"></div>
   <div class="dbtns"><button id="relicSkip" class="big">不保留，直接重开</button><button id="relicClose" class="big">取消</button></div>
 </div></div>
-<script type="module" src="src/ui.js?v=484"></script>
+<script type="module" src="src/ui.js?v=485"></script>
 </body>
 </html>

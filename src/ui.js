@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=484';
-import { CFG, SUITS } from './config.js?v=484';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=484';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=484';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=484';
+import { fmtNum } from './num.js?v=485';
+import { CFG, SUITS } from './config.js?v=485';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=485';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=485';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=485';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -1676,6 +1676,38 @@ document.addEventListener('click', ev => {
       clearRelic(st);
     }
     nextFloor(st); render(); return;
+  }
+  if (ev.target.id === 'fbBtn') { document.getElementById('fb').classList.add('on'); return; }
+  if (ev.target.id === 'fbClose') { document.getElementById('fb').classList.remove('on'); return; }
+  const ft = ev.target.closest('[data-fbtype]');
+  if (ft) {
+    document.querySelectorAll('[data-fbtype]').forEach(b => b.classList.remove('on'));
+    ft.classList.add('on');
+    return;
+  }
+  if (ev.target.id === 'fbCopy') {
+    const t = document.getElementById('fbText').value;
+    try { navigator.clipboard.writeText(t); toast('已复制'); } catch (e) { toast('复制失败，请手动选择文本'); }
+    return;
+  }
+  if (ev.target.id === 'fbSend') {
+    const text = (document.getElementById('fbText').value || '').trim();
+    const contact = (document.getElementById('fbContact').value || '').trim();
+    const typeBtn = document.querySelector('[data-fbtype].on');
+    const type = typeBtn ? typeBtn.dataset.fbtype : '建议';
+    const msg = document.getElementById('fbMsg');
+    if (text.length < 3) { msg.textContent = '请至少写几个字'; return; }
+    const m = (document.querySelector('script[type=module]') || {}).src || '';
+    const ver = (m.match(/v=(\d+)/) || [])[1] || '';
+    msg.textContent = '提交中…';
+    fetch('/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type, text, contact, ver, extra: `cycle ${st.cycle} · floor ${st.floor}` }) })
+      .then(r => r.json())
+      .then(d => {
+        if (d && d.ok) { msg.textContent = '已提交，感谢反馈！'; document.getElementById('fbText').value = ''; document.getElementById('fbCopy').style.display = 'none'; }
+        else { msg.textContent = (d && d.msg) || '提交失败'; document.getElementById('fbCopy').style.display = 'inline-block'; }
+      })
+      .catch(() => { msg.textContent = '网络异常，可复制内容后发给群管理'; document.getElementById('fbCopy').style.display = 'inline-block'; });
+    return;
   }
   if (ev.target.id === 'metaBtn') { openMeta('a'); return; }
   if (ev.target.id === 'metaClose') { document.getElementById('meta').classList.remove('on'); return; }

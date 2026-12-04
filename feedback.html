@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>坑特牌 · 反馈后台</title>
+<style>
+  body { margin: 0; padding: 16px; background: #191310; color: #e8dcc0; font: 14px/1.5 system-ui, sans-serif; }
+  h1 { font-size: 17px; color: #ffd479; margin: 0 0 10px; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  input { flex: 1 1 160px; background: #241d16; color: #e8dcc0; border: 1px solid #5a4a30; border-radius: 8px; padding: 8px; }
+  button { background: #3a2f22; color: #ffd479; border: 1px solid #6b5a3a; border-radius: 8px; padding: 8px 12px; }
+  .item { background: #221b15; border: 1px solid #3a2f22; border-radius: 10px; padding: 10px; margin-bottom: 10px; }
+  .meta { font-size: 12px; color: #9c8a6c; display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+  .tag { padding: 0 6px; border: 1px solid currentColor; border-radius: 4px; font-size: 11px; }
+  .bug { color: #ff8a6a; } .建议 { color: #7ee08a; } .其他 { color: #9cc7ff; }
+  .text { white-space: pre-wrap; }
+  .empty { color: #8a7a5e; }
+</style>
+</head>
+<body>
+<h1>反馈后台</h1>
+<div class="bar"><input id="key" placeholder="管理口令 FB_KEY" autocomplete="off"><button id="load">读取</button></div>
+<div id="list" class="empty">输入管理口令后读取</div>
+<script>
+const $ = id => document.getElementById(id);
+const qs = new URLSearchParams(location.search);
+if (qs.get('key')) $('key').value = qs.get('key');
+function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+async function load() {
+  const key = $('key').value.trim();
+  if (!key) return;
+  const list = $('list');
+  list.className = 'empty';
+  list.textContent = '读取中…';
+  try {
+    const r = await fetch('/api/feedback?key=' + encodeURIComponent(key) + '&limit=200');
+    const d = await r.json();
+    if (!d.ok) { list.textContent = d.msg || '读取失败'; return; }
+    if (!d.items.length) { list.textContent = '还没有反馈'; return; }
+    list.className = '';
+    list.innerHTML = d.items.map(it => `
+      <div class="item">
+        <div class="meta"><span class="tag ${esc(it.type)}">${esc(it.type)}</span><span>${esc(it.at)}</span><span>v${esc(it.ver || '?')}</span><span>${esc(it.extra || '')}</span>${it.contact ? '<span>联系：' + esc(it.contact) + '</span>' : ''}</div>
+        <div class="text">${esc(it.text)}</div>
+      </div>`).join('');
+  } catch (e) { list.textContent = '网络异常'; }
+}
+$('load').onclick = load;
+if ($('key').value) load();
+</script>
+</body>
+</html>
