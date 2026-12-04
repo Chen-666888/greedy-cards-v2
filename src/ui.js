@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=486';
-import { CFG, SUITS } from './config.js?v=486';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=486';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=486';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=486';
+import { fmtNum } from './num.js?v=487';
+import { CFG, SUITS } from './config.js?v=487';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=487';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=487';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=487';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -795,6 +795,33 @@ function applyMeta(st) {
   st.metaRelic = !!m.relic;
   for (const k of Object.keys(m.typeLv || {})) if (m.typeLv[k]) { st.types[k] = st.types[k] || { level: 1 }; st.types[k].level += 1; }
   if (m.charm) { st.charms = st.charms || []; if (!st.charms.includes(m.charm)) st.charms.push(m.charm); }
+}
+function playerInfo() {
+  let p = null;
+  try { p = JSON.parse(localStorage.getItem('ktp2_player') || 'null'); } catch (e) {}
+  if (!p || !p.id) {
+    p = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), name: '' };
+  }
+  if (!p.name) {
+    const nm = prompt('排行榜昵称（1–12 字）', '');
+    if (!nm) return null;
+    p.name = nm.slice(0, 12);
+  }
+  try { localStorage.setItem('ktp2_player', JSON.stringify(p)); } catch (e) {}
+  return p;
+}
+function submitScore() {
+  const p = playerInfo();
+  if (!p) return;
+  const floor = (st.cycle - 1) * 12 + st.floor;
+  const hit = (st.runStats && st.runStats.maxHit) || 0;
+  const elapsed = Math.floor((Date.now() - (st.startedAt || Date.now())) / 1000);
+  const m = (document.querySelector('script[type=module]') || {}).src || '';
+  const ver = (m.match(/v=(\d+)/) || [])[1] || '';
+  fetch('/api/score', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: p.id, name: p.name, hit, floor, cycle: st.cycle, elapsed, ver }) })
+    .then(r => r.json())
+    .then(d => toast(d.ok ? (d.flag ? '已上传（数据存疑，暂不进榜）' : '成绩已上传') : (d.msg || '上传失败')))
+    .catch(() => toast('网络异常，上传失败'));
 }
 function openMeta(tab) {
   metaTab = tab || 'a';
@@ -1686,6 +1713,8 @@ document.addEventListener('click', ev => {
     }
     nextFloor(st); render(); return;
   }
+  if (ev.target.id === 'rankBtn') { window.open('/rank.html', '_blank'); return; }
+  if (ev.target.id === 'submitScore') { submitScore(); return; }
   if (ev.target.id === 'fbBtn') { document.getElementById('fb').classList.add('on'); return; }
   if (ev.target.id === 'fbClose') { document.getElementById('fb').classList.remove('on'); return; }
   const ft = ev.target.closest('[data-fbtype]');

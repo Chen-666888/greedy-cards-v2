@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>坑特牌 · 排行榜</title>
+<style>
+  body { margin:0; padding:14px; background:#191310; color:#e8dcc0; font:14px/1.5 system-ui,sans-serif; }
+  h1 { font-size:17px; color:#ffd479; margin:0 0 10px; }
+  .tabs { display:flex; gap:8px; margin-bottom:12px; }
+  .tabs button { flex:1; padding:8px; background:#241d16; color:#c8b896; border:1px solid #5a4a30; border-radius:8px; }
+  .tabs button.on { background:#4ee07a; color:#14200f; border-color:#4ee07a; font-weight:700; }
+  .row { display:flex; align-items:center; gap:8px; padding:8px 6px; border-bottom:1px dashed #3a2f22; }
+  .rk { width:34px; text-align:right; color:#9c8a6c; font-variant-numeric:tabular-nums; }
+  .nm { flex:1; color:#ffd479; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .vv { color:#7ee08a; font-variant-numeric:tabular-nums; }
+  .sub { font-size:11px; color:#8a7a5e; }
+  .empty { color:#8a7a5e; padding:16px 0; }
+</style>
+</head>
+<body>
+<h1>排行榜 · 前 100</h1>
+<div class="tabs"><button id="tabHit" class="on">最高伤害</button><button id="tabFloor">最高层数</button></div>
+<div id="list" class="empty">读取中…</div>
+<script>
+const $ = id => document.getElementById(id);
+let board = 'hit';
+function fmt(n) {
+  n = Number(n) || 0;
+  if (n >= 1e8) return (n / 1e8).toFixed(2) + ' 亿';
+  if (n >= 1e4) return (n / 1e4).toFixed(1) + ' 万';
+  return String(Math.round(n));
+}
+function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+async function load() {
+  $('list').className = 'empty';
+  $('list').textContent = '读取中…';
+  try {
+    const r = await fetch('/api/score?board=' + board);
+    const d = await r.json();
+    if (!d.ok) { $('list').textContent = d.msg || '读取失败'; return; }
+    if (!d.items.length) { $('list').textContent = '还没有成绩'; return; }
+    $('list').className = '';
+    $('list').innerHTML = d.items.map((it, i) => `
+      <div class="row">
+        <span class="rk">${i + 1}</span>
+        <span class="nm">${esc(it.name)}</span>
+        <span class="vv">${board === 'hit' ? fmt(it.hit) : '第 ' + it.floor + ' 层'}</span>
+      </div>`).join('');
+  } catch (e) { $('list').textContent = '网络异常'; }
+}
+$('tabHit').onclick = () => { board = 'hit'; $('tabHit').classList.add('on'); $('tabFloor').classList.remove('on'); load(); };
+$('tabFloor').onclick = () => { board = 'floor'; $('tabFloor').classList.add('on'); $('tabHit').classList.remove('on'); load(); };
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+// Cloudflare Pages Function: /api/score
+// KV 绑定：FEEDBACK（复用同一个命名空间）
+// GET ?board=hit|floor  → 排行榜前 100
+// POST {id,name,hit,floor,cycle,elapsed,ver}
+const KEY_HIT = 'rank:hit', KEY_FLOOR = 'rank:floor';
+function json(obj, status = 200) {
+  return new Response(JSON.stringify(obj), {
+    status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+  });
+}
+function clean(s, n) { return String(s == null ? '' : s).replace(/[\u0000-\u001f]/g, '').slice(0, n); }
+function plaus(hit, floor) {
+  // 宽松上界：每 12 层伤害上限 ×1e4；再给 10 倍余量
+  const cap = 1e6 * Math.pow(1e4, Math.max(0, floor - 1) / 12) * 10;
+  return hit <= cap;
+}
+export async function onRequestPost({ request, env }) {
+  try {
+    if (!env.FEEDBACK) return json({ ok: false, msg: '排行榜未配置' }, 503);
+    const b = await request.json().catch(() => ({}));
+    const id = clean(b.id, 40).toLowerCase();
+    const name = clean(b.name, 12).trim();
+    const hit = Math.max(0, Math.min(1e18, Number(b.hit) || 0));
+    const floor = Math.max(1, Math.min(600, Math.floor(Number(b.floor) || 1)));
+    const cycle = Math.max(1, Math.min(60, Math.floor(Number(b.cycle) || 1)));
+    const elapsed = Math.max(0, Math.min(1e9, Number(b.elapsed) || 0));
+    if (!/^[a-z0-9-]{6,40}$/.test(id)) return json({ ok: false, msg: '玩家 ID 无效' }, 400);
+    if (name.length < 1) return json({ ok: false, msg: '请填写昵称' }, 400);
+    if (floor > 12 && floor > cycle * 12) return json({ ok: false, msg: '数据异常（层数与循环不符）' }, 400);
+    if (elapsed > 0 && elapsed < floor * 8) return json({ ok: false, msg: '数据异常（用时过短）' }, 400);
+    const flag = plaus(hit, floor) ? '' : 'suspicious';
+    // 简单限流：同一 ID 30 秒一次
+    const rl = await env.FEEDBACK.get('rl:' + id);
+    if (rl) return json({ ok: false, msg: '提交太频繁，稍后再试' }, 429);
+    await env.FEEDBACK.put('rl:' + id, '1', { expirationTtl: 30 });
+    const rec = { id, name, hit, floor, cycle, elapsed, ver: clean(b.ver, 20), at: new Date().toISOString(), flag };
+    const merge = async (key, scoreFn) => {
+      let list = [];
+      try { const raw = await env.FEEDBACK.get(key); if (raw) list = JSON.parse(raw); } catch (e) {}
+      const old = list.find(x => x.id === id);
+      if (old) { if (scoreFn(rec) > scoreFn(old)) Object.assign(old, rec); }
+      else list.push(rec);
+      list.sort((a, b2) => scoreFn(b2) - scoreFn(a));
+      list = list.slice(0, 200);
+      await env.FEEDBACK.put(key, JSON.stringify(list));
+    };
+    await merge(KEY_HIT, x => x.flag ? -1 : x.hit);
+    await merge(KEY_FLOOR, x => x.flag ? -1 : x.floor * 1e15 + Math.min(1e15, x.hit));
+    return json({ ok: true, flag });
+  } catch (e) {
+    return json({ ok: false, msg: '提交失败' }, 500);
+  }
+}
+export async function onRequestGet({ request, env }) {
+  try {
+    if (!env.FEEDBACK) return json({ ok: false, msg: '排行榜未配置' }, 503);
+    const url = new URL(request.url);
+    const board = url.searchParams.get('board') === 'floor' ? 'floor' : 'hit';
+    const raw = await env.FEEDBACK.get(board === 'floor' ? KEY_FLOOR : KEY_HIT);
+    let list = [];
+    try { list = raw ? JSON.parse(raw) : []; } catch (e) {}
+    list = list.filter(x => !x.flag).slice(0, 100);
+    return json({ ok: true, board, items: list });
+  } catch (e) {
+    return json({ ok: false, msg: '读取失败' }, 500);
+  }
+}
