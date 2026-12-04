@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=498';
-import { CFG, SUITS } from './config.js?v=498';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=498';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=498';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=498';
+import { fmtNum } from './num.js?v=499';
+import { CFG, SUITS } from './config.js?v=499';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=499';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=499';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=499';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -1850,10 +1850,13 @@ document.addEventListener('click', ev => {
   if (ev.target.id === 'metaClose') { document.getElementById('meta').classList.remove('on'); return; }
   if (ev.target.id === 'metaTabA') { metaTab = 'a'; renderMeta(); return; }
   if (ev.target.id === 'metaReset') {
-    if (!confirm('重置成就点：清空已达成成就、成就点和已购买的场外养成，确定？')) return;
-    if (!confirm('再次确认：该操作不可恢复，真的要重置吗？')) return;
-    saveMeta(Object.assign({}, META_DEFAULT, { achieved: {}, typeLv: {} }));
-    renderMeta(); toast('成就点已重置');
+    const m0 = loadMeta();
+    const earned = ACHV.reduce((sum, a) => sum + (m0.achieved[a.id] ? a.pts : 0), 0);
+    if (!confirm('重置成就点：退还所有已花费的点数，已购买的场外养成会清空（成就保留），确定？')) return;
+    if (!confirm('再次确认：重置后可以重新分配养成方向，要继续吗？')) return;
+    m0.points = earned; m0.goldTier = 0; m0.relic = false; m0.typeLv = {}; m0.charm = null;
+    saveMeta(m0); renderMeta();
+    toast(`已重置：返还 ${earned} 点成就点`);
     return;
   }
   if (ev.target.id === 'metaTabS') { metaTab = 's'; renderMeta(); return; }
