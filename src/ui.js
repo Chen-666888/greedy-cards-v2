@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=482';
-import { CFG, SUITS } from './config.js?v=482';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=482';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=482';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=482';
+import { fmtNum } from './num.js?v=483';
+import { CFG, SUITS } from './config.js?v=483';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=483';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=483';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=483';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -288,7 +288,7 @@ function sliceCard(el) {
 function playAnim(sel, res, handBefore) {
   if (animMode === 'off' || !res) { render(); return; }
   animating = true;
-  const stepMs = animMode === 'ultra' ? 100 : animMode === 'fast' ? 250 : 500;
+  const stepMs = animMode === 'ultra' ? 50 : animMode === 'fast' ? 150 : 300;
   const scoreEl = document.getElementById('score');
   const enemyEl = document.getElementById('enemy');
   const trace = res.trace || [];
@@ -297,6 +297,8 @@ function playAnim(sel, res, handBefore) {
   const enemyRect = enemyEl ? enemyEl.getBoundingClientRect() : null;
   const handBox = document.getElementById('hand');
   const handRect = handBox ? handBox.getBoundingClientRect() : (handEls[0] ? handEls[0].getBoundingClientRect() : { top: 500, left: 0, width: 360, height: 80 });
+  const eqBar = document.getElementById('equipbar');
+  const eqRect = eqBar ? eqBar.getBoundingClientRect() : null;
   const cardW = (selEls[0] && selEls[0].getBoundingClientRect().width) || 44;
   const cardH = (selEls[0] && selEls[0].getBoundingClientRect().height) || 60;
 
@@ -323,7 +325,8 @@ function playAnim(sel, res, handBefore) {
     c.style.opacity = '1';
     document.body.appendChild(c);
     c._home = r;
-    c._slot = { x: handRect.left + handRect.width / 2 + (i - (n - 1) / 2) * cardW * 0.85, y: handRect.top - cardH * 0.3 };
+    const slotY = eqRect ? (eqRect.bottom + Math.max(4, (handRect.top - eqRect.bottom - cardH) / 2)) : (handRect.top - cardH * 0.3);
+    c._slot = { x: handRect.left + handRect.width / 2 + (i - (n - 1) / 2) * cardW * 0.85, y: slotY };
     stage.appendChild(c);
     return c;
   };
@@ -384,7 +387,7 @@ function playAnim(sel, res, handBefore) {
     }
     // 打向怪物
     if (skipped) return;
-    const dur = animMode === 'ultra' ? 150 : animMode === 'fast' ? 250 : 420;
+    const dur = animMode === 'ultra' ? 50 : animMode === 'fast' ? 150 : 300;
     for (const c of clones) {
       const tx = enemyRect ? enemyRect.left + enemyRect.width / 2 : c._slot.x;
       const ty = enemyRect ? enemyRect.top + enemyRect.height / 2 : c._slot.y - 60;
@@ -414,7 +417,7 @@ function playAnim(sel, res, handBefore) {
     clearGlow();
     clones.forEach(c => c.remove());
     if (stage.parentNode) stage.remove();
-    const dur = animMode === 'ultra' ? 120 : animMode === 'fast' ? 200 : 320;
+    const dur = animMode === 'ultra' ? 50 : animMode === 'fast' ? 150 : 300;
     setTimeout(() => {
       animating = false;
       const en = document.getElementById('enemy');
@@ -1255,7 +1258,7 @@ function render() {
         <div class="irow">剩余回合 ${st.victory.rounds} · 金币 +${st.victory.roundGold}</div>
         ${st.victory.up ? `<div class="irow">升级边框：${st.victory.up.name} → Lv.${st.victory.up.level}</div>` : ''}
       </div>
-      <button class="big ok" id="goShop">继续</button>`;
+      <button class="big ok pulse" id="goShop">前往商店 →</button>`;
   }
   $('#setBtn').disabled = false;
   try { const hc = document.querySelector('#hand .card'); if (hc) { const w = hc.getBoundingClientRect().width; if (w > 0) document.documentElement.style.setProperty('--handw', w + 'px'); } } catch (e) {}

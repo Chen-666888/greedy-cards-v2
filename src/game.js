@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=482';
-import { CFG, SUITS, RANKS } from './config.js?v=482';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=482';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=482';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=482';
+import { fmtNum } from './num.js?v=483';
+import { CFG, SUITS, RANKS } from './config.js?v=483';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=483';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=483';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=483';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -221,6 +221,13 @@ export function applyEquipDeco(deco, it) {
   if (!deco || !it) return { ok: false, msg: '没有目标装备' };
   if (it.slotBonus) return { ok: false, msg: '负重附魔不可叠加，也不可被替换' };
   if (['d_e_atk', 'd_e_mult', 'd_e_prism', 'd_e_slot'].indexOf(deco.id) < 0) return { ok: false, msg: '这件饰品不能装在装备上' };
+  // 锻造会提高装备售价：攻击/魔力 +1，棱彩/负重 +3
+  const FORGE_SELL = { d_e_atk: 1, d_e_mult: 1, d_e_prism: 3, d_e_slot: 3 };
+  const sellAdd = FORGE_SELL[deco.id] || 0;
+  if (sellAdd) {
+    it.sell = (it.sell || 0) - (it.forgeSell || 0) + sellAdd;
+    it.forgeSell = sellAdd;
+  }
   // 每件装备只保留一种附魔：新附魔直接覆盖旧的
   delete it.extra;
   delete it.slotBonus;
