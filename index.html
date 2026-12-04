@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-store">
 <meta http-equiv="Pragma" content="no-cache">
 <title>贪婪洞窟 · 坑特牌 v2</title>
-<link rel="stylesheet" href="style.css?v=494">
+<link rel="stylesheet" href="style.css?v=495">
 </head>
 <body>
 <header id="hud"></header>
@@ -42,18 +42,30 @@
 <div id="bag"><div class="baghead"><h3>背包</h3><button class="mini" id="bagClose">关闭</button></div><div id="bagBody"></div></div>
 <div id="settings"><div class="sbox">
   <h3>设置</h3>
-  <div class="srow">音效 <button class="mini" id="sfx">开</button></div>
-<div class="srow">推荐牌型 <button class="mini" id="hintsw">开</button></div>
-  <div class="srow">推荐牌型时自动回收 <button class="mini" id="autorec">是</button></div>
-  <div class="srow">手牌显示 <button class="mini" id="handMode">一行</button></div>
-  <div class="srow">二次确认 <button class="mini" id="confirm2">开</button></div>
-  <div class="srow">出牌动画 <button class="mini" id="animSw">正常</button></div>
-  <div class="srow">问题反馈 <button class="mini" id="fbBtn">写反馈</button></div>
-  <div class="srow">昵称 <span id="pname" style="color:#ffd479"></span><button class="mini" id="renameBtn">修改</button></div>
-  <div class="srow">排行榜 <button class="mini" id="rankBtn">查看</button></div>
-  <div class="srow">上传成绩 <button class="mini" id="submitScore">上传</button></div>
-  <div class="srow">版本 <b>v386</b></div>
-  <div class="srow">开发者 <button class="mini" id="devBtn">打开</button></div>
+  <details class="sgrp" open>
+    <summary>操作与提示</summary>
+    <div class="srow">推荐牌型 <button class="mini" id="hintsw">开</button></div>
+    <div class="srow">推荐时自动回收 <button class="mini" id="autorec">是</button></div>
+    <div class="srow">手牌显示 <button class="mini" id="handMode">一行</button></div>
+    <div class="srow">二次确认 <button class="mini" id="confirm2">开</button></div>
+  </details>
+  <details class="sgrp">
+    <summary>视听</summary>
+    <div class="srow">音效 <button class="mini" id="sfx">开</button></div>
+    <div class="srow">出牌动画 <button class="mini" id="animSw">正常</button></div>
+  </details>
+  <details class="sgrp">
+    <summary>排行与身份</summary>
+    <div class="srow">昵称 <span id="pname" style="color:#ffd479"></span><button class="mini" id="renameBtn">修改</button></div>
+    <div class="srow">排行榜 <button class="mini" id="rankBtn">查看</button></div>
+    <div class="srow">上传成绩 <button class="mini" id="submitScore">上传</button></div>
+  </details>
+  <details class="sgrp">
+    <summary>其他</summary>
+    <div class="srow">问题反馈 <button class="mini" id="fbBtn">写反馈</button></div>
+    <div class="srow">版本 <b id="verLabel"></b></div>
+    <div class="srow">开发者 <button class="mini" id="devBtn">打开</button></div>
+  </details>
   <button id="closeSettings" class="big ok">关闭</button>
 </div></div>
 <div id="dev" class="ov"><div class="ovbox dbox">
@@ -198,6 +210,6 @@
   <div class="reliclist" id="relicList"></div>
   <div class="dbtns"><button id="relicSkip" class="big">不保留，直接重开</button><button id="relicClose" class="big">取消</button></div>
 </div></div>
-<script type="module" src="src/ui.js?v=494"></script>
+<script type="module" src="src/ui.js?v=495"></script>
 </body>
 </html>

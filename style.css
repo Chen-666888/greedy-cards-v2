@@ -636,3 +636,11 @@ select { background: #0f0c09; color: #e8dcc0; border: 1px solid #6b5a3c; border-
 /* 装备栏：按 8 格尺寸固定，不强行铺满 */
 .equipbar5 .eslot5 { flex: 0 0 calc((100% - 42px) / 8); max-width: calc((100% - 42px) / 8); }
 .eslot5 .glv { display: block; font-style: normal; font-size: 9px; line-height: 1; color: #ffd479; opacity: .95; }
+
+/* 设置分组折叠 */
+.sgrp { border: 1px solid #3a2f22; border-radius: 10px; margin: 8px 0; padding: 0 10px; background: rgba(255,255,255,.02); }
+.sgrp summary { cursor: pointer; list-style: none; padding: 9px 0; font-size: 13px; color: #ffd479; font-weight: 700; }
+.sgrp summary::-webkit-details-marker { display: none; }
+.sgrp summary::before { content: '▸ '; color: #8a7a5e; }
+.sgrp[open] summary::before { content: '▾ '; }
+.sgrp .srow:last-child { padding-bottom: 4px; }
