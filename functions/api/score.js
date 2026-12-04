@@ -42,7 +42,7 @@ export async function onRequestPost({ request, env }) {
     }
     const equip = Array.isArray(b.equip) ? b.equip.slice(0, 10).map(x => clean(x, 20)) : [];
     const topType = b.topType && typeof b.topType === 'object'
-      ? { name: clean(b.topType.name, 12), level: Math.max(1, Math.min(99, Math.floor(Number(b.topType.level) || 1))) }
+      ? { name: clean(b.topType.name, 12), level: Math.max(1, Math.floor(Number(b.topType.level) || 1)) }
       : null;
     const rec = { id, name, hit, floor, cycle, elapsed, ver: clean(b.ver, 20), at: new Date().toISOString(), flag, hasSnap: !!snapKey, equip, topType };
     const merge = async (key, scoreFn) => {

@@ -12,9 +12,11 @@
   .tabs button.on { background:#4ee07a; color:#14200f; border-color:#4ee07a; font-weight:700; }
   .row { display:flex; align-items:center; gap:8px; padding:8px 6px; border-bottom:1px dashed #3a2f22; }
   .rk { width:34px; text-align:right; color:#9c8a6c; font-variant-numeric:tabular-nums; }
-  .nm { flex:1; color:#ffd479; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .vv { color:#7ee08a; font-variant-numeric:tabular-nums; }
-  .sub { font-size:11px; color:#8a7a5e; }
+  .main { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+  .nm { color:#ffd479; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .right { display:flex; align-items:center; gap:6px; flex:0 0 auto; }
+  .vv { color:#7ee08a; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .sub { font-size:11px; color:#8a7a5e; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .empty { color:#8a7a5e; padding:16px 0; }
 </style>
 </head>
@@ -22,7 +24,7 @@
 <h1>排行榜 · 前 100</h1>
 <div class="tabs"><button id="tabHit" class="on">最高伤害</button><button id="tabFloor">最高层数</button></div>
 <div id="list" class="empty">读取中…</div>
-<pre id="det" style="display:none;max-height:45vh;overflow:auto;background:#221b15;border:1px solid #3a2f22;border-radius:8px;padding:8px;font-size:11px;white-space:pre-wrap"></pre>
+<div id="detwrap" style="display:none"><button id="detclose" style="margin:8px 0;padding:4px 10px;font-size:12px">收起详情</button><pre id="det" style="max-height:45vh;overflow:auto;background:#221b15;border:1px solid #3a2f22;border-radius:8px;padding:8px;font-size:11px;white-space:pre-wrap;margin:0"></pre></div>
 <script>
 const $ = id => document.getElementById(id);
 let board = 'hit';
@@ -33,6 +35,8 @@ $('tabHit').insertAdjacentHTML('afterend', '');
 
 function fmt(n) {
   n = Number(n) || 0;
+  if (n >= 1e16) return (n / 1e16).toFixed(2) + ' 京';
+  if (n >= 1e12) return (n / 1e12).toFixed(2) + ' 万亿';
   if (n >= 1e8) return (n / 1e8).toFixed(2) + ' 亿';
   if (n >= 1e4) return (n / 1e4).toFixed(1) + ' 万';
   return String(Math.round(n));
@@ -50,18 +54,21 @@ async function load() {
     $('list').innerHTML = d.items.map((it, i) => `
       <div class="row">
         <span class="rk">${i + 1}</span>
-        <span class="nm">${esc(it.name)}
-          <div class="sub">${it.topType ? '最高牌型 ' + esc(it.topType.name) + ' Lv.' + it.topType.level : ''}${it.equip && it.equip.length ? ' · 装备：' + esc(it.equip.join('、')) : ''}</div>
+        <span class="main">
+          <span class="nm">${esc(it.name)}</span>
+          <span class="sub">${it.topType ? '最高牌型 ' + esc(it.topType.name) + ' Lv.' + it.topType.level : ''}${it.equip && it.equip.length ? ' · 装备：' + esc(it.equip.join('、')) : ''}</span>
         </span>
-        <span class="vv">${board === 'hit' ? fmt(it.hit) : '第 ' + it.floor + ' 层'}</span>
-        ${adminKey ? `<button class="det" data-id="${esc(it.id)}" style="padding:2px 8px;font-size:12px">详情</button>` : ''}
+        <span class="right">
+          <span class="vv">${board === 'hit' ? fmt(it.hit) : '第 ' + it.floor + ' 层'}</span>
+          ${adminKey ? `<button class="det" data-id="${esc(it.id)}" style="padding:2px 8px;font-size:12px">详情</button>` : ''}
+        </span>
       </div>`).join('');
     document.querySelectorAll('.det').forEach(b => b.onclick = () => showDetail(b.dataset.id));
   } catch (e) { $('list').textContent = '网络异常'; }
 }
 async function showDetail(id) {
   const dlg = document.getElementById('det');
-  dlg.style.display = 'block';
+  document.getElementById('detwrap').style.display = 'block';
   dlg.textContent = '读取中…';
   try {
     const r = await fetch('/api/score?detail=' + encodeURIComponent(id) + '&key=' + encodeURIComponent(adminKey));
@@ -69,6 +76,7 @@ async function showDetail(id) {
     dlg.textContent = d.ok ? JSON.stringify(d.item, null, 1) : (d.msg || '读取失败');
   } catch (e) { dlg.textContent = '网络异常'; }
 }
+document.getElementById('detclose').onclick = () => { document.getElementById('detwrap').style.display = 'none'; };
 $('tabHit').onclick = () => { board = 'hit'; $('tabHit').classList.add('on'); $('tabFloor').classList.remove('on'); load(); };
 $('tabFloor').onclick = () => { board = 'floor'; $('tabFloor').classList.add('on'); $('tabHit').classList.remove('on'); load(); };
 load();
