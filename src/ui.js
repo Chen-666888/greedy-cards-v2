@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=483';
-import { CFG, SUITS } from './config.js?v=483';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=483';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=483';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=483';
+import { fmtNum } from './num.js?v=484';
+import { CFG, SUITS } from './config.js?v=484';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=484';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=484';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=484';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -58,7 +58,7 @@ function showStart(save) {
     <div class="srow"><span>游戏总耗时</span><b>${save && save.startedAt ? fmtTime(save.startedAt) : '0分0秒'}</b></div>
     <div class="sbtns">${save
       ? '<button id="startRestart">重新开始</button><button id="startCont">继续游戏</button>'
-      : '<button id="startGo">开始游戏</button>'}</div>`;
+      : '<button id="startGo">开始游戏</button><button id="metaBtn" class="big">成就 / 场外养成</button>'}</div>`;
   document.getElementById('start').classList.add('on');
 }
 
@@ -758,6 +758,77 @@ const ENCHANT_INFO = {
   int: ['魔力附魔', '倍率+8'],
   mp: ['法力附魔', '计分时最终倍率×1.5'],
 };
+const META_KEY = 'ktp2_meta';
+const META_DEFAULT = { points: 0, achieved: {}, goldTier: 0, relic: false, typeLv: {}, charm: null };
+function loadMeta() { try { return Object.assign({}, META_DEFAULT, JSON.parse(localStorage.getItem(META_KEY) || '{}')); } catch (e) { return Object.assign({}, META_DEFAULT); } }
+function saveMeta(m) { try { localStorage.setItem(META_KEY, JSON.stringify(m)); } catch (e) {} }
+const TYPE_PRICE = { high: 8, pair: 10, twoPair: 12, trips: 16, straight: 18, flush: 22, fullHouse: 26, quads: 32, straightFlush: 40, five: 50, flushHouse: 60, flushFive: 70 };
+const CHARM_PRICE = 40;
+const ACHV = [
+  { id: 'firstClear', name: '初次下洞', desc: '通过第 1 层', pts: 5, check: st => (st.maxFloorReached || 0) >= 1 },
+  { id: 'cycle1', name: '站稳脚跟', desc: '通过第 1 个循环', pts: 20, check: st => (st.cycle || 1) >= 2 },
+  { id: 'cycle3', name: '深入者', desc: '到达第 3 循环', pts: 40, check: st => (st.cycle || 1) >= 3 },
+  { id: 'hit10k', name: '一击必杀', desc: '单次伤害 ≥ 1 万', pts: 10, check: st => ((st.runStats || {}).maxHit || 0) >= 10000 },
+  { id: 'hit100m', name: '天文数字', desc: '单次伤害 ≥ 1 亿', pts: 30, check: st => ((st.runStats || {}).maxHit || 0) >= 1e8 },
+  { id: 'fullEquip', name: '装备大师', desc: '一次装备满 8 件', pts: 15, check: st => (st.equipped || []).filter(Boolean).length >= 8 },
+  { id: 'deck70', name: '牌库构筑者', desc: '完整牌库 ≥ 70 张', pts: 15, check: st => (st.deck || []).length >= 70 },
+  { id: 'stickers10', name: '贴纸收藏家', desc: '拥有 10 张带贴纸的牌', pts: 15, check: st => (st.deck || []).filter(c => (c.stickers || []).length).length >= 10 },
+  { id: 'charms6', name: '护符猎人', desc: '一局收集 6 个护符', pts: 15, check: st => (st.charms || []).length >= 6 },
+  { id: 'typeLv10', name: '千层套路', desc: '任一牌型升到 Lv.10', pts: 20, check: st => Object.values(st.types || {}).some(t => (t.level || 1) >= 10) },
+  { id: 'gold500', name: '富有', desc: '单局金币 ≥ 500', pts: 20, check: st => (st.maxGold || 0) >= 500 },
+  { id: 'revive1', name: '复活者', desc: '首次复活', pts: 10, check: st => (st.revives || 0) >= 1 },
+];
+function checkAchievements(st) {
+  const m = loadMeta();
+  let gained = 0;
+  for (const a of ACHV) {
+    if (m.achieved[a.id]) continue;
+    let ok = false;
+    try { ok = !!a.check(st); } catch (e) {}
+    if (ok) { m.achieved[a.id] = true; m.points += a.pts; gained += a.pts; toast(`成就达成：${a.name}（+${a.pts}）`); }
+  }
+  if (gained) saveMeta(m);
+}
+function applyMeta(st) {
+  const m = loadMeta();
+  st.metaGold = m.goldTier || 0;
+  st.metaRelic = !!m.relic;
+  for (const k of Object.keys(m.typeLv || {})) if (m.typeLv[k]) { st.types[k] = st.types[k] || { level: 1 }; st.types[k].level += 1; }
+  if (m.charm) { st.charms = st.charms || []; if (!st.charms.includes(m.charm)) st.charms.push(m.charm); }
+}
+function openMeta(tab) {
+  metaTab = tab || 'a';
+  renderMeta();
+  document.getElementById('meta').classList.add('on');
+}
+let metaTab = 'a';
+function renderMeta() {
+  const m = loadMeta();
+  document.getElementById('metaPts').textContent = m.points;
+  const body = document.getElementById('metaBody');
+  if (metaTab === 'a') {
+    body.innerHTML = ACHV.map(a => `<div class="metarow ${m.achieved[a.id] ? 'done' : ''}">
+      <b>${a.name}</b><em>${a.pts} 点</em><span>${a.desc}${m.achieved[a.id] ? ' · 已达成' : ''}</span></div>`).join('');
+  } else {
+    const goldTier = m.goldTier || 0;
+    const goldPrice = [10, 20, 30][goldTier];
+    const typeRows = Object.entries(TYPE_PRICE).map(([k, p]) => {
+      const nm = (HAND_TYPES.find(h => h.key === k) || {}).name || k;
+      const owned = m.typeLv && m.typeLv[k];
+      return `<div class="metarow"><b>${nm} 等级 +1</b><em>${p} 点</em><span>${owned ? '已购买' : ''}</span>
+        <button class="mini" data-metatype="${k}" ${owned || m.points < p ? 'disabled' : ''}>${owned ? '已购买' : '购买'}</button></div>`;
+    }).join('');
+    const charmRow = CHARMS.map(c => `<button class="mini" data-metacharm="${c.id}" ${(m.charm === c.id || m.points < CHARM_PRICE) ? 'disabled' : ''}>${c.name}</button>`).join('');
+    body.innerHTML = `
+      <div class="metarow"><b>初始金币 +1</b><em>${goldTier >= 3 ? '已满级' : goldPrice + ' 点'}</em><span>当前加成 +${goldTier}</span>
+        <button class="mini" data-metagold="1" ${goldTier >= 3 || m.points < (goldPrice || 0) ? 'disabled' : ''}>购买</button></div>
+      <div class="metarow"><b>解锁遗物系统</b><em>30 点</em><span>${m.relic ? '已解锁' : '死亡后可保留装备重开'}</span>
+        <button class="mini" data-metarelic="1" ${m.relic || m.points < 30 ? 'disabled' : ''}>${m.relic ? '已解锁' : '购买'}</button></div>
+      <div class="metarow"><b>指定初始护符</b><em>${CHARM_PRICE} 点</em><span>${m.charm ? '已选：' + ((CHARMS.find(c => c.id === m.charm) || {}).name || m.charm) : '选一个，开局自带'}</span></div>
+      <div class="metarow wrap">${charmRow}</div>
+      ${typeRows}`;
+  }
+}
 const RELIC_KEY = 'ktp2_relic';
 function startGold(st) {
   st.gold = st.relicPending ? 0 : 4;
@@ -1262,6 +1333,7 @@ function render() {
   }
   $('#setBtn').disabled = false;
   try { const hc = document.querySelector('#hand .card'); if (hc) { const w = hc.getBoundingClientRect().width; if (w > 0) document.documentElement.style.setProperty('--handw', w + 'px'); } } catch (e) {}
+  try { st.maxGold = Math.max(st.maxGold || 0, st.gold || 0); st.maxFloorReached = Math.max(st.maxFloorReached || 0, (st.cycle - 1) * 12 + st.floor); checkAchievements(st); } catch (e) {}
   saveNow();
 }
 
@@ -1605,7 +1677,38 @@ document.addEventListener('click', ev => {
     }
     nextFloor(st); render(); return;
   }
-  if (ev.target.id === 'keepRelic') { openRelicPick(); return; }
+  if (ev.target.id === 'metaBtn') { openMeta('a'); return; }
+  if (ev.target.id === 'metaClose') { document.getElementById('meta').classList.remove('on'); return; }
+  if (ev.target.id === 'metaTabA') { metaTab = 'a'; renderMeta(); return; }
+  if (ev.target.id === 'metaTabS') { metaTab = 's'; renderMeta(); return; }
+  const mg = ev.target.closest('[data-metagold]');
+  if (mg) {
+    const m = loadMeta(); const price = [10, 20, 30][m.goldTier || 0];
+    if (m.points < price) { toast('成就点不够'); return; }
+    m.points -= price; m.goldTier = (m.goldTier || 0) + 1; saveMeta(m); renderMeta(); toast('初始金币 +1'); return;
+  }
+  const mr = ev.target.closest('[data-metarelic]');
+  if (mr) {
+    const m = loadMeta();
+    if (m.relic) return;
+    if (m.points < 30) { toast('成就点不够'); return; }
+    m.points -= 30; m.relic = true; saveMeta(m); renderMeta(); toast('已解锁遗物系统'); return;
+  }
+  const mt = ev.target.closest('[data-metatype]');
+  if (mt) {
+    const k = mt.dataset.metatype, m = loadMeta(), price = TYPE_PRICE[k];
+    if ((m.typeLv || {})[k]) return;
+    if (m.points < price) { toast('成就点不够'); return; }
+    m.points -= price; m.typeLv = m.typeLv || {}; m.typeLv[k] = true; saveMeta(m); renderMeta(); toast('已购买牌型升级'); return;
+  }
+  const mc = ev.target.closest('[data-metacharm]');
+  if (mc) {
+    const m = loadMeta(), id = mc.dataset.metacharm;
+    if (m.charm === id) return;
+    if (m.points < CHARM_PRICE) { toast('成就点不够'); return; }
+    m.points -= CHARM_PRICE; m.charm = id; saveMeta(m); renderMeta(); toast('已指定初始护符'); return;
+  }
+  if (ev.target.id === 'keepRelic') { if (!loadMeta().relic) { toast('先在「成就 / 场外养成」里解锁遗物系统'); return; } openRelicPick(); return; }
   if (ev.target.id === 'relicClose') { document.getElementById('relicpick').classList.remove('on'); return; }
   if (ev.target.id === 'relicSkip') {
     document.getElementById('relicpick').classList.remove('on');
@@ -1622,13 +1725,14 @@ document.addEventListener('click', ev => {
     document.getElementById('relicpick').classList.remove('on');
     clearSave();
     st = newRun();
-    applyRelic(st); startGold(st);
+    applyRelic(st); startGold(st); applyMeta(st); st.gold += (st.metaGold || 0);
     gameStarted = true;
     if (relicPickMode === 'restart') { render(); showStart(null); } else { render(); }
     toast(`已保留遗物：${it.name}，打赢第一层后可花 5 金买回`);
     return;
   }
   if (ev.target.id === 'revive') {
+    st.revives = (st.revives || 0) + 1;
     startFloor(st, st.floor);
     gameStarted = true;
     render();
@@ -1638,11 +1742,11 @@ document.addEventListener('click', ev => {
   if (ev.target.id === 'restart') {
     if (!confirm('重开会清空当前存档，确定？')) return;
     if (!confirm('再次确认：重开会放弃当前进度，无法撤销。要继续吗？')) return;
-    if ((st.equipped || []).filter(Boolean).length) { openRelicPick('restart'); return; }
-    clearSave(); st = newRun(); applyRelic(st); startGold(st); render(); showStart(null); return;
+    if (loadMeta().relic && (st.equipped || []).filter(Boolean).length) { openRelicPick('restart'); return; }
+    clearSave(); st = newRun(); applyRelic(st); startGold(st); applyMeta(st); st.gold += (st.metaGold || 0); render(); showStart(null); return;
   }
-  if (ev.target.id === 'restart2') { clearSave(); st = newRun(); applyRelic(st); startGold(st); render(); showStart(null); return; }
-  if (ev.target.id === 'startGo') { clearSave(); st = newRun(); applyRelic(st); startGold(st); gameStarted = true; applyDev(loadDev()); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
+  if (ev.target.id === 'restart2') { clearSave(); st = newRun(); applyRelic(st); startGold(st); applyMeta(st); st.gold += (st.metaGold || 0); render(); showStart(null); return; }
+  if (ev.target.id === 'startGo') { clearSave(); st = newRun(); applyRelic(st); startGold(st); applyMeta(st); st.gold += (st.metaGold || 0); gameStarted = true; applyDev(loadDev()); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
   if (ev.target.id === 'startCont') { st = loadSave() || newRun(); gameStarted = true; applyDev(loadDev()); st.shop = (st.shop || []).filter(o => { const g = CATS[o && o.id]; return !!g && g.tiers.some(t => t.n === o.n && (t.pick || 1) === (o.pick || 1)); }); if (!st.shop.length) { st.shopUsed = []; st.shopSel = 0; } localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
   if (ev.target.id === 'startRestart') { if (!confirm('重新开始会清空当前存档，确定？')) return; clearSave(); st = newRun(); gameStarted = true; applyDev(loadDev()); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
 });

@@ -612,3 +612,14 @@ select { background: #0f0c09; color: #e8dcc0; border: 1px solid #6b5a3c; border-
 
 @keyframes shopPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,212,121,.55); } 50% { box-shadow: 0 0 14px 6px rgba(255,212,121,.45); } }
 #goShop.pulse { animation: shopPulse 1.2s ease-in-out infinite; }
+
+#meta { z-index: 79; }
+.metabar { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #d9c9a8; margin: 6px 0; }
+.metabar b { color: #ffd479; font-size: 16px; }
+.metalist { text-align: left; max-height: 58vh; overflow-y: auto; margin: 6px 0 10px; }
+.metarow { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; padding: 6px 2px; border-bottom: 1px dashed #3a2f22; font-size: 12.5px; color: #c8b896; }
+.metarow b { color: #ffd479; }
+.metarow em { font-style: normal; font-size: 11px; color: #8a7a5e; }
+.metarow span { flex: 1 1 100%; font-size: 11.5px; color: #a9987a; }
+.metarow.done { opacity: .6; }
+.metarow.wrap { border-bottom: 0; }
