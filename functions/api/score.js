@@ -32,7 +32,7 @@ export async function onRequestPost({ request, env }) {
     // 简单限流：同一 ID 30 秒一次
     const rl = await env.FEEDBACK.get('rl:' + id);
     if (rl) return json({ ok: false, msg: '提交太频繁，稍后再试' }, 429);
-    await env.FEEDBACK.put('rl:' + id, '1', { expirationTtl: 30 });
+    await env.FEEDBACK.put('rl:' + id, '1', { expirationTtl: 60 });
     const rec = { id, name, hit, floor, cycle, elapsed, ver: clean(b.ver, 20), at: new Date().toISOString(), flag };
     const merge = async (key, scoreFn) => {
       let list = [];
@@ -48,7 +48,7 @@ export async function onRequestPost({ request, env }) {
     await merge(KEY_FLOOR, x => x.flag ? -1 : x.floor * 1e15 + Math.min(1e15, x.hit));
     return json({ ok: true, flag });
   } catch (e) {
-    return json({ ok: false, msg: '提交失败', err: String(e && e.message || e).slice(0, 200) }, 500);
+    return json({ ok: false, msg: '提交失败' }, 500);
   }
 }
 export async function onRequestGet({ request, env }) {
