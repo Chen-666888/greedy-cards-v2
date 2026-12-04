@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-store">
 <meta http-equiv="Pragma" content="no-cache">
 <title>贪婪洞窟 · 坑特牌 v2</title>
-<link rel="stylesheet" href="style.css?v=479">
+<link rel="stylesheet" href="style.css?v=480">
 </head>
 <body>
 <header id="hud"></header>
@@ -129,9 +129,14 @@
     <p>破碎贴纸：计分时倍率×2，同时 1/2 概率摧毁该牌。</p>
 
     <b>装备</b>
-    <p>初始 5 格，负重锻造每件 +1，最多 8 格。装备只能从商店/奖励里随机抽取获得，按品质决定出现概率：<br>蓝色权重 3、紫色 2、金色 1。</p>
+    <p>现有 <b>98 件</b>，只能从商店/奖励里随机抽取，按品质决定出现概率与售价：<br>蓝色 权重 3 / 售价 1，紫色 2 / 2，金色 1 / 3。</p>
+    <p>初始 5 格，负重锻造每件 +1，最多 8 格。锻造分攻击、魔力、棱彩、负重四种。</p>
     <p>每件装备只能有一种锻造，新锻造覆盖旧的；负重锻造会锁定该装备（不可替换、不可出售）。</p>
     <p>装备成长分四类：<b>即时</b>（每手按当前状态重算）、<b>战斗内</b>（每场累计、结束清零）、<b>持有时</b>（装备期间累计、卖掉保留）、<b>全局</b>（整局累计，不需要装备）。</p>
+
+    <b>场地效果</b>
+    <p>精英和 BOSS 带场地，一次只有一个：</p>
+    <p>禁令（指定元素不记分）、迷因（指定元素翻面）、混沌迷因 / 改 / 超（抽牌 25/50/75% 翻面）、血源诅咒 / 改 / 超（血量 +50/100/150%）、时间刺客（回合 -1，需出牌≥5、回合≥3）、圣斗士（牌型等级统一最高，但重复牌型无伤害）、理想乡（只能打一种牌型）、十二试炼（强制选中 1 张）、冥王的注视（第一格装备失效）、守财奴（不给金币）、五芒星（不足 5 张不计分）。</p>
 
     <b>商店</b>
     <p>每店随机 2–3 个商品；精英/BOSS 胜利后首次开店 +1（3–4 个），刷新后回到 2–3 个。</p>
@@ -168,6 +173,6 @@
   <div class="reliclist" id="relicList"></div>
   <button id="relicClose" class="big">取消</button>
 </div></div>
-<script type="module" src="src/ui.js?v=479"></script>
+<script type="module" src="src/ui.js?v=480"></script>
 </body>
 </html>
