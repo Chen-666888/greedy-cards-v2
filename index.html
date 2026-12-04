@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-store">
 <meta http-equiv="Pragma" content="no-cache">
 <title>贪婪洞窟 · 坑特牌 v2</title>
-<link rel="stylesheet" href="style.css?v=481">
+<link rel="stylesheet" href="style.css?v=482">
 </head>
 <body>
 <header id="hud"></header>
@@ -145,6 +145,8 @@
     <b>遗物</b>
     <p>回合耗尽时除了复活，还可以选择保留身上 1 件装备重开：那件装备会变成白板「遗物」（无成长/附魔/锻造）。</p>
     <p>新的一轮打赢第一层后，商店必定出现 1 件装备和这个遗物，花 5 金可买回；不买就永久消失（离开商店会二次确认）。</p>
+    <p>带遗物重开时初始金币为 0；不带遗物重开为 4 金。重开会先二次确认，身上有装备时同样可以选一件保留。</p>
+    <p>前三层的第一次商店只出 2 个商品，刷新后恢复正常（2–3 个）。</p>
 
     <b>无效与失败</b>
     <p>禁令花色的牌会变灰并标「无效」；「冥王的注视」会让随机 1 件装备失效（变灰+✕）。</p>
@@ -173,6 +175,6 @@
   <div class="reliclist" id="relicList"></div>
   <div class="dbtns"><button id="relicSkip" class="big">不保留，直接重开</button><button id="relicClose" class="big">取消</button></div>
 </div></div>
-<script type="module" src="src/ui.js?v=481"></script>
+<script type="module" src="src/ui.js?v=482"></script>
 </body>
 </html>

@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=481';
-import { CFG, SUITS, RANKS } from './config.js?v=481';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=481';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=481';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=481';
+import { fmtNum } from './num.js?v=482';
+import { CFG, SUITS, RANKS } from './config.js?v=482';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=482';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=482';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=482';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -827,13 +827,14 @@ export const CATS = {
   equip: { name: '装备', w: 25, tiers: [{ n: 2, price: 3 }, { n: 4, price: 4 }, { n: 4, price: 6, pick: 2 }] },
 };
 
-function rollShop(st) {
+function rollShop(st, initial) {
   const pool = Object.keys(CATS);
   const out = [];
   const k = (st.enemy && st.enemy.kind) || 'normal';
   const lo = 2, hi = 3; // 基础 2~3 个商品
   const bonus = st.shopBonus || 0;
-  const want = lo + bonus + Math.floor(Math.random() * (hi - lo + 1));
+  const early = initial && st.floor <= 3;
+  const want = early ? 2 : lo + bonus + Math.floor(Math.random() * (hi - lo + 1));
   while (out.length < want) {
     const total = pool.reduce((a, id) => a + CATS[id].w * (id === 'deco' && hasCharm(st, 'glitter') ? 2 : 1), 0);
     let r = Math.random() * total;
@@ -874,7 +875,7 @@ export function openShop(st) {
   if (!st.hand || !st.hand.length) refill(st);
   if (!st.shop || !st.shop.length) {
     st.shopBonus = st.shopBonus || 0;
-    st.shop = rollShop(st);
+    st.shop = rollShop(st, true);
     st.shopBonus = 0;
     // 遗物局：打完第一层后的商店必出 1 件装备 + 1 个遗物
     if (st.relicPending && st.relicItem && st.floor === 2) {
@@ -929,7 +930,7 @@ export function refreshShop(st) {
     it.g.held.refreshGrow = (it.g.held.refreshGrow || 0) + 1;
   }
   st.shopBonus = 0;
-  st.shop = rollShop(st);
+  st.shop = rollShop(st, false);
   st.shopUsed = [];
   st.shopSel = 0;
   st.shopPick = null;

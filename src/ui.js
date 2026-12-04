@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=481';
-import { CFG, SUITS } from './config.js?v=481';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=481';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=481';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=481';
+import { fmtNum } from './num.js?v=482';
+import { CFG, SUITS } from './config.js?v=482';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=482';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=482';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=482';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -756,6 +756,9 @@ const ENCHANT_INFO = {
   mp: ['法力附魔', '计分时最终倍率×1.5'],
 };
 const RELIC_KEY = 'ktp2_relic';
+function startGold(st) {
+  st.gold = st.relicPending ? 0 : 4;
+}
 function applyRelic(st) {
   try {
     const raw = localStorage.getItem(RELIC_KEY);
@@ -1604,7 +1607,7 @@ document.addEventListener('click', ev => {
   if (ev.target.id === 'relicSkip') {
     document.getElementById('relicpick').classList.remove('on');
     try { localStorage.removeItem(RELIC_KEY); } catch (e) {}
-    clearSave(); st = newRun(); gameStarted = true;
+    clearSave(); st = newRun(); startGold(st); gameStarted = true;
     if (relicPickMode === 'restart') { render(); showStart(null); } else { render(); }
     return;
   }
@@ -1616,7 +1619,7 @@ document.addEventListener('click', ev => {
     document.getElementById('relicpick').classList.remove('on');
     clearSave();
     st = newRun();
-    applyRelic(st);
+    applyRelic(st); startGold(st);
     gameStarted = true;
     if (relicPickMode === 'restart') { render(); showStart(null); } else { render(); }
     toast(`已保留遗物：${it.name}，打赢第一层后可花 5 金买回`);
@@ -1633,10 +1636,10 @@ document.addEventListener('click', ev => {
     if (!confirm('重开会清空当前存档，确定？')) return;
     if (!confirm('再次确认：重开会放弃当前进度，无法撤销。要继续吗？')) return;
     if ((st.equipped || []).filter(Boolean).length) { openRelicPick('restart'); return; }
-    clearSave(); st = newRun(); applyRelic(st); render(); showStart(null); return;
+    clearSave(); st = newRun(); applyRelic(st); startGold(st); render(); showStart(null); return;
   }
-  if (ev.target.id === 'restart2') { clearSave(); st = newRun(); render(); showStart(null); return; }
-  if (ev.target.id === 'startGo') { clearSave(); st = newRun(); applyRelic(st); gameStarted = true; applyDev(loadDev()); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
+  if (ev.target.id === 'restart2') { clearSave(); st = newRun(); applyRelic(st); startGold(st); render(); showStart(null); return; }
+  if (ev.target.id === 'startGo') { clearSave(); st = newRun(); applyRelic(st); startGold(st); gameStarted = true; applyDev(loadDev()); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
   if (ev.target.id === 'startCont') { st = loadSave() || newRun(); gameStarted = true; applyDev(loadDev()); st.shop = (st.shop || []).filter(o => { const g = CATS[o && o.id]; return !!g && g.tiers.some(t => t.n === o.n && (t.pick || 1) === (o.pick || 1)); }); if (!st.shop.length) { st.shopUsed = []; st.shopSel = 0; } localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
   if (ev.target.id === 'startRestart') { if (!confirm('重新开始会清空当前存档，确定？')) return; clearSave(); st = newRun(); gameStarted = true; applyDev(loadDev()); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
 });
