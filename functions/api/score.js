@@ -33,7 +33,14 @@ export async function onRequestPost({ request, env }) {
     const rl = await env.FEEDBACK.get('rl:' + id);
     if (rl) return json({ ok: false, msg: '提交太频繁，稍后再试' }, 429);
     await env.FEEDBACK.put('rl:' + id, '1', { expirationTtl: 60 });
-    const rec = { id, name, hit, floor, cycle, elapsed, ver: clean(b.ver, 20), at: new Date().toISOString(), flag };
+    let snapKey = '';
+    if (b.snap && typeof b.snap === 'object') {
+      let snapStr = JSON.stringify(b.snap);
+      if (snapStr.length > 90000) snapStr = JSON.stringify({ truncated: true, size: snapStr.length });
+      snapKey = 'snap:' + id;
+      await env.FEEDBACK.put(snapKey, snapStr);
+    }
+    const rec = { id, name, hit, floor, cycle, elapsed, ver: clean(b.ver, 20), at: new Date().toISOString(), flag, hasSnap: !!snapKey };
     const merge = async (key, scoreFn) => {
       let list = [];
       try { const raw = await env.FEEDBACK.get(key); if (raw) list = JSON.parse(raw); } catch (e) {}
@@ -55,6 +62,14 @@ export async function onRequestGet({ request, env }) {
   try {
     if (!env.FEEDBACK) return json({ ok: false, msg: '排行榜未配置' }, 503);
     const url = new URL(request.url);
+    const detail = url.searchParams.get('detail');
+    if (detail) {
+      const key = url.searchParams.get('key') || '';
+      if (!env.FB_KEY || key !== env.FB_KEY) return json({ ok: false, msg: '无权限' }, 403);
+      const rawSnap = await env.FEEDBACK.get('snap:' + clean(detail, 40).toLowerCase());
+      if (!rawSnap) return json({ ok: false, msg: '没有快照' }, 404);
+      return json({ ok: true, item: JSON.parse(rawSnap) });
+    }
     const board = url.searchParams.get('board') === 'floor' ? 'floor' : 'hit';
     const raw = await env.FEEDBACK.get(board === 'floor' ? KEY_FLOOR : KEY_HIT);
     let list = [];

@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=489';
-import { CFG, SUITS } from './config.js?v=489';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=489';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=489';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=489';
+import { fmtNum } from './num.js?v=490';
+import { CFG, SUITS } from './config.js?v=490';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=490';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=490';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=490';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -818,7 +818,19 @@ function submitScore() {
   const elapsed = Math.floor((Date.now() - (st.startedAt || Date.now())) / 1000);
   const m = (document.querySelector('script[type=module]') || {}).src || '';
   const ver = (m.match(/v=(\d+)/) || [])[1] || '';
-  fetch('/api/score', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: p.id, name: p.name, hit, floor, cycle: st.cycle, elapsed, ver }) })
+  const cardDigest = c => ({ s: c.suit, r: c.rank, st: c.stickers || [], en: c.ench || '', b: c.bonus || 0, m: c.mult || 0, ch: c.charge || 0, fl: !!c.flipped });
+  const snap = {
+    cycle: st.cycle, floor: st.floor, globalFloor: floor, gold: st.gold, maxGold: st.maxGold || 0,
+    runStats: st.runStats || {}, revives: st.revives || 0, startedAt: st.startedAt, elapsed,
+    field: st.field ? { kind: st.field.kind, text: st.field.text } : null,
+    charms: st.charms || [], types: st.types || {},
+    equipped: (st.equipped || []).filter(Boolean).map(e => ({ name: e.name, tier: e.tier, sell: e.sell, deco: e.deco || '', forgeSell: e.forgeSell || 0, slotBonus: e.slotBonus || 0, bound: !!e.bound, desc: e.desc })),
+    deckSize: (st.deck || []).length,
+    deck: (st.deck || []).slice(0, 80).map(cardDigest),
+    hand: (st.hand || []).map(cardDigest),
+    achv: (window.__ktpMeta && Object.keys(window.__ktpMeta.achieved || {})) || [],
+  };
+  fetch('/api/score', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: p.id, name: p.name, hit, floor, cycle: st.cycle, elapsed, ver, snap }) })
     .then(r => r.json())
     .then(d => toast(d.ok ? (d.flag ? '已上传（数据存疑，暂不进榜）' : '成绩已上传') : (d.msg || '上传失败')))
     .catch(() => toast('网络异常，上传失败'));

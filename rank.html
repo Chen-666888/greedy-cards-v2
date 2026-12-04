@@ -22,9 +22,15 @@
 <h1>排行榜 · 前 100</h1>
 <div class="tabs"><button id="tabHit" class="on">最高伤害</button><button id="tabFloor">最高层数</button></div>
 <div id="list" class="empty">读取中…</div>
+<pre id="det" style="display:none;max-height:45vh;overflow:auto;background:#221b15;border:1px solid #3a2f22;border-radius:8px;padding:8px;font-size:11px;white-space:pre-wrap"></pre>
 <script>
 const $ = id => document.getElementById(id);
 let board = 'hit';
+const qs = new URLSearchParams(location.search);
+let adminKey = qs.get('key') || '';
+try { if (!adminKey) adminKey = localStorage.getItem('ktp_fb_key') || ''; } catch (e) {}
+$('tabHit').insertAdjacentHTML('afterend', '');
+
 function fmt(n) {
   n = Number(n) || 0;
   if (n >= 1e8) return (n / 1e8).toFixed(2) + ' 亿';
@@ -46,8 +52,20 @@ async function load() {
         <span class="rk">${i + 1}</span>
         <span class="nm">${esc(it.name)}</span>
         <span class="vv">${board === 'hit' ? fmt(it.hit) : '第 ' + it.floor + ' 层'}</span>
+        ${adminKey ? `<button class="det" data-id="${esc(it.id)}" style="padding:2px 8px;font-size:12px">详情</button>` : ''}
       </div>`).join('');
+    document.querySelectorAll('.det').forEach(b => b.onclick = () => showDetail(b.dataset.id));
   } catch (e) { $('list').textContent = '网络异常'; }
+}
+async function showDetail(id) {
+  const dlg = document.getElementById('det');
+  dlg.style.display = 'block';
+  dlg.textContent = '读取中…';
+  try {
+    const r = await fetch('/api/score?detail=' + encodeURIComponent(id) + '&key=' + encodeURIComponent(adminKey));
+    const d = await r.json();
+    dlg.textContent = d.ok ? JSON.stringify(d.item, null, 1) : (d.msg || '读取失败');
+  } catch (e) { dlg.textContent = '网络异常'; }
 }
 $('tabHit').onclick = () => { board = 'hit'; $('tabHit').classList.add('on'); $('tabFloor').classList.remove('on'); load(); };
 $('tabFloor').onclick = () => { board = 'floor'; $('tabFloor').classList.add('on'); $('tabHit').classList.remove('on'); load(); };
