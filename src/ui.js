@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=497';
-import { CFG, SUITS } from './config.js?v=497';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=497';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=497';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=497';
+import { fmtNum } from './num.js?v=498';
+import { CFG, SUITS } from './config.js?v=498';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=498';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=498';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=498';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -51,15 +51,37 @@ function showStart(save) {
     ${saveBroken ? '<div class="sintro warn">回忆意外中断，挑战进度将重置…</div>' : ''}
     <div class="squote">“…坑特牌之中，铭刻着历代冒险者前辈们的力量，蕴含着无限的可能性，一击葬送敌人亦不在话下！”</div>
     <div class="sattr">—《坑特集设定集》</div>
-    <div class="sintro">小巧的卡片能与怪物的亡魂建立契约，他们生前的力量便被封锁其中，以卡片为媒介进行召唤，往日英姿便会重现世间！</div>
     <div class="sportrait"></div>
     <div class="srow"><span>最高伤害</span><b>${fmtNum(rs.maxHit || 0)}</b></div>
     <div class="srow"><span>最高击退敌人数量</span><b>${rs.kills || 0}</b></div>
     <div class="srow"><span>游戏总耗时</span><b>${save && save.startedAt ? fmtTime(save.startedAt) : '0分0秒'}</b></div>
+    <div class="sbest" id="sBest"></div>
+    <div class="srankbox"><div class="srankt">排行榜 · 最高伤害</div><div class="srank" id="sRank">加载中…</div></div>
     <div class="sbtns">${save
       ? '<button id="startRestart">重新开始</button><button id="startCont">继续游戏</button>'
       : '<button id="startGo">开始游戏</button><button id="metaBtn" class="big">成就 / 场外养成</button>'}</div>`;
   document.getElementById('start').classList.add('on');
+  loadStartRank();
+}
+function playerBest() {
+  try { return JSON.parse(localStorage.getItem('ktp2_best') || 'null') || { hit: 0, floor: 0 }; } catch (e) { return { hit: 0, floor: 0 }; }
+}
+function saveBest(hit, floor) {
+  const b = playerBest();
+  const nb = { hit: Math.max(b.hit || 0, hit || 0), floor: Math.max(b.floor || 0, floor || 0) };
+  try { localStorage.setItem('ktp2_best', JSON.stringify(nb)); } catch (e) {}
+}
+function loadStartRank() {
+  const best = playerBest();
+  const be = document.getElementById('sBest');
+  if (be) be.innerHTML = best.hit || best.floor ? `我的最高记录：${fmtNum(best.hit)} 伤害 · 第 ${best.floor} 层` : '';
+  const el = document.getElementById('sRank');
+  if (!el) return;
+  fetch('/api/score?board=hit').then(r => r.json()).then(d => {
+    if (!d || !d.ok) { el.textContent = '排行榜暂不可用'; return; }
+    if (!d.items.length) { el.textContent = '还没有人上榜'; return; }
+    el.innerHTML = d.items.slice(0, 5).map((it, i) => `<div class="srrow"><span>${i + 1}</span><b>${escapeHtml(it.name)}</b><em>${fmtNum(it.hit)}</em></div>`).join('');
+  }).catch(() => { el.textContent = '排行榜暂不可用'; });
 }
 
 let st = newRun();
@@ -849,6 +871,7 @@ function submitScore(silent, notify) {
     if (!topType || lv > topType.level) topType = { name: nm, level: lv };
   }
   fetch('/api/score', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: p.id, name: p.name, hit, floor, cycle: st.cycle, elapsed, ver, snap, equip: equipNames, topType }) })
+    .then(r => { saveBest(hit, floor); return r; })
     .then(r => r.json())
     .then(d => {
       if (!silent || notify) toast(d.ok ? (d.flag ? '成绩已上传（数据存疑，暂不进榜）' : `本局成绩已上传：第 ${floor} 层 · ${fmtNum(hit)}`) : (d.msg || '上传失败'));
@@ -1419,6 +1442,10 @@ function render() {
   $('#setBtn').disabled = false;
   try { const hc = document.querySelector('#hand .card'); if (hc) { const w = hc.getBoundingClientRect().width; if (w > 0) document.documentElement.style.setProperty('--handw', w + 'px'); } } catch (e) {}
   try { st.maxGold = Math.max(st.maxGold || 0, st.gold || 0); st.maxFloorReached = Math.max(st.maxFloorReached || 0, (st.cycle - 1) * 12 + st.floor); checkAchievements(st); } catch (e) {}
+  try {
+    const be = document.getElementById('sBest');
+    if (be) { const bst = playerBest(); be.textContent = (bst.hit || bst.floor) ? `我的最高记录：${fmtNum(bst.hit)} 伤害 · 第 ${bst.floor} 层` : ''; }
+  } catch (e) {}
   saveNow();
 }
 
@@ -1822,6 +1849,13 @@ document.addEventListener('click', ev => {
   if (ev.target.id === 'metaBtn') { openMeta('a'); return; }
   if (ev.target.id === 'metaClose') { document.getElementById('meta').classList.remove('on'); return; }
   if (ev.target.id === 'metaTabA') { metaTab = 'a'; renderMeta(); return; }
+  if (ev.target.id === 'metaReset') {
+    if (!confirm('重置成就点：清空已达成成就、成就点和已购买的场外养成，确定？')) return;
+    if (!confirm('再次确认：该操作不可恢复，真的要重置吗？')) return;
+    saveMeta(Object.assign({}, META_DEFAULT, { achieved: {}, typeLv: {} }));
+    renderMeta(); toast('成就点已重置');
+    return;
+  }
   if (ev.target.id === 'metaTabS') { metaTab = 's'; renderMeta(); return; }
   const mg = ev.target.closest('[data-metagold]');
   if (mg) {
