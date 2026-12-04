@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=490';
-import { CFG, SUITS } from './config.js?v=490';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=490';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=490';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=490';
+import { fmtNum } from './num.js?v=491';
+import { CFG, SUITS } from './config.js?v=491';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=491';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=491';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=491';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -830,7 +830,14 @@ function submitScore() {
     hand: (st.hand || []).map(cardDigest),
     achv: (window.__ktpMeta && Object.keys(window.__ktpMeta.achieved || {})) || [],
   };
-  fetch('/api/score', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: p.id, name: p.name, hit, floor, cycle: st.cycle, elapsed, ver, snap }) })
+  const equipNames = (st.equipped || []).filter(Boolean).map(e => e.name);
+  let topType = null;
+  for (const k of Object.keys(st.types || {})) {
+    const lv = (st.types[k] && st.types[k].level) || 1;
+    const nm = (HAND_TYPES.find(h => h.key === k) || {}).name || k;
+    if (!topType || lv > topType.level) topType = { name: nm, level: lv };
+  }
+  fetch('/api/score', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: p.id, name: p.name, hit, floor, cycle: st.cycle, elapsed, ver, snap, equip: equipNames, topType }) })
     .then(r => r.json())
     .then(d => toast(d.ok ? (d.flag ? '已上传（数据存疑，暂不进榜）' : '成绩已上传') : (d.msg || '上传失败')))
     .catch(() => toast('网络异常，上传失败'));

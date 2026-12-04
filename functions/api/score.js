@@ -40,7 +40,11 @@ export async function onRequestPost({ request, env }) {
       snapKey = 'snap:' + id;
       await env.FEEDBACK.put(snapKey, snapStr);
     }
-    const rec = { id, name, hit, floor, cycle, elapsed, ver: clean(b.ver, 20), at: new Date().toISOString(), flag, hasSnap: !!snapKey };
+    const equip = Array.isArray(b.equip) ? b.equip.slice(0, 10).map(x => clean(x, 20)) : [];
+    const topType = b.topType && typeof b.topType === 'object'
+      ? { name: clean(b.topType.name, 12), level: Math.max(1, Math.min(99, Math.floor(Number(b.topType.level) || 1))) }
+      : null;
+    const rec = { id, name, hit, floor, cycle, elapsed, ver: clean(b.ver, 20), at: new Date().toISOString(), flag, hasSnap: !!snapKey, equip, topType };
     const merge = async (key, scoreFn) => {
       let list = [];
       try { const raw = await env.FEEDBACK.get(key); if (raw) list = JSON.parse(raw); } catch (e) {}

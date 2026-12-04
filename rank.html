@@ -50,7 +50,9 @@ async function load() {
     $('list').innerHTML = d.items.map((it, i) => `
       <div class="row">
         <span class="rk">${i + 1}</span>
-        <span class="nm">${esc(it.name)}</span>
+        <span class="nm">${esc(it.name)}
+          <div class="sub">${it.topType ? '最高牌型 ' + esc(it.topType.name) + ' Lv.' + it.topType.level : ''}${it.equip && it.equip.length ? ' · 装备：' + esc(it.equip.join('、')) : ''}</div>
+        </span>
         <span class="vv">${board === 'hit' ? fmt(it.hit) : '第 ' + it.floor + ' 层'}</span>
         ${adminKey ? `<button class="det" data-id="${esc(it.id)}" style="padding:2px 8px;font-size:12px">详情</button>` : ''}
       </div>`).join('');
