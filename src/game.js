@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=532';
-import { CFG, SUITS, RANKS } from './config.js?v=532';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=532';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=532';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=532';
+import { fmtNum } from './num.js?v=533';
+import { CFG, SUITS, RANKS } from './config.js?v=533';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=533';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=533';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=533';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -982,6 +982,7 @@ export function openTier(st, id, idx) {
   if (idx != null && (st.shopUsed || []).includes(idx)) return { ok: false, msg: '本店这一项已买过' };
   const cost = priceOf(st, o.price);
   if (st.gold < cost) return { ok: false, msg: '金币不够' };
+  if (id === 'equip' && (st.equipped || []).filter(Boolean).length >= maxSlots(st)) return { ok: false, msg: '装备栏已满，先卖掉一件' };
   spendGold(st, cost);
   if (['charm', 'deco', 'type', 'mod', 'card', 'equip'].indexOf(id) >= 0) bumpBought(st, id);
   if (idx != null) { st.shopUsed = st.shopUsed || []; if (!st.shopUsed.includes(idx)) st.shopUsed.push(idx); }
@@ -1151,7 +1152,7 @@ export function confirmPick(st) {
     st.typeUps = (st.typeUps || 0) + step;
     }
     pushLog(st, `牌型升级：${picks.map(o => `${o.name} → Lv.${st.types[o.key].level}`).join('、')}`);
-  } else {
+  } else if (p.id === 'card') {
     for (const o of picks) {
       const card = { uid: 'c' + Math.random().toString(36).slice(2, 8), suit: o.suit, rank: o.rank, value: o.value, bonus: 0, mult: 0, xmult: 1, stickers: [] };
       if (o.enh) {
@@ -1163,6 +1164,8 @@ export function confirmPick(st) {
       st.cardsAdded = (st.cardsAdded || 0) + 1;
     }
     pushLog(st, `新卡牌 +${picks.length}${picks.some(o => o.enh) ? '（含强化：' + picks.filter(o => o.enh).map(o => ({ sticker: '贴纸', ench: '附魔', border: '边框' })[o.enhKind]).join('、') + '）' : ''}`);
+  } else {
+    return { ok: false, msg: '这个选项不能这样确认' };
   }
   st.shopPick = null;
   return { ok: true };

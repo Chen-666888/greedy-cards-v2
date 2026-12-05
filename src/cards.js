@@ -1,5 +1,5 @@
-import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=532';
-import { SAFE_INT } from './num.js?v=532';
+import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=533';
+import { SAFE_INT } from './num.js?v=533';
 
 // 牌型：基础点数/倍率 + 每级成长（用户 2026-11-28 表）
 export const HAND_TYPES = [
@@ -101,6 +101,7 @@ export function evaluateHand(cards) {
 
 /** 伤害 = (牌型点数 + 记分牌点数和) × 倍率 × 回收倍率；贴纸在这里结算 */
 export function scoreHand(cards, opts = {}) {
+  if (Array.isArray(cards)) cards = cards.filter(c => c && c.suit && c.rank);
   if (!cards || !cards.length) {
     return { key: 'none', chips: 0, mult: 0, xmult: 1, total: 0, exact: 0n, discarded: 0,
       scoredCards: [], weakCount: 0, weakMult: 1, recycleMult: 1, level: 1 };
