@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=517';
-import { CFG, SUITS } from './config.js?v=517';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=517';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=517';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=517';
+import { fmtNum } from './num.js?v=518';
+import { CFG, SUITS } from './config.js?v=518';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=518';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=518';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=518';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -820,7 +820,7 @@ const TAG_CN = { broken: '破碎贴纸', steel: '法力贴纸', charge: '蓄力�
 function removeCardTip() { if (cardTipEl) { cardTipEl.remove(); cardTipEl = null; } if (cardTipTimer) { clearTimeout(cardTipTimer); cardTipTimer = null; } }
 const STICKER_INFO = {
   charge: ['蓄力贴纸', '手牌中持有时每次计分 +10，打出后清零'],
-  steel: ['法力贴纸', '结算时手牌中持有此牌，牌型倍率×1.5'],
+  steel: ['法力贴纸', '结算时手牌中持有此牌，计分牌型倍率×1.5'],
   lucky: ['幸运贴纸', '1/5 概率倍率+15；1/10 概率金币+5'],
   broken: ['破碎贴纸', '计分时倍率×2；同时 1/2 概率摧毁该牌'],
   prism: ['法力附魔', '计分时最终倍率×1.5'],

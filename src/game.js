@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=517';
-import { CFG, SUITS, RANKS } from './config.js?v=517';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=517';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=517';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=517';
+import { fmtNum } from './num.js?v=518';
+import { CFG, SUITS, RANKS } from './config.js?v=518';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=518';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=518';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=518';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -738,7 +738,7 @@ export const MODS = [
   { id: 'm_str', name: '力量贴纸', w: 10, max: 2, desc: '伤害 +20' },
   { id: 'm_mult', name: '魔力贴纸', w: 10, max: 2, desc: '倍率 +3' },
   { id: 'm_broken', name: '破碎贴纸', w: 5, max: 1, desc: '倍率×2，1/2 概率摧毁该牌' },
-  { id: 'm_steel', name: '法力贴纸', w: 1, max: 1, desc: '结算时手牌中持有此牌，牌型倍率×1.5' },
+  { id: 'm_steel', name: '法力贴纸', w: 1, max: 1, desc: '结算时手牌中持有此牌，计分牌型倍率×1.5' },
   { id: 'm_charge', name: '蓄力贴纸', w: 10, max: 2, desc: '手牌中持有此牌，每次计分此牌伤害+10' },
   { id: 'm_lucky', name: '幸运贴纸', w: 10, max: 2, desc: '1/5 概率倍率+15；1/10 概率金币+5' },
   { id: 'm_plus', name: '点数增幅', w: 10, max: 2, desc: '点数 +1' },
