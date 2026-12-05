@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=534';
-import { CFG, SUITS, RANKS } from './config.js?v=534';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=534';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=534';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=534';
+import { fmtNum } from './num.js?v=535';
+import { CFG, SUITS, RANKS } from './config.js?v=535';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=535';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=535';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=535';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -901,11 +901,16 @@ export function openShop(st) {
     st.shopBonus = st.shopBonus || 0;
     st.shop = rollShop(st, true);
     st.shopBonus = 0;
-    // 遗物局：打完第一层后的商店必出 1 件装备 + 1 个遗物
-    if (st.relicPending && st.relicItem && st.floor === 2) {
-      st.shop = st.shop.filter(o => o.id !== 'equip' && o.id !== 'relic');
-      st.shop.push({ id: 'equip', name: '装备', tierIdx: 0, n: 2, price: 3, pick: 1 });
-      st.shop.push({ id: 'relic', name: '遗物：' + st.relicItem.name, tierIdx: 0, n: 1, price: 5, pick: 1 });
+    // 打完第一层后的首轮商店：固定 2 格，装备 + 遗物（无遗物则装备 + 随机）
+    if (!st.firstShopDone && st.cycle === 1) {
+      st.firstShopDone = true;
+      const rest = st.shop.filter(o => o.id !== 'equip' && o.id !== 'relic');
+      const equipTile = { id: 'equip', name: '装备', tierIdx: 1, n: 4, price: 4, pick: 1 };
+      if (st.relicPending && st.relicItem) {
+        st.shop = [equipTile, { id: 'relic', name: '遗物：' + st.relicItem.name, tierIdx: 0, n: 1, price: 5, pick: 1 }];
+      } else {
+        st.shop = [equipTile, rest[0] || { id: 'card', name: '新卡牌', tierIdx: 0, n: 3, price: 3, pick: 1 }];
+      }
     }
     st.shopUsed = [];
     st.shopSel = 0;

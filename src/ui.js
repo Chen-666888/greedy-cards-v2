@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=534';
-import { CFG, SUITS } from './config.js?v=534';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=534';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=534';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=534';
+import { fmtNum } from './num.js?v=535';
+import { CFG, SUITS } from './config.js?v=535';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=535';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=535';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=535';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -1654,11 +1654,7 @@ document.addEventListener('click', ev => {
   if (lpFired) { lpFired = false; return; }
   if (ev.target.id === 'shopBtn' || ev.target.id === 'shopIdle') { if (st.phase === 'battle') return; if (st.cycle === 1 && st.floor === 1) { toast('通关第 1 层后解锁商店'); return; } openShop(st); render(); return; }
   if (ev.target.id === 'goShop') {
-    if (st.relicPending && st.relicItem) {
-      if (!confirm(`「${st.relicItem.name}」还没买，继续会永久失去这件遗物，确定？`)) return;
-      if (!confirm('真的确定放弃遗物吗？')) return;
-      clearRelic(st);
-    }
+    if (st.relicPending && st.relicItem) { st.victory = null; openShop(st); render(); return; }
     st.victory = null; nextFloor(st); render(); return;
   }
   if (ev.target.id === 'bagBtn' || ev.target.id === 'shopBag') { openBag(); return; }
