@@ -179,7 +179,7 @@ export const SPECIAL_EQUIPS = [
   { id: 'sp_atkwater', name: '龙心反应炉', price: 3, sell: 2, desc: '若手牌中的牌都是物攻或水元素，获得倍率×3.0', mods: [{ handAll: ['atk', 'water'], xmult: 3 }] },
   { id: 'sp_stickers6', name: '结晶化', price: 3, sell: 2, desc: '若完整牌库中至少 6 张贴纸牌，获得倍率×3.0', mods: [{ deckStickers: 6, xmult: 3 }] },
   { id: 'sp_lastround', name: '断尾求生', price: 3, sell: 2, desc: '若剩余回合数为1，倍率+15', mods: [{ roundsEq: 1, mult: 15 }] },
-  { id: 'sp_decay', name: '吃枣药丸', price: 3, sell: 2, desc: '伤害+80，每次出牌永久-5，用尽后不再恢复', mods: [{ decay: { base: 80, step: 5 } }] },
+  { id: 'sp_decay', name: '吃枣药丸', price: 3, sell: 2, desc: '伤害+80，每次出牌-5；重新获得会重置', mods: [{ decay: { base: 80, step: 5 } }] },
   { id: 'sp_grow', name: '生长', price: 3, sell: 2, desc: '每次出牌伤害+15，战斗结束时清空', mods: [{ perPlay: 15 }] },
   { id: 'sp_round40', name: '时间凝固', price: 3, sell: 2, desc: '每剩余1回合，伤害+40', mods: [{ perRound: 40 }] },
   { id: 'sp_random', name: '请神上身', price: 3, sell: 2, desc: '每次出牌在 0–18 中随机取数加至倍率', mods: [{ random: 18 }] },
@@ -191,7 +191,7 @@ export const SPECIAL_EQUIPS = [
   { id: 'sp_empty', name: '物尽其用', price: 3, sell: 2, desc: '每1个空的装备槽位，获得倍率×1.0', mods: [{ emptySlots: 1 }] },
   // —— 属性 / 售价 / 金币 / 商店计数类 ——
   { id: 'sp_flat3', name: '原石', price: 3, sell: 2, desc: '倍率+3', stat: { mult: 3 } },
-  { id: 'sp_decay15', name: '轰天炮', price: 4, sell: 2, desc: '倍率+15，每场战斗结束永久-3，用尽后不再恢复', decayMult: { start: 15, step: 3 } },
+  { id: 'sp_decay15', name: '轰天炮', price: 4, sell: 2, desc: '倍率+15，每场战斗结束-3；重新获得会重置', decayMult: { start: 15, step: 3 } },
   { id: 'sp_plays1', name: '兴奋剂', price: 4, sell: 2, desc: '出牌次数+1', stat: { plays: 1 } },
   { id: 'sp_plays2', name: '岁月神偷', price: 4, sell: 2, desc: '出牌次数+2，手牌上限-1', stat: { plays: 2, hand: -1 } },
   { id: 'sp_plays3', name: '高利贷', price: 4, sell: 3, desc: '出牌次数+3，回合数-1', stat: { plays: 3, rounds: -1 } },

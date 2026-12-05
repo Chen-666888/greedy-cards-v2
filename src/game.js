@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=550';
-import { CFG, SUITS, RANKS } from './config.js?v=550';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=550';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=550';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=550';
+import { fmtNum } from './num.js?v=551';
+import { CFG, SUITS, RANKS } from './config.js?v=551';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=551';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=551';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=551';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -112,7 +112,11 @@ export function eqScoreSetup(st, cards, evKey) {
       if (it.extra.pts) mods.push(Object.assign({ src: it.name, chips: it.extra.pts }, extra, h ? { held: h } : {}));
       if (it.extra.mult) mods.push(Object.assign({ src: it.name, mult: it.extra.mult }, extra, h ? { held: h } : {}));
     }
-    for (const m of (it.mods || [])) mods.push(Object.assign({ src: it.name }, m, extra, h ? { held: h } : {}));
+    for (const m of (it.mods || [])) {
+      const o = Object.assign({ src: it.name }, m, extra, h ? { held: h } : {});
+      if (m.decay) o.usedN = (it.g && it.g.usedPlays) || 0;
+      mods.push(o);
+    }
   }
   const key = evKey || (cards.length ? evaluateHand(cards).key : 'high');
   const eqCount = (st.equipped || []).filter(Boolean).length;
@@ -122,7 +126,6 @@ export function eqScoreSetup(st, cards, evKey) {
       hand: st.hand || [],
       rounds: st.rounds || 0,
       playsFloor: st.playsFloor || 0,
-      playsTotal: st.playsTotal || 0,
       drawCount: (st.drawPile || []).length,
       deckSize: (st.deck || []).length,
       deckBase: 54,
@@ -629,7 +632,9 @@ export function playSelected(st) {
     st.freePlayUsed = true; // 每场第一次出牌不消耗次数
   } else {
     st.playsLeft--;
-  st.playsTotal = (st.playsTotal || 0) + 1;
+  for (const it of st.equipped || []) {
+    if (it && (it.mods || []).some(m => m.decay)) { it.g = it.g || {}; it.g.usedPlays = (it.g.usedPlays || 0) + 1; }
+  }
   }
   pushLog(st, res.blocked
     ? `${res.name}：${res.blocked}`
@@ -951,26 +956,11 @@ export function swapHand(st, a, b) {
   return { ok: true };
 }
 
-function stashEquipG(st, it) {
-  if (!it) return;
-  const k = it.defId || it.id;
-  if (!k) return;
-  st.gStash = st.gStash || {};
-  st.gStash[k] = JSON.parse(JSON.stringify(it.g || {}));
-}
-function restoreEquipG(st, it) {
-  if (!it) return;
-  const k = it.defId || it.id;
-  if (!k || !st.gStash || !st.gStash[k]) return;
-  it.g = JSON.parse(JSON.stringify(st.gStash[k]));
-  delete st.gStash[k];
-}
 export function sellEquip(st, i) {
   const it = (st.equipped || [])[i];
   if (!it) return { ok: false, msg: '没有这件装备' };
   if (it.bound) return { ok: false, msg: '负重附魔绑定了这件装备，无法出售' };
   flushHeld(st, it);
-  stashEquipG(st, it);
   const price = it.sell != null ? it.sell : 2;
   st.equipped.splice(i, 1);
   if (st.eqSel === i) st.eqSel = null;
@@ -1171,7 +1161,6 @@ export function confirmPick(st) {
       if (hole >= 0) st.equipped[hole] = e;
       else if (st.equipped.length < maxSlots(st)) st.equipped.push(e);
       else st.equipped.push(e);
-      restoreEquipG(st, e);
       snapshotHeld(st, e);
       pushLog(st, `获得装备：${e.name}`);
     }

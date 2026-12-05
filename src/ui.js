@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=550';
-import { CFG, SUITS } from './config.js?v=550';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=550';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=550';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=550';
+import { fmtNum } from './num.js?v=551';
+import { CFG, SUITS } from './config.js?v=551';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=551';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=551';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=551';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -1083,8 +1083,9 @@ function decayNowText(it) {
   const ms = it.mods || [];
   const dec = ms.find(m => m.decay);
   if (dec) {
-    const now = Math.max(0, dec.decay.base - dec.decay.step * (st.playsTotal || 0));
-    return `当前：+${fmtNum(now)} 伤害（已出牌 ${st.playsTotal || 0} 次）`;
+    const used = (it.g && it.g.usedPlays) || 0;
+    const now = Math.max(0, dec.decay.base - dec.decay.step * used);
+    return `当前：+${fmtNum(now)} 伤害（已出牌 ${used} 次）`;
   }
   if (it.decayMult) {
     const n = (it.g && it.g.battles) || 0;
