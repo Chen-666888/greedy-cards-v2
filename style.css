@@ -611,7 +611,7 @@ select { background: #0f0c09; color: #e8dcc0; border: 1px solid #6b5a3c; border-
 .relicrow em { font-style: normal; font-size: 11.5px; color: #a9987a; }
 
 @keyframes shopPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,212,121,.55); } 50% { box-shadow: 0 0 14px 6px rgba(255,212,121,.45); } }
-#goShop.pulse { animation: shopPulse 1.2s ease-in-out infinite; }
+.pulse { animation: shopPulse 1.2s ease-in-out infinite; }
 
 #meta { z-index: 79; }
 .metabar { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #d9c9a8; margin: 6px 0; }
@@ -655,3 +655,7 @@ select { background: #0f0c09; color: #e8dcc0; border: 1px solid #6b5a3c; border-
 .srrow em { color: #7ee08a; font-style: normal; white-space: nowrap; }
 
 #bgmSel { max-width: 46%; background:#241d16; color:#e8dcc0; border:1px solid #5a4a30; border-radius:8px; padding:3px 6px; font-size:12px; }
+
+#shot { z-index: 82; }
+#shotImg { max-height: 58vh; object-fit: contain; }
+a.big { display:inline-block; text-align:center; text-decoration:none; }

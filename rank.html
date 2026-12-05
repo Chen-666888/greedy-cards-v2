@@ -35,6 +35,9 @@ $('tabHit').insertAdjacentHTML('afterend', '');
 
 function fmt(n) {
   n = Number(n) || 0;
+  if (n >= 1e28) return (n / 1e28).toFixed(2) + ' 穰';
+  if (n >= 1e24) return (n / 1e24).toFixed(2) + ' 秭';
+  if (n >= 1e20) return (n / 1e20).toFixed(2) + ' 垓';
   if (n >= 1e16) return (n / 1e16).toFixed(2) + ' 京';
   if (n >= 1e12) return (n / 1e12).toFixed(2) + ' 万亿';
   if (n >= 1e8) return (n / 1e8).toFixed(2) + ' 亿';
@@ -96,7 +99,7 @@ async function showDetail(id) {
     const d = await r.json();
     if (!d.ok) { dlg.textContent = d.msg || '读取失败'; return; }
     const s = d.item;
-    const suitCn = { fire: '火', water: '水', wood: '木', light: '光', dark: '暗', phys: '物攻' };
+    const suitCn = { fire: '火', water: '水', wood: '木', light: '光', dark: '暗', phys: '物攻', f: '火', w: '水', t: '木', l: '光', d: '暗', p: '物攻' };
     const eq = (s.equipped || []).map(e => e.name + (e.tier ? '（' + ({ blue: '蓝', purple: '紫', gold: '金' }[e.tier] || e.tier) + '）' : '')).join('、');
     const deck = (s.deck || []).map(c => (suitCn[c.s] || c.s || '?') + (c.r || '?')).join(' ');
     const top = Object.entries(s.types || {}).sort((a, b2) => (b2[1].level || 1) - (a[1].level || 1))[0];

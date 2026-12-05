@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=512';
-import { CFG, SUITS } from './config.js?v=512';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=512';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=512';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=512';
+import { fmtNum } from './num.js?v=513';
+import { CFG, SUITS } from './config.js?v=513';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=513';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=513';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=513';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -357,7 +357,7 @@ function sliceCard(el) {
   });
 }
 function playAnim(sel, res, handBefore) {
-  if (animMode === 'off' || !res) { render(); return; }
+  if (animMode === 'off' || !res) { render(); if (window.__shotPending) { window.__shotPending = false; setTimeout(captureShot, 200); } return; }
   animating = true;
   const stepMs = animMode === 'ultra' ? 50 : animMode === 'fast' ? 150 : 300;
   const scoreEl = document.getElementById('score');
@@ -494,6 +494,7 @@ function playAnim(sel, res, handBefore) {
       const en = document.getElementById('enemy');
       if (en) en.classList.remove('hit');
       render();
+      if (window.__shotPending) { window.__shotPending = false; setTimeout(captureShot, 200); }
       drawInAnimation(handBefore || []);
     }, skipped ? 0 : dur);
   })();
@@ -891,9 +892,25 @@ function playerInfo(silent) {
   try { localStorage.setItem('ktp2_player', JSON.stringify(p)); } catch (e) {}
   return p;
 }
+function captureShot() {
+  if (!window.html2canvas) return;
+  try {
+    const el = document.getElementById('board') || document.body;
+    html2canvas(el, { backgroundColor: '#17120e', scale: Math.min(2, window.devicePixelRatio || 1), logging: false, useCORS: true })
+      .then(cv => { window.__maxShotImg = cv.toDataURL('image/png'); })
+      .catch(() => {});
+  } catch (e) {}
+}
 function drawShotCard() {
   const sh = st.maxShot;
   if (!sh) { toast('本局还没有伤害记录'); return; }
+  if (window.__maxShotImg) {
+    document.getElementById('shotImg').src = window.__maxShotImg;
+    const dl = document.getElementById('shotDl');
+    dl.href = window.__maxShotImg; dl.download = 'ktp-shot-' + Date.now() + '.png';
+    document.getElementById('shot').classList.add('on');
+    return;
+  }
   try {
     const cv = document.createElement('canvas');
     cv.width = 720; cv.height = 1000;
@@ -1459,7 +1476,11 @@ function render() {
   const fightB = document.getElementById('fightBtn');
   if (fightB) fightB.style.display = st.phase === 'idle' ? '' : 'none';
   const sb2 = document.getElementById('shopBtn2');
-  if (sb2) sb2.style.display = (st.phase !== 'idle' || (st.cycle === 1 && st.floor === 1)) ? 'none' : '';
+  if (sb2) {
+    const showShop = st.phase === 'idle' && !(st.cycle === 1 && st.floor === 1);
+    sb2.style.display = showShop ? '' : 'none';
+    sb2.classList.toggle('pulse', showShop);
+  }
   $('#bhpnum').textContent = fmtNum(Math.max(0, e.hp)) + ' / ' + fmtNum(e.maxHp);
   $('#bhpfill').style.width = Math.max(0, Math.min(100, e.hp / e.maxHp * 100)) + '%';
   $('#enemy').className = st.phase === 'idle' ? 'idle' : '';
@@ -1585,7 +1606,7 @@ function render() {
         <div class="irow">剩余回合 ${st.victory.rounds} · 金币 +${st.victory.roundGold}</div>
         ${st.victory.up ? `<div class="irow">升级边框：${st.victory.up.name} → Lv.${st.victory.up.level}</div>` : ''}
       </div>
-      <div class="dbtns"><button class="big ok pulse" id="goShop">前往商店 →</button><button class="big" data-shot="1">最高伤害图</button></div>`;
+      <div class="dbtns"><button class="big ok" id="goShop">下一层</button><button class="big" data-shot="1">最高伤害截图</button></div>`;
   }
   $('#setBtn').disabled = false;
   try { const hc = document.querySelector('#hand .card'); if (hc) { const w = hc.getBoundingClientRect().width; if (w > 0) document.documentElement.style.setProperty('--handw', w + 'px'); } } catch (e) {}
@@ -1819,6 +1840,7 @@ document.addEventListener('click', ev => {
         cards: shotCards, equip: (st.equipped || []).filter(Boolean).map(e => ({ name: e.name, lv: equipGrowthLevel(e) })),
         floor: (st.cycle - 1) * 12 + st.floor, cycle: st.cycle, at: Date.now(),
       };
+      window.__shotPending = true;
     }
     playAnim(selNow, pr.res, handBefore);
     return;
@@ -2017,6 +2039,7 @@ document.addEventListener('click', ev => {
       .catch(() => { msg.textContent = '网络异常，可复制内容后发给群管理'; document.getElementById('fbCopy').style.display = 'inline-block'; });
     return;
   }
+  if (ev.target.id === 'shotClose') { document.getElementById('shot').classList.remove('on'); return; }
   if (ev.target.closest('[data-shot]')) { drawShotCard(); return; }
   if (ev.target.id === 'metaBtn') { openMeta('a'); return; }
   if (ev.target.id === 'metaClose') { document.getElementById('meta').classList.remove('on'); return; }

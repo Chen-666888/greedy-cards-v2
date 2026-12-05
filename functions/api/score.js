@@ -31,7 +31,7 @@ export async function onRequestPost({ request, env }) {
     const id = clean(b.id, 40).toLowerCase();
     if (await env.FEEDBACK.get('ban:' + id)) return json({ ok: false, msg: '该玩家已被封禁' }, 403);
     const name = clean(b.name, 12).trim();
-    const hit = Math.max(0, Math.min(1e18, Number(b.hit) || 0));
+    const hit = Math.max(0, Math.min(1e32, Number(b.hit) || 0));
     const floor = Math.max(1, Math.min(600, Math.floor(Number(b.floor) || 1)));
     const cycle = Math.max(1, Math.min(60, Math.floor(Number(b.cycle) || 1)));
     const elapsed = Math.max(0, Math.min(1e9, Number(b.elapsed) || 0));
