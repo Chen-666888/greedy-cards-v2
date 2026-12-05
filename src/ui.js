@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=513';
-import { CFG, SUITS } from './config.js?v=513';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=513';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=513';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=513';
+import { fmtNum } from './num.js?v=514';
+import { CFG, SUITS } from './config.js?v=514';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=514';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=514';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=514';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -396,8 +396,11 @@ function playAnim(sel, res, handBefore) {
     c.style.opacity = '1';
     document.body.appendChild(c);
     c._home = r;
-    const slotY = eqRect ? (eqRect.bottom + Math.max(4, (handRect.top - eqRect.bottom - cardH) / 2)) : (handRect.top - cardH * 0.3);
-    c._slot = { x: handRect.left + handRect.width / 2 + (i - (n - 1) / 2) * cardW * 0.85, y: slotY };
+    const bandTop = eqRect ? eqRect.bottom : (handRect.top - 90);
+    const bandH = Math.max(40, handRect.top - bandTop);
+    const slotY = bandTop + (bandH - cardH) / 2;
+    const centerX = window.innerWidth / 2;
+    c._slot = { x: centerX + (i - (n - 1) / 2) * cardW * 0.85, y: slotY };
     stage.appendChild(c);
     return c;
   };
