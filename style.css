@@ -561,9 +561,9 @@ select { background: #0f0c09; color: #e8dcc0; border: 1px solid #6b5a3c; border-
 .prange { color: #9c8a6c; font-size: 11px; }
 
 /* 出牌演出舞台 */
-#animstage { position: fixed; inset: 0; z-index: 85; background: rgba(0,0,0,.06); }
+#animstage { position: fixed; inset: 0; z-index: 85; background: transparent; }
 .skiphint { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); font-size: 11px; color: #b9a37a; opacity: .8; pointer-events: none; }
-.anim-clone { position: fixed !important; z-index: 86; pointer-events: none; will-change: transform, opacity; }
+.anim-clone { position: fixed !important; z-index: 95; pointer-events: none; will-change: transform, opacity; }
 
 /* 回收燃烧 / 补牌入场 */
 @keyframes burnOut { 0% { filter: none; opacity: 1; transform: scale(1); }

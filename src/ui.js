@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=524';
-import { CFG, SUITS } from './config.js?v=524';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=524';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=524';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=524';
+import { fmtNum } from './num.js?v=525';
+import { CFG, SUITS } from './config.js?v=525';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=525';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=525';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=525';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -145,7 +145,7 @@ function shopHtml() {
       <button class="good ${i === sel ? 'sel' : ''} ${used.includes(i) ? 'used' : ''}" data-cat="${i}" ${used.includes(i) ? 'disabled' : ''}>
         <i class="gicon">${ICON[c.id] || '★'}</i>
         <b class="gname">${c.name}</b>
-        <em class="gtier">${c.n} 选 ${c.pick}</em>
+        <em class="gtier">${c.n} 选 ${(CATS[c.id] && CATS[c.id].tiers[c.tierIdx || 0] && (CATS[c.id].tiers[c.tierIdx || 0].pick || 1)) || c.pick}</em>
         <u class="gprice">${used.includes(i) ? '已购买' : priceOf(st, c.price) + ' 金'}</u>
       </button>`).join('')}</div>`;
     desc = `<div class="own">你拥有金币 <b>${st.gold}</b></div>
@@ -359,7 +359,10 @@ function sliceCard(el) {
 function playAnim(sel, res, handBefore) {
   if (animMode === 'off' || !res) { render(); return; }
   animating = true;
-  const stepMs = animMode === 'ultra' ? 50 : animMode === 'fast' ? 150 : 300;
+  const baseStep = animMode === 'ultra' ? 50 : animMode === 'fast' ? 150 : 300;
+  const steps = Math.max(1, (trace.length || 0) * 2 + 4);
+  const speed = Math.min(1, 3800 / (steps * baseStep));
+  const stepMs = Math.max(35, Math.round(baseStep * speed));
   const scoreEl = document.getElementById('score');
   const enemyEl = document.getElementById('enemy');
   const trace = res.trace || [];
@@ -378,9 +381,11 @@ function playAnim(sel, res, handBefore) {
   stage.innerHTML = '<div class="skiphint">点击任意处跳过</div>';
   document.body.appendChild(stage);
   let skipped = false;
-  stage.addEventListener('click', () => { skipped = true; });
-
-  const sleep = ms => new Promise(r => setTimeout(r, skipped ? 0 : ms));
+  let skipResolve = null;
+  const skipPromise = new Promise(r => { skipResolve = r; });
+  stage.addEventListener('click', () => { skipped = true; if (skipResolve) skipResolve(); });
+  document.addEventListener('click', function onAny() { document.removeEventListener('click', onAny); }, { once: true });
+  const sleep = ms => skipped ? Promise.resolve() : Promise.race([new Promise(r => setTimeout(r, ms)), skipPromise]);
   const clones = [];
   const clearGlow = () => document.querySelectorAll('#hand .card.counting').forEach(el => el.classList.remove('counting'));
 
@@ -1799,6 +1804,7 @@ document.addEventListener('click', ev => {
   }
   if (ev.target.id === 'swapBtn') {
     if (st.selected.length > 3) { toast('一次最多换 3 张'); return; }
+    if (st.selected.length && !confirm(`确认换掉选中的 ${st.selected.length} 张牌？`)) return;
     const sr = swapCards(st);
     if (!sr.ok) { toast(sr.msg); render(); return; }
     toast(`换牌 ${sr.n} 张，剩余 ${st.swapsLeft} 次`);

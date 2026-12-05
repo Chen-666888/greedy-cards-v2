@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=524';
-import { CFG, SUITS, RANKS } from './config.js?v=524';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=524';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=524';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=524';
+import { fmtNum } from './num.js?v=525';
+import { CFG, SUITS, RANKS } from './config.js?v=525';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=525';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=525';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=525';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -798,7 +798,7 @@ export const CHARMS = [
   { id: 'dust', name: '妖精之尘', desc: '新卡牌附带强化概率 ×2（25%→50%）', unique: true },
   { id: 'glitter', name: '吉普赛亮片', desc: '装饰出现概率 ×2', unique: true },
   { id: 'wallet', name: '窃贼钱袋', desc: '立即获得 15 金币（可重复刷出）', unique: false },
-  { id: 'contract', name: '贪婪契约', desc: '立即获得装备栏所有装备售价 ×2 的金币（可重复）', unique: false },
+  { id: 'contract', name: '贪婪契约', desc: '立即获得装备栏所有装备售价 ×2 的金币（上限 20，可重复）', unique: false },
   { id: 'bounty', name: '悬赏令', desc: '击败精英 +3 金、BOSS +5 金', unique: true },
   { id: 'pocket', name: '次元口袋', desc: '手牌上限 +1', unique: true },
   { id: 'magichand', name: '魔术手', desc: '每回合出牌上限 +1', unique: true },
@@ -976,7 +976,11 @@ export function openTier(st, id, idx) {
   if (['charm', 'deco', 'type', 'mod', 'card', 'equip'].indexOf(id) >= 0) bumpBought(st, id);
   if (idx != null) { st.shopUsed = st.shopUsed || []; if (!st.shopUsed.includes(idx)) st.shopUsed.push(idx); }
   pushLog(st, `进入 ${o.name} · 金币 -${cost}`);
-  const t = { n: o.n, price: o.price, pick: o.pick };
+  let t = { n: o.n, price: o.price, pick: o.pick };
+  if (o.tierIdx != null && CATS[id] && CATS[id].tiers[o.tierIdx]) {
+    const tt = CATS[id].tiers[o.tierIdx];
+    t = { n: tt.n, price: tt.price, pick: tt.pick || 1 };
+  }
   const need = t.pick || 1;
   let options;
   if (id === 'type') {
