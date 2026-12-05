@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=551';
-import { CFG, SUITS, RANKS } from './config.js?v=551';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=551';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=551';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=551';
+import { fmtNum } from './num.js?v=552';
+import { CFG, SUITS, RANKS } from './config.js?v=552';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=552';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=552';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=552';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -956,11 +956,38 @@ export function swapHand(st, a, b) {
   return { ok: true };
 }
 
+function isGrowthItem(it) {
+  if (!it) return false;
+  if ((it.mods || []).some(m => m.decay) || it.decayMult) return false;
+  const h = it.g && it.g.held;
+  if (!h) return false;
+  return Object.keys(h).some(k => {
+    const v = h[k];
+    if (typeof v === 'number') return v > 0;
+    if (v && typeof v === 'object') return Object.values(v).some(x => x > 0);
+    return false;
+  });
+}
+function stashEquipG(st, it) {
+  if (!it || !isGrowthItem(it)) return;
+  const k = it.defId || it.id;
+  if (!k) return;
+  st.gStash = st.gStash || {};
+  st.gStash[k] = JSON.parse(JSON.stringify(it.g || {}));
+}
+function restoreEquipG(st, it) {
+  if (!it) return;
+  const k = it.defId || it.id;
+  if (!k || !st.gStash || !st.gStash[k]) return;
+  it.g = JSON.parse(JSON.stringify(st.gStash[k]));
+  delete st.gStash[k];
+}
 export function sellEquip(st, i) {
   const it = (st.equipped || [])[i];
   if (!it) return { ok: false, msg: '没有这件装备' };
   if (it.bound) return { ok: false, msg: '负重附魔绑定了这件装备，无法出售' };
   flushHeld(st, it);
+  stashEquipG(st, it);
   const price = it.sell != null ? it.sell : 2;
   st.equipped.splice(i, 1);
   if (st.eqSel === i) st.eqSel = null;
@@ -1161,6 +1188,7 @@ export function confirmPick(st) {
       if (hole >= 0) st.equipped[hole] = e;
       else if (st.equipped.length < maxSlots(st)) st.equipped.push(e);
       else st.equipped.push(e);
+      restoreEquipG(st, e);
       snapshotHeld(st, e);
       pushLog(st, `获得装备：${e.name}`);
     }
