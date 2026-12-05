@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=509';
-import { CFG, SUITS } from './config.js?v=509';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=509';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=509';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=509';
+import { fmtNum } from './num.js?v=510';
+import { CFG, SUITS } from './config.js?v=510';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=510';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=510';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=510';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -282,6 +282,7 @@ const BGM_NAMES = {
   1016: '没有魂魄的人', 1017: '捣蛋鬼和精灵的故事', 1018: '赫莎', 1019: '生存之战', 1020: '寂静',
 };
 let bgmMode = localStorage.getItem('ktp2_bgm') || '1001';
+let bgmOrder = localStorage.getItem('ktp2_bgorder') || 'next';
 let bgmStarted = false;
 function bgmEl() { return document.getElementById('bgm'); }
 function bgmPlay() {
@@ -300,6 +301,25 @@ function initBgm() {
   sel.innerHTML = '<option value="off">关闭</option>' + BGM_TRACKS.map((id, i) => `<option value="${id}">${String(i + 1).padStart(2, '0')} · ${BGM_NAMES[id] || ('唱片 ' + id)}</option>`).join('');
   sel.value = BGM_TRACKS.includes(bgmMode) ? bgmMode : (bgmMode === 'off' ? 'off' : '1001');
   sel.onchange = () => { bgmMode = sel.value; try { localStorage.setItem('ktp2_bgm', bgmMode); } catch (e) {} bgmPlay(); };
+  const mb = document.getElementById('bgmModeBtn');
+  if (mb) {
+    mb.textContent = bgmOrder === 'loop' ? '单曲循环' : '自动连播';
+    mb.onclick = () => {
+      bgmOrder = bgmOrder === 'loop' ? 'next' : 'loop';
+      try { localStorage.setItem('ktp2_bgorder', bgmOrder); } catch (e) {}
+      mb.textContent = bgmOrder === 'loop' ? '单曲循环' : '自动连播';
+    };
+  }
+  const au = bgmEl();
+  if (au) au.onended = () => {
+    if (bgmOrder === 'loop') { try { au.currentTime = 0; au.play().catch(() => {}); } catch (e) {} return; }
+    const idx0 = BGM_TRACKS.indexOf(bgmMode);
+    const next = BGM_TRACKS[(idx0 + 1) % BGM_TRACKS.length] || BGM_TRACKS[0];
+    bgmMode = next;
+    try { localStorage.setItem('ktp2_bgm', bgmMode); } catch (e) {}
+    const s2 = document.getElementById('bgmSel'); if (s2) s2.value = bgmMode;
+    bgmPlay();
+  };
   document.addEventListener('pointerdown', function once() { bgmPlay(); document.removeEventListener('pointerdown', once); }, { once: true });
 }
 let animating = false;
