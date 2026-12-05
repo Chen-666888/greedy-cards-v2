@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=536';
-import { CFG, SUITS } from './config.js?v=536';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=536';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=536';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=536';
+import { fmtNum } from './num.js?v=537';
+import { CFG, SUITS } from './config.js?v=537';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=537';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=537';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=537';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -263,6 +263,7 @@ let hintList = null, hintIdx = 0, hintKey = '', hintLastSel = '';
 let autoRec = localStorage.getItem('ktp2_auto') !== '0';
 let hintOn = localStorage.getItem('ktp2_hint') !== '0';
 let confirm2 = localStorage.getItem('ktp2_confirm') !== '0';
+let autoShopOn = localStorage.getItem('ktp2_autoshop') === '1';
 let sfxOn = localStorage.getItem('ktp2_sfx') !== '0';
 let handCompact = localStorage.getItem('ktp2_hand') !== '0';
 const DECO_IMG = {
@@ -1656,7 +1657,8 @@ document.addEventListener('click', ev => {
   if (ev.target.id === 'shopBtn' || ev.target.id === 'shopIdle') { if (st.phase === 'battle') return; if (st.cycle === 1 && st.floor === 1) { toast('通关第 1 层后解锁商店'); return; } openShop(st); render(); return; }
   if (ev.target.id === 'goShop') {
     st.victory = null;
-    openShop(st);
+    nextFloor(st);
+    if (autoShopOn) openShop(st);
     render();
     return;
   }
@@ -1780,6 +1782,7 @@ document.addEventListener('click', ev => {
   if (ev.target.id === 'setBtn') { const vn = document.querySelector('#settings .srow b'); if (vn) { const m = (document.querySelector('script[type=module]')||{}).src || ''; const mm = m.match(/v=(\d+)/); if (mm) vn.textContent = 'v' + mm[1]; } const ar = document.getElementById('autorec'); if (ar) ar.textContent = autoRec ? '是' : '否'; const sx = document.getElementById('sfx'); if (sx) sx.textContent = sfxOn ? '开' : '关';
     const hs = document.getElementById('hintsw'); if (hs) hs.textContent = hintOn ? '开' : '关';
     const asw = document.getElementById('animSw'); if (asw) asw.textContent = animLabel();
+    const asb = document.getElementById('autoShopBtn'); if (asb) asb.textContent = autoShopOn ? '开' : '关';
     refreshPname(); { const vl = document.getElementById('verLabel'); if (vl) { const m = (document.querySelector('script[type=module]') || {}).src || ''; vl.textContent = 'v' + ((m.match(/v=(\d+)/) || [])[1] || '?'); } }
     document.getElementById('settings').classList.add('on'); return; }
   if (ev.target.id === 'hintsw') { hintOn = !hintOn; localStorage.setItem('ktp2_hint', hintOn ? '1' : '0'); ev.target.textContent = hintOn ? '开' : '关'; render(); return; }
@@ -1792,6 +1795,7 @@ document.addEventListener('click', ev => {
     return;
   }
   if (ev.target.id === 'confirm2') { confirm2 = !confirm2; localStorage.setItem('ktp2_confirm', confirm2 ? '1' : '0'); ev.target.textContent = confirm2 ? '开' : '关'; return; }
+  if (ev.target.id === 'autoShopBtn') { autoShopOn = !autoShopOn; localStorage.setItem('ktp2_autoshop', autoShopOn ? '1' : '0'); ev.target.textContent = autoShopOn ? '开' : '关'; return; }
   if (ev.target.id === 'handMode') { handCompact = !handCompact; localStorage.setItem('ktp2_hand', handCompact ? '1' : '0'); render(); return; }
   const eqRow = ev.target.closest('[data-eqrow]');
   if (eqRow && !ev.target.closest('[data-sell]')) {
