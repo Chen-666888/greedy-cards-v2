@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=537';
-import { CFG, SUITS, RANKS } from './config.js?v=537';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=537';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=537';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=537';
+import { fmtNum } from './num.js?v=538';
+import { CFG, SUITS, RANKS } from './config.js?v=538';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=538';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=538';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=538';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -784,9 +784,10 @@ export function applyMod(st, mod, cards) {
   }
   if (mod.id === 'm_copy' && cs.length === 2) {
     const [left, right] = cs;
-    left.suit = right.suit; left.rank = right.rank; left.value = right.value;
-    left.stickers = right.stickers.slice();
-    left.bonus = right.bonus; left.mult = right.mult;
+    for (const k of ['suit', 'rank', 'value', 'stickers', 'bonus', 'mult', 'xmult', 'ench', 'enchBonus', 'enchMult', 'charge', 'chargeUsed']) {
+      if (right[k] === undefined) delete left[k];
+      else left[k] = Array.isArray(right[k]) ? right[k].slice() : right[k];
+    }
   }
   const suit = { m_fire: 'fire', m_water: 'water', m_wood: 'wood', m_light: 'light', m_dark: 'dark', m_atk: 'atk' }[mod.id];
   if (suit) cs.forEach(c => { c.suit = suit; });
