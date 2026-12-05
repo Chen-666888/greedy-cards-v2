@@ -1,5 +1,5 @@
-import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=539';
-import { SAFE_INT } from './num.js?v=539';
+import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=540';
+import { SAFE_INT } from './num.js?v=540';
 
 // 牌型：基础点数/倍率 + 每级成长（用户 2026-11-28 表）
 export const HAND_TYPES = [
@@ -129,10 +129,13 @@ export function scoreHand(cards, opts = {}) {
     if (!allScore && banSuit && c.suit === banSuit) continue; // 禁令：不记分（一方通行时照常计分）
     const chips0 = chips, mult0 = mult;
     const v = (c.rank === 'A' ? 10 : c.value) + (c.bonus || 0) + (c.enchBonus || 0) + (c.chargeUsed || 0);
-    chips += v;
-    if (c.stickers.includes('combo')) chips += v; // 连击边框：重新触发 1 次
-    mult += (c.mult || 0) + (c.enchMult || 0);
-    if (c.stickers.includes('gold')) gold += 3; // 黄金边框
+    // 连击边框：整张牌的“计分效果”再触发一次（持有类贴纸不重复）
+    const times = c.stickers.includes('combo') ? 2 : 1;
+    for (let t = 0; t < times; t++) {
+      chips += v;
+      mult += (c.mult || 0) + (c.enchMult || 0);
+      if (c.stickers.includes('gold')) gold += 3; // 黄金边框
+    }
     if (trace) trace.push({ t: 'card', uid: c.uid, suit: c.suit, rank: c.rank, dChips: chips - chips0, dMult: mult - mult0, chips, mult });
   }
 
@@ -160,7 +163,7 @@ export function scoreHand(cards, opts = {}) {
   ctx.destroyPlay = playD;
 
   // —— 手牌阶段的乘倍率（贴纸/边框），立即作用在当前倍率上 ——
-  for (const c of scoredCards) if (c.stickers.includes('prism')) mult *= 1.5;
+  for (const c of scoredCards) if (c.stickers.includes('prism')) { mult *= 1.5; if (c.stickers.includes('combo')) mult *= 1.5; }
   for (const c of hand) {
     if (c.stickers.includes('steel')) mult *= 1.5;
     if (c.stickers.includes('lucky')) {
@@ -179,7 +182,7 @@ export function scoreHand(cards, opts = {}) {
       const eqChips0 = chips, eqMult0 = mult;
       if (m.card) {
         let n = 0;
-        for (const c of scoredCards) if (cardMatch(c, m.card)) n++;
+        for (const c of scoredCards) if (cardMatch(c, m.card)) n += c.stickers.includes('combo') ? 2 : 1;
         if (!n) continue;
         let mulFlag = false;
         if (m.chips) chips += m.chips * n;
