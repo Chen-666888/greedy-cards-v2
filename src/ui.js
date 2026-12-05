@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=525';
-import { CFG, SUITS } from './config.js?v=525';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=525';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=525';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=525';
+import { fmtNum } from './num.js?v=526';
+import { CFG, SUITS } from './config.js?v=526';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=526';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=526';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=526';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -1589,7 +1589,7 @@ function render() {
         <div class="irow">剩余回合 ${st.victory.rounds} · 金币 +${st.victory.roundGold}</div>
         ${st.victory.up ? `<div class="irow">升级边框：${st.victory.up.name} → Lv.${st.victory.up.level}</div>` : ''}
       </div>
-      <button class="big ok" id="goShop">下一层</button>`;
+      <button class="big ok" id="goShop">继续</button>`;
   }
   $('#setBtn').disabled = false;
   try { const hc = document.querySelector('#hand .card'); if (hc) { const w = hc.getBoundingClientRect().width; if (w > 0) document.documentElement.style.setProperty('--handw', w + 'px'); } } catch (e) {}
