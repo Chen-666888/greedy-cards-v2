@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=549';
-import { CFG, SUITS } from './config.js?v=549';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=549';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=549';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=549';
+import { fmtNum } from './num.js?v=550';
+import { CFG, SUITS } from './config.js?v=550';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=550';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=550';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=550';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -726,7 +726,7 @@ function openBag() {
       const deco = e.deco ? ` · 附魔：${({ d_e_atk: '锐利', d_e_mult: '倍率', d_e_prism: '棱彩', d_e_slot: '负重' })[e.deco] || e.deco}` : '';
       return `<div class="eqline" data-eqrow="${i}">
         <span class="eqslotno">槽${i + 1}</span><b>${e.name}</b><em class="eqtier t-${e.tier || 'purple'}">${tierCn[e.tier] || '紫'}</em>
-        <span class="eqdesc">${e.desc || ''}${deco}${valRequirement(e) ? ' · ' + valRequirement(e) : ''} · ${equipScope(e)}${equipGrowthLevel(e) ? ' · Lv.' + equipGrowthLevel(e) : ''}${growthNowText(e) ? ' · ' + growthNowText(e) : ''}${posNowText(e) ? ' · ' + posNowText(e) : ''}${e.grow ? growText(e) : ''}${e.sell > (e.price || 1) ? ` · 售价 ${e.sell}` : ''}</span>
+        <span class="eqdesc">${e.desc || ''}${deco}${valRequirement(e) ? ' · ' + valRequirement(e) : ''} · ${equipScope(e)}${equipGrowthLevel(e) ? ' · Lv.' + equipGrowthLevel(e) : ''}${growthNowText(e) ? ' · ' + growthNowText(e) : ''}${posNowText(e) ? ' · ' + posNowText(e) : ''}${decayNowText(e) ? ' · ' + decayNowText(e) : ''}${e.grow ? growText(e) : ''}${e.sell > (e.price || 1) ? ` · 售价 ${e.sell}` : ''}</span>
         <button class="mini sellbtn" data-sell="${i}" ${e.bound ? 'disabled' : ''}>${e.bound ? '已绑定' : `出售 ${e.sell != null ? e.sell : 1} 金`}</button>
       </div>`;
     }).join('');
@@ -1078,6 +1078,21 @@ function valRequirement(it) {
   for (const m of ms) if (m.valRankGold) return `本场点数：${v.rank || '未定'}`;
   return '';
 }
+function decayNowText(it) {
+  if (!it) return '';
+  const ms = it.mods || [];
+  const dec = ms.find(m => m.decay);
+  if (dec) {
+    const now = Math.max(0, dec.decay.base - dec.decay.step * (st.playsTotal || 0));
+    return `当前：+${fmtNum(now)} 伤害（已出牌 ${st.playsTotal || 0} 次）`;
+  }
+  if (it.decayMult) {
+    const n = (it.g && it.g.battles) || 0;
+    const now = Math.max(0, it.decayMult.start - it.decayMult.step * n);
+    return `当前：+${fmtNum(now)} 倍率（已打 ${n} 场）`;
+  }
+  return '';
+}
 function posNowText(it) {
   if (!it) return '';
   const mods = it.mods || [];
@@ -1191,6 +1206,8 @@ function showEquipTip(el, it) {
   if (gnow) rows.push(`<b>${gnow}</b>`);
   const pnow = posNowText(it);
   if (pnow) rows.push(`<b>${pnow}</b>`);
+  const dnow = decayNowText(it);
+  if (dnow) rows.push(`<b>${dnow}</b>`);
   if (it.grow) rows.push(growText(it));
   const tip = document.createElement('div');
   tip.className = 'cardtip equip';
