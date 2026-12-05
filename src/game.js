@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=538';
-import { CFG, SUITS, RANKS } from './config.js?v=538';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=538';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=538';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=538';
+import { fmtNum } from './num.js?v=539';
+import { CFG, SUITS, RANKS } from './config.js?v=539';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=539';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=539';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=539';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -461,6 +461,12 @@ export function swapCards(st) {
 }
 
 export function beginBattle(st, idx) {
+  // 战斗前快照：复活时回档到开战前，避免反复刷金币/进度
+  try {
+    const clone = JSON.parse(JSON.stringify(st));
+    delete clone.battleSnap; delete clone.floorSnap;
+    st.battleSnap = JSON.stringify(clone);
+  } catch (e) {}
   if (typeof idx === 'number' && st.mons && st.mons[idx] && !st.mons[idx].dead) {
     st.targetIdx = idx;
     st.enemy = { ...st.mons[idx], hp: st.mons[idx].maxHp };
@@ -1176,6 +1182,18 @@ export function confirmPick(st) {
   return { ok: true };
 }
 
+export function reviveFloor(st) {
+  if (st.battleSnap) {
+    try {
+      const snap = JSON.parse(st.battleSnap);
+      Object.assign(st, snap);
+    } catch (e) {}
+  }
+  delete st.battleSnap;
+  st.revives = (st.revives || 0) + 1;
+  startFloor(st, st.floor);
+  return { ok: true };
+}
 export function nextFloor(st) {
   resetTable(st);
   if (st.floor >= CFG.BOSS_FLOOR) {

@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=538';
-import { CFG, SUITS } from './config.js?v=538';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=538';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=538';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=538';
+import { fmtNum } from './num.js?v=539';
+import { CFG, SUITS } from './config.js?v=539';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=539';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=539';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=539';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -2108,8 +2108,7 @@ document.addEventListener('click', ev => {
     return;
   }
   if (ev.target.id === 'revive') {
-    st.revives = (st.revives || 0) + 1;
-    startFloor(st, st.floor);
+    reviveFloor(st);
     gameStarted = true;
     render();
     toast(`已复活：循环 ${st.cycle} · 第 ${st.floor} 层，可以先逛商店`);
