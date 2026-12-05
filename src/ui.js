@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=515';
-import { CFG, SUITS } from './config.js?v=515';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=515';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=515';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=515';
+import { fmtNum } from './num.js?v=516';
+import { CFG, SUITS } from './config.js?v=516';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=516';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=516';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=516';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -894,6 +894,26 @@ function playerInfo(silent) {
   }
   try { localStorage.setItem('ktp2_player', JSON.stringify(p)); } catch (e) {}
   return p;
+}
+function openCalcDetail() {
+  const lc = window.__lastCalc;
+  const body = document.getElementById('calcBody');
+  if (!lc || !lc.res) { toast('还没有出牌记录'); return; }
+  const SUIT_CN = { fire: '火', water: '水', wood: '木', light: '光', dark: '暗', phys: '物攻' };
+  const lines = [];
+  for (const t of (lc.res.trace || [])) {
+    if (t.t === 'base') lines.push(`【牌型】${t.name} Lv.${t.level} → ${fmtNum(t.chips)} 点 × ${fmtNum(t.mult)} 倍`);
+    else if (t.t === 'card') lines.push(`· ${(SUIT_CN[t.suit] || t.suit)}${t.rank}：+${fmtNum(t.dChips)} 点${t.dMult ? ' / +' + fmtNum(t.dMult) + ' 倍' : ''} → ${fmtNum(t.chips)} × ${fmtNum(t.mult)}`);
+    else if (t.t === 'equip') {
+      const ratio = t.xBefore ? t.xAfter / t.xBefore : t.xAfter;
+      const val = t.kind === 'mul' ? `×${ratio.toFixed(2)}` : (t.dChips ? `+${fmtNum(t.dChips)} 点` : `+${fmtNum(t.dMult)} 倍`);
+      lines.push(`· 装备「${t.src}」${t.kind === 'mul' ? '乘' : '加'} ${val} → ${fmtNum(t.chips)} × ${fmtNum(t.mult)}`);
+    } else if (t.t === 'extra') lines.push(`· 其他加成：+${fmtNum(t.dChips)} 点 / +${fmtNum(t.dMult)} 倍 → ${fmtNum(t.chips)} × ${fmtNum(t.mult)}`);
+    else if (t.t === 'xmult') lines.push(`【结算】弱点 ×${(t.weakMult || 1).toFixed(2)} · 回收 ×${(t.recycleMult || 1).toFixed(2)} · 装备 ×${(t.xmult || 1).toFixed(2)}`);
+    else if (t.t === 'total') lines.push(`【合计】${fmtNum(t.chips)} × ${fmtNum(t.mult)} × ${(t.xmult || 1).toFixed(2)} = ${fmtNum(t.total)}`);
+  }
+  body.innerHTML = lines.map(l => `<div>${l}</div>`).join('') || '<div>没有可显示的明细</div>';
+  document.getElementById('calc').classList.add('on');
 }
 function captureShot() {
   if (!window.html2canvas) return;
@@ -1845,6 +1865,7 @@ document.addEventListener('click', ev => {
       };
       window.__shotPending = true;
     }
+    window.__lastCalc = { res: pr.res, cards: shotCards, at: Date.now() };
     playAnim(selNow, pr.res, handBefore);
     return;
   }
@@ -2043,6 +2064,8 @@ document.addEventListener('click', ev => {
     return;
   }
   if (ev.target.id === 'shotClose') { document.getElementById('shot').classList.remove('on'); return; }
+  if (ev.target.id === 'calcClose') { document.getElementById('calc').classList.remove('on'); return; }
+  if (ev.target.id === 'score' || ev.target.closest('#score')) { openCalcDetail(); return; }
   if (ev.target.closest('[data-shot]')) { drawShotCard(); return; }
   if (ev.target.id === 'metaBtn') { openMeta('a'); return; }
   if (ev.target.id === 'metaClose') { document.getElementById('meta').classList.remove('on'); return; }

@@ -665,3 +665,10 @@ a.big { display:inline-block; text-align:center; text-decoration:none; }
   line-height: 1.3; font-size: 12.5px; white-space: normal; word-break: break-all; }
 #score .stype { color: #ffd479; margin-right: 4px; }
 #score .eqparts { display: block; color: #c8b896; font-size: 11.5px; line-height: 1.35; }
+
+/* 伤害明细：常驻 3 行 + 点开全屏 */
+#score { height: 58px !important; min-height: 58px !important; max-height: 58px !important; cursor: pointer; overflow: hidden; }
+.calcbody { text-align: left; max-height: 62vh; overflow-y: auto; font-size: 12px; line-height: 1.5; color: #d9c9a8;
+  background: #1d1712; border: 1px solid #3a2f22; border-radius: 8px; padding: 8px; }
+.calcbody div { padding: 1px 0; }
+#calc { z-index: 81; }
