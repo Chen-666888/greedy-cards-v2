@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=543';
-import { CFG, SUITS, RANKS } from './config.js?v=543';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=543';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=543';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=543';
+import { fmtNum } from './num.js?v=544';
+import { CFG, SUITS, RANKS } from './config.js?v=544';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=544';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=544';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=544';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -810,8 +810,8 @@ export const CHARMS = [
   { id: 'dice', name: '占卜骨骰', desc: '牌型升级必定出现你最常用的牌型', unique: true },
   { id: 'dust', name: '妖精之尘', desc: '新卡牌附带强化概率 ×2（25%→50%）', unique: true },
   { id: 'glitter', name: '吉普赛亮片', desc: '装饰出现概率 ×2', unique: true },
-  { id: 'wallet', name: '窃贼钱袋', desc: '立即获得 15 金币（可重复刷出）', unique: false },
-  { id: 'contract', name: '贪婪契约', desc: '立即获得装备栏所有装备售价 ×2 的金币（上限 20，可重复）', unique: false },
+  { id: 'wallet', w: 5, name: '窃贼钱袋', desc: '立即获得 15 金币（可重复刷出）', unique: false },
+  { id: 'contract', w: 5, name: '贪婪契约', desc: '立即获得装备栏所有装备售价 ×2 的金币（上限 20，可重复）', unique: false },
   { id: 'bounty', name: '悬赏令', desc: '击败精英 +3 金、BOSS +5 金', unique: true },
   { id: 'pocket', name: '次元口袋', desc: '手牌上限 +1', unique: true },
   { id: 'magichand', name: '魔术手', desc: '每回合出牌上限 +1', unique: true },
@@ -1047,7 +1047,7 @@ export function openTier(st, id, idx) {
   } else if (id === 'charm') {
     const owned = new Set(st.charms);
     const pool = CHARMS.filter(c => !c.unique || !owned.has(c.id));
-    options = shuffle(pool.slice()).slice(0, t.n);
+    options = pickWeighted(pool, t.n);
     st.shopPick = { id, need: 1, price: 0, options, chosen: [], stage: 'charm' };
     return { ok: true };
   } else if (id === 'equip') {
