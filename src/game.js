@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=546';
-import { CFG, SUITS, RANKS } from './config.js?v=546';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=546';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=546';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=546';
+import { fmtNum } from './num.js?v=547';
+import { CFG, SUITS, RANKS } from './config.js?v=547';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=547';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=547';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=547';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -604,8 +604,14 @@ export function playSelected(st) {
   if (!Number.isFinite(st.enemy.hp)) st.enemy.hp = 0;
   addGold(st, res.gold || 0);
   if (res.destroy && res.destroy.length) {
-    for (const u of res.destroy) { const c = cards.find(x => x.uid === u); if (c) addDestroy(st, c); }
     const dead = new Set(res.destroy);
+    const remain = st.deck.filter(c => !dead.has(c.uid)).length;
+    if (remain === 0 && st.deck.length > 0) {
+      // 完整牌库至少保留 1 张：优先保护破碎牌
+      const keep = st.deck.find(c => dead.has(c.uid) && (c.stickers || []).includes('broken')) || st.deck[0];
+      dead.delete(keep.uid);
+    }
+    for (const u of dead) { const c = cards.find(x => x.uid === u); if (c) addDestroy(st, c); }
     st.deck = st.deck.filter(c => !dead.has(c.uid));
     st.hand = st.hand.filter(c => !dead.has(c.uid));
   }
@@ -789,6 +795,7 @@ export function applyMod(st, mod, cards) {
     c.rank = Object.keys({ '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9, A: 10 }).find(k => (k === 'A' ? 10 : +k) === c.value) || c.rank;
   });
   if (mod.id === 'm_del') {
+    if (st.deck.length - cs.length < 1) return { ok: false, msg: '牌库至少保留 1 张' };
     for (const c of cs) addDestroy(st, c);
     const ids = new Set(cs.map(c => c.uid));
     st.deck = st.deck.filter(c => !ids.has(c.uid));
@@ -1171,6 +1178,7 @@ export function confirmPick(st) {
       applyDeco(st, p.deco, cards);
       pushLog(st, `装饰：${p.deco.name} × ${cards.length} 张`);
     } else {
+      if (p.mod && p.mod.id === 'm_del' && st.deck.length - cards.length < 1) return { ok: false, msg: '牌库至少保留 1 张' };
       applyMod(st, p.mod, cards);
       pushLog(st, `改造：${p.mod.name} × ${cards.length} 张`);
     }
