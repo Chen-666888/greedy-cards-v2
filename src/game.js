@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=526';
-import { CFG, SUITS, RANKS } from './config.js?v=526';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=526';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=526';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=526';
+import { fmtNum } from './num.js?v=527';
+import { CFG, SUITS, RANKS } from './config.js?v=527';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=527';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=527';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=527';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -1077,7 +1077,10 @@ export function togglePick(st, idx) {
   if (i >= 0) { p.chosen.splice(i, 1); return 'off'; }
   if (need <= 1) { p.chosen = [idx]; return 'on'; } // 单选：直接切换
   if (p.chosen.length < need) { p.chosen.push(idx); return 'on'; }
-  return 'full';
+  // 已选满：取消最早选择的，再选中新的
+  p.chosen.shift();
+  p.chosen.push(idx);
+  return 'swap';
 }
 
 function bumpBought(st, k) { st.bought = st.bought || {}; st.bought[k] = (st.bought[k] || 0) + 1; }

@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=526';
-import { CFG, SUITS } from './config.js?v=526';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=526';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=526';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=526';
+import { fmtNum } from './num.js?v=527';
+import { CFG, SUITS } from './config.js?v=527';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=527';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=527';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=527';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -1837,8 +1837,7 @@ document.addEventListener('click', ev => {
   if (eqTarget) { st.shopPick.chosen = [Number(eqTarget.dataset.eqtarget)]; render(); return; }
   const opt = ev.target.closest('[data-opt]');
   if (opt) {
-    const r = togglePick(st, Number(opt.dataset.opt));
-    if (r === 'full') toast(`已选满 ${st.shopPick.need} 个：点已选中的可以取消，再选新的`);
+    togglePick(st, Number(opt.dataset.opt));
     render(); return;
   }
   const eqo = ev.target.closest('[data-eqopt]');
