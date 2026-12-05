@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=519';
-import { CFG, SUITS } from './config.js?v=519';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=519';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=519';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=519';
+import { fmtNum } from './num.js?v=520';
+import { CFG, SUITS } from './config.js?v=520';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=520';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=520';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=520';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -838,8 +838,11 @@ const META_DEFAULT = { points: 0, achieved: {}, goldTier: 0, relic: false, typeL
 function loadMeta() {
   let m = {};
   try { m = Object.assign({}, META_DEFAULT, JSON.parse(localStorage.getItem(META_KEY) || '{}')); } catch (e) { m = Object.assign({}, META_DEFAULT); }
-  if (!Array.isArray(m.charms)) m.charms = m.charm ? [m.charm] : [];
-  delete m.charm;
+  if (!m.charm) {
+    const arr = Array.isArray(m.charms) ? m.charms : [];
+    if (arr.length) { m.charm = arr[0]; m.points = (m.points || 0) + Math.max(0, arr.length - 1) * 40; }
+  }
+  delete m.charms;
   return m;
 }
 function saveMeta(m) { try { localStorage.setItem(META_KEY, JSON.stringify(m)); } catch (e) {} }
@@ -875,7 +878,7 @@ function applyMeta(st) {
   st.metaGold = m.goldTier || 0;
   st.metaRelic = !!m.relic;
   for (const k of Object.keys(m.typeLv || {})) if (m.typeLv[k]) { st.types[k] = st.types[k] || { level: 1 }; st.types[k].level += 1; }
-  for (const id of (m.charms || [])) { st.charms = st.charms || []; if (!st.charms.includes(id)) st.charms.push(id); }
+  if (m.charm) { st.charms = st.charms || []; if (!st.charms.includes(m.charm)) st.charms.push(m.charm); }
 }
 function refreshPname() {
   const el = document.getElementById('pname');
@@ -1036,17 +1039,17 @@ function renderMeta() {
       return `<div class="metarow"><b>${nm} 等级 +1</b><em>${p} 点</em><span>${owned ? '已购买' : ''}</span>
         <button class="mini" data-metatype="${k}" ${owned || m.points < p ? 'disabled' : ''}>${owned ? '已购买' : '购买'}</button></div>`;
     }).join('');
-    const ownedCharms = m.charms || [];
-    const charmRow = CHARMS.map(c => {
-      const has = ownedCharms.includes(c.id);
-      return `<button class="mini ${has ? 'on' : ''}" data-metacharm="${c.id}" ${(!has && m.points < CHARM_PRICE) ? 'disabled' : ''}>${has ? '✓ ' : ''}${c.name}</button>`;
+    const charmRow = CHARMS.filter(c => c.id !== 'regen').map(c => {
+      const has = m.charm === c.id;
+      const locked = !has && (!!m.charm || m.points < CHARM_PRICE);
+      return `<button class="mini ${has ? 'on' : ''}" data-metacharm="${c.id}" ${locked ? 'disabled' : ''}>${has ? '✓ ' : ''}${c.name}</button>`;
     }).join('');
     body.innerHTML = `
       <div class="metarow"><b>初始金币 +1</b><em>${goldTier >= 3 ? '已满级' : goldPrice + ' 点'}</em><span>当前加成 +${goldTier}</span>
         <button class="mini" data-metagold="1" ${goldTier >= 3 || m.points < (goldPrice || 0) ? 'disabled' : ''}>购买</button></div>
       <div class="metarow"><b>解锁遗物系统</b><em>30 点</em><span>${m.relic ? '已解锁' : '死亡后可保留装备重开'}</span>
         <button class="mini" data-metarelic="1" ${m.relic || m.points < 30 ? 'disabled' : ''}>${m.relic ? '已解锁' : '购买'}</button></div>
-      <div class="metarow"><b>指定初始护符</b><em>${CHARM_PRICE} 点/个</em><span>${ownedCharms.length ? '已选 ' + ownedCharms.length + ' 个（再点一次可退还）' : '可多选，开局全部自带'}</span></div>
+      <div class="metarow"><b>指定初始护符</b><em>${CHARM_PRICE} 点</em><span>${m.charm ? '已选一个（再点一次取消）' : '只能选一个，开局自带；重生护符默认拥有'}</span></div>
       <div class="metarow wrap">${charmRow}</div>
       ${typeRows}`;
   }
@@ -2114,14 +2117,10 @@ document.addEventListener('click', ev => {
   const mc = ev.target.closest('[data-metacharm]');
   if (mc) {
     const m = loadMeta(), id = mc.dataset.metacharm;
-    m.charms = m.charms || [];
-    if (m.charms.includes(id)) {
-      m.charms = m.charms.filter(x => x !== id);
-      m.points += CHARM_PRICE;
-      saveMeta(m); renderMeta(); toast('已退还：' + CHARM_PRICE + ' 点'); return;
-    }
+    if (m.charm === id) { m.points += CHARM_PRICE; m.charm = null; saveMeta(m); renderMeta(); toast('已取消，退还 ' + CHARM_PRICE + ' 点'); return; }
+    if (m.charm) { toast('一次只能带一个护符，先取消当前选择'); return; }
     if (m.points < CHARM_PRICE) { toast('成就点不够'); return; }
-    m.points -= CHARM_PRICE; m.charms.push(id); saveMeta(m); renderMeta(); toast('已添加初始护符'); return;
+    m.points -= CHARM_PRICE; m.charm = id; saveMeta(m); renderMeta(); toast('已指定初始护符'); return;
   }
   if (ev.target.id === 'keepRelic') { if (!loadMeta().relic) { toast('先在「成就 / 场外养成」里解锁遗物系统'); return; } openRelicPick(); return; }
   if (ev.target.id === 'relicClose') { document.getElementById('relicpick').classList.remove('on'); return; }
