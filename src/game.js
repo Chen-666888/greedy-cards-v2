@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=523';
-import { CFG, SUITS, RANKS } from './config.js?v=523';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=523';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=523';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=523';
+import { fmtNum } from './num.js?v=524';
+import { CFG, SUITS, RANKS } from './config.js?v=524';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=524';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=524';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=524';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -833,8 +833,8 @@ export const CATS = {
   deco: { name: '装饰', w: 10, tiers: [{ n: 2, price: 5 }] },
   type: { name: '牌型升级', w: 20, tiers: [{ n: 3, price: 3 }, { n: 5, price: 4 }, { n: 5, price: 6, pick: 2 }] },
   mod: { name: '卡牌改造', w: 20, tiers: [{ n: 3, price: 3 }, { n: 5, price: 4 }] },
-  card: { name: '新卡牌', w: 15, tiers: [{ n: 3, price: 3 }, { n: 5, price: 4 }, { n: 5, price: 6, pick: 2 }] },
-  equip: { name: '装备', w: 25, tiers: [{ n: 2, price: 3 }, { n: 4, price: 4 }, { n: 4, price: 6, pick: 2 }] },
+  card: { name: '新卡牌', w: 20, tiers: [{ n: 3, price: 3 }, { n: 5, price: 4 }, { n: 5, price: 6, pick: 2 }] },
+  equip: { name: '装备', w: 20, tiers: [{ n: 2, price: 3 }, { n: 4, price: 4 }, { n: 4, price: 6, pick: 2 }] },
 };
 
 function rollShop(st, initial) {
