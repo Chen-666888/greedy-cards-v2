@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=545';
-import { CFG, SUITS, RANKS } from './config.js?v=545';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=545';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=545';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=545';
+import { fmtNum } from './num.js?v=546';
+import { CFG, SUITS, RANKS } from './config.js?v=546';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=546';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=546';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=546';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -529,7 +529,12 @@ export function playSelected(st) {
     let removed = 0;
     for (const c of cards) {
       const tags = (c.stickers || []).filter(t => ['broken', 'steel', 'charge', 'lucky'].indexOf(t) >= 0);
-      if (tags.length) { c.stickers = c.stickers.filter(t => tags.indexOf(t) < 0); removed++; }
+      const hasPoint = (c.bonus || 0) !== 0 || (c.mult || 0) !== 0;
+      const hasCharge = (c.charge || 0) !== 0 || (c.chargeUsed || 0) !== 0;
+      if (!tags.length && !hasPoint && !hasCharge) continue;
+      if (tags.length) c.stickers = c.stickers.filter(t => tags.indexOf(t) < 0);
+      delete c.bonus; delete c.mult; delete c.charge; delete c.chargeUsed;
+      removed++;
     }
     if (removed) for (const it of taxItems) {
       it.g = it.g || {}; it.g.held = it.g.held || heldZero();
