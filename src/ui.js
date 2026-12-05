@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=507';
-import { CFG, SUITS } from './config.js?v=507';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=507';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=507';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=507';
+import { fmtNum } from './num.js?v=508';
+import { CFG, SUITS } from './config.js?v=508';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=508';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=508';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=508';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -274,6 +274,28 @@ const DECO_IMG = {
   d_e_slot: 'assets/ui/box_quality_7.png',
 };
 let animMode = localStorage.getItem('ktp2_anim') || 'normal';
+const BGM_TRACKS = Array.from({ length: 20 }, (_, i) => String(1001 + i));
+let bgmMode = localStorage.getItem('ktp2_bgm') || '1001';
+let bgmStarted = false;
+function bgmEl() { return document.getElementById('bgm'); }
+function bgmPlay() {
+  const el = bgmEl();
+  if (!el) return;
+  if (bgmMode === 'off') { el.pause(); return; }
+  const src = 'assets/bgm/' + bgmMode + '.mp3';
+  if (!el.src.endsWith(src)) { el.src = src; el.currentTime = 0; }
+  el.volume = 0.45;
+  try { const p = el.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  bgmStarted = true;
+}
+function initBgm() {
+  const sel = document.getElementById('bgmSel');
+  if (!sel) return;
+  sel.innerHTML = '<option value="off">关闭</option>' + BGM_TRACKS.map((id, i) => `<option value="${id}">唱片 ${String(i + 1).padStart(2, '0')}</option>`).join('');
+  sel.value = BGM_TRACKS.includes(bgmMode) ? bgmMode : (bgmMode === 'off' ? 'off' : '1001');
+  sel.onchange = () => { bgmMode = sel.value; try { localStorage.setItem('ktp2_bgm', bgmMode); } catch (e) {} bgmPlay(); };
+  document.addEventListener('pointerdown', function once() { bgmPlay(); document.removeEventListener('pointerdown', once); }, { once: true });
+}
 let animating = false;
 function animLabel() { return animMode === 'off' ? '关' : animMode === 'ultra' ? '极快' : animMode === 'fast' ? '快' : '正常'; }
 // 音效接口（目前没有音频，接入后在这里播放）
@@ -1991,6 +2013,7 @@ document.addEventListener('click', ev => {
 });
 
 const __save = loadSave();
+initBgm();
 showStart(__save);
 render();
 window.__v2 = { get st() { return st; }, render, scoreHand, fmtNum, startFloor: (f) => { startFloor(st, f); render(); }, beginBattle: (i) => { beginBattle(st, i); render(); }, newRun: () => { st = newRun(); render(); } };
