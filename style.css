@@ -656,9 +656,6 @@ select { background: #0f0c09; color: #e8dcc0; border: 1px solid #6b5a3c; border-
 
 #bgmSel { max-width: 46%; background:#241d16; color:#e8dcc0; border:1px solid #5a4a30; border-radius:8px; padding:3px 6px; font-size:12px; }
 
-#shot { z-index: 82; }
-#shotImg { max-height: 58vh; object-fit: contain; }
-a.big { display:inline-block; text-align:center; text-decoration:none; }
 
 /* 伤害栏固定 4 行高度，避免推动下方组件 */
 #score { display: block !important; height: 82px; min-height: 82px; max-height: 82px; overflow: hidden;
