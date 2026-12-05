@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=510';
-import { CFG, SUITS } from './config.js?v=510';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=510';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=510';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=510';
+import { fmtNum } from './num.js?v=511';
+import { CFG, SUITS } from './config.js?v=511';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=511';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=511';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=511';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -911,7 +911,7 @@ function submitScore(silent, notify) {
     hand: (st.hand || []).map(cardDigest),
     achv: (window.__ktpMeta && Object.keys(window.__ktpMeta.achieved || {})) || [],
   };
-  const equipNames = (st.equipped || []).filter(Boolean).map(e => e.name);
+  const equipNames = (st.equipped || []).filter(Boolean).map(e => ({ name: e.name, lv: equipGrowthLevel(e) || 0 }));
   let topType = null;
   for (const k of Object.keys(st.types || {})) {
     const lv = (st.types[k] && st.types[k].level) || 1;
@@ -1911,11 +1911,25 @@ document.addEventListener('click', ev => {
     let p = null;
     try { p = JSON.parse(localStorage.getItem('ktp2_player') || 'null'); } catch (e) {}
     if (!p) p = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), name: '' };
-    const nm = prompt('设置排行榜昵称（1–12 字）', p.name || '');
-    if (!nm) return;
-    p.name = nm.trim().slice(0, 12);
+    const inp = document.getElementById('renameInput');
+    inp.value = p.name === '无名冒险者' ? '' : (p.name || '');
+    document.getElementById('renameMsg').textContent = '';
+    document.getElementById('rename').classList.add('on');
+    setTimeout(() => inp.focus(), 50);
+    return;
+  }
+  if (ev.target.id === 'renameCancel') { document.getElementById('rename').classList.remove('on'); return; }
+  if (ev.target.id === 'renameOk') {
+    const raw = (document.getElementById('renameInput').value || '').trim();
+    const msg = document.getElementById('renameMsg');
+    if (!raw) { msg.textContent = '昵称不能为空'; return; }
+    let p = null;
+    try { p = JSON.parse(localStorage.getItem('ktp2_player') || 'null'); } catch (e) {}
+    if (!p) p = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), name: '' };
+    p.name = raw.slice(0, 12);
     try { localStorage.setItem('ktp2_player', JSON.stringify(p)); } catch (e) {}
     refreshPname();
+    document.getElementById('rename').classList.remove('on');
     toast('昵称已更新：' + p.name + '（下次上传生效）');
     return;
   }

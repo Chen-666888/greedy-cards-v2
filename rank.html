@@ -16,7 +16,9 @@
   .nm { color:#ffd479; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .right { display:flex; align-items:center; gap:6px; flex:0 0 auto; }
   .vv { color:#7ee08a; font-variant-numeric:tabular-nums; white-space:nowrap; }
-  .sub { font-size:11px; color:#8a7a5e; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .sub { font-size:11px; color:#8a7a5e; overflow:hidden; white-space:nowrap; }
+  .sub.marq { animation: subMarq ease-in-out infinite alternate; }
+  @keyframes subMarq { from { transform: translateX(0); } to { transform: translateX(calc(-1 * var(--dist, 0px))); } }
   .empty { color:#8a7a5e; padding:16px 0; }
 </style>
 </head>
@@ -56,7 +58,7 @@ async function load() {
         <span class="rk">${i + 1}</span>
         <span class="main">
           <span class="nm">${esc(it.name)}</span>
-          <span class="sub">${it.topType ? '最高牌型 ' + esc(it.topType.name) + ' Lv.' + it.topType.level : ''}${it.equip && it.equip.length ? ' · 装备：' + esc(it.equip.join('、')) : ''}</span>
+          <span class="sub">${it.topType ? '最高牌型 ' + esc(it.topType.name) + ' Lv.' + it.topType.level : ''}${it.equip && it.equip.length ? ' · 装备：' + esc(it.equip.map(e => typeof e === 'string' ? e : (e.name + (e.lv ? ' Lv.' + e.lv : ''))).join('、')) : ''}</span>
         </span>
         <span class="right">
           <span class="vv">${board === 'hit' ? fmt(it.hit) : '第 ' + it.floor + ' 层'}</span>
@@ -65,6 +67,14 @@ async function load() {
       </div>`).join('');
     document.querySelectorAll('.det').forEach(b => b.onclick = () => showDetail(b.dataset.id));
     document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => adminDelete(b.dataset.del));
+    document.querySelectorAll('.sub').forEach(el => {
+      const over = el.scrollWidth - el.clientWidth;
+      if (over > 6) {
+        el.style.setProperty('--dist', over + 'px');
+        el.style.animationDuration = Math.max(3, over / 24 + 2).toFixed(1) + 's';
+        el.classList.add('marq');
+      }
+    });
     document.querySelectorAll('[data-ban]').forEach(b => b.onclick = () => adminBan(b.dataset.ban));
   } catch (e) { $('list').textContent = '网络异常'; }
 }

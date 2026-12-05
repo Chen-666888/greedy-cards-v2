@@ -51,7 +51,10 @@ export async function onRequestPost({ request, env }) {
       snapKey = 'snap:' + id;
       await env.FEEDBACK.put(snapKey, snapStr);
     }
-    const equip = Array.isArray(b.equip) ? b.equip.slice(0, 10).map(x => clean(x, 20)) : [];
+    const equip = Array.isArray(b.equip) ? b.equip.slice(0, 10).map(x => {
+      if (x && typeof x === 'object') return { name: clean(x.name, 20), lv: Math.max(0, Math.min(9999, Math.floor(Number(x.lv) || 0))) };
+      return { name: clean(x, 20), lv: 0 };
+    }) : [];
     const topType = b.topType && typeof b.topType === 'object'
       ? { name: clean(b.topType.name, 12), level: Math.max(1, Math.floor(Number(b.topType.level) || 1)) }
       : null;
