@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=508';
-import { CFG, SUITS } from './config.js?v=508';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=508';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=508';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=508';
+import { fmtNum } from './num.js?v=509';
+import { CFG, SUITS } from './config.js?v=509';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=509';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=509';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=509';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -275,6 +275,12 @@ const DECO_IMG = {
 };
 let animMode = localStorage.getItem('ktp2_anim') || 'normal';
 const BGM_TRACKS = Array.from({ length: 20 }, (_, i) => String(1001 + i));
+const BGM_NAMES = {
+  1001: '神秘小镇', 1002: '贪婪洞窟', 1003: '战魂', 1004: '我好像有点困了', 1005: '你买单，我就来！',
+  1006: '圣歌-巴萨坦', 1007: '漫长的旅程', 1008: '咆哮吧，角斗士', 1009: '峡谷深处的回响', 1010: '安妮的哭泣',
+  1011: '沉默守护者', 1012: '密闭空间', 1013: '幽灵', 1014: '金钱与消失', 1015: '卡萨布洛集市',
+  1016: '没有魂魄的人', 1017: '捣蛋鬼和精灵的故事', 1018: '赫莎', 1019: '生存之战', 1020: '寂静',
+};
 let bgmMode = localStorage.getItem('ktp2_bgm') || '1001';
 let bgmStarted = false;
 function bgmEl() { return document.getElementById('bgm'); }
@@ -291,7 +297,7 @@ function bgmPlay() {
 function initBgm() {
   const sel = document.getElementById('bgmSel');
   if (!sel) return;
-  sel.innerHTML = '<option value="off">关闭</option>' + BGM_TRACKS.map((id, i) => `<option value="${id}">唱片 ${String(i + 1).padStart(2, '0')}</option>`).join('');
+  sel.innerHTML = '<option value="off">关闭</option>' + BGM_TRACKS.map((id, i) => `<option value="${id}">${String(i + 1).padStart(2, '0')} · ${BGM_NAMES[id] || ('唱片 ' + id)}</option>`).join('');
   sel.value = BGM_TRACKS.includes(bgmMode) ? bgmMode : (bgmMode === 'off' ? 'off' : '1001');
   sel.onchange = () => { bgmMode = sel.value; try { localStorage.setItem('ktp2_bgm', bgmMode); } catch (e) {} bgmPlay(); };
   document.addEventListener('pointerdown', function once() { bgmPlay(); document.removeEventListener('pointerdown', once); }, { once: true });
