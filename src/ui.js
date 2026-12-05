@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=511';
-import { CFG, SUITS } from './config.js?v=511';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=511';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=511';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=511';
+import { fmtNum } from './num.js?v=512';
+import { CFG, SUITS } from './config.js?v=512';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=512';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=512';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=512';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -891,6 +891,47 @@ function playerInfo(silent) {
   try { localStorage.setItem('ktp2_player', JSON.stringify(p)); } catch (e) {}
   return p;
 }
+function drawShotCard() {
+  const sh = st.maxShot;
+  if (!sh) { toast('本局还没有伤害记录'); return; }
+  try {
+    const cv = document.createElement('canvas');
+    cv.width = 720; cv.height = 1000;
+    const g = cv.getContext('2d');
+    const SUIT_CN = { fire: '火', water: '水', wood: '木', light: '光', dark: '暗', phys: '物攻' };
+    const typeName = (HAND_TYPES.find(h => h.key === sh.key) || {}).name || sh.key;
+    g.fillStyle = '#17120e'; g.fillRect(0, 0, 720, 1000);
+    g.fillStyle = '#ffd479'; g.font = 'bold 34px sans-serif'; g.textAlign = 'center';
+    g.fillText('坑特牌 · 最高伤害', 360, 70);
+    g.fillStyle = '#7ee08a'; g.font = 'bold 64px sans-serif';
+    g.fillText(fmtNum(sh.total), 360, 170);
+    g.fillStyle = '#c8b896'; g.font = '24px sans-serif';
+    g.fillText(`第 ${sh.floor} 层 · 循环 ${sh.cycle}`, 360, 215);
+    g.textAlign = 'left'; g.fillStyle = '#ffd479'; g.font = 'bold 26px sans-serif';
+    g.fillText(`牌型：${typeName} Lv.${sh.level}`, 50, 280);
+    g.fillStyle = '#e8dcc0'; g.font = '24px sans-serif';
+    g.fillText('手牌：' + sh.cards.map(c => (SUIT_CN[c.s] || c.s) + c.r + (c.st && c.st.length ? '[' + c.st.length + '贴]' : '')).join('、'), 50, 325);
+    g.fillStyle = '#ffd479'; g.font = 'bold 26px sans-serif';
+    g.fillText('装备：', 50, 390);
+    g.fillStyle = '#e8dcc0'; g.font = '22px sans-serif';
+    sh.equip.slice(0, 8).forEach((e, i) => g.fillText(`${e.name}${e.lv ? ' Lv.' + e.lv : ''}`, 50 + (i % 2) * 330, 430 + Math.floor(i / 2) * 38));
+    g.fillStyle = '#8a7a5e'; g.font = '20px sans-serif'; g.textAlign = 'center';
+    g.fillText(`伤害公式：${fmtNum(sh.chips)} 点 × ${fmtNum(sh.mult)} 倍`, 360, 900);
+    g.fillText('greedy-cards-v2 · 坑特牌', 360, 950);
+    const done = (blob) => {
+      if (!blob) { toast('生成失败'); return; }
+      const file = new File([blob], 'ktp-shot.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: '坑特牌最高伤害' }).catch(() => {});
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'ktp-shot.png'; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    };
+    if (cv.toBlob) cv.toBlob(done, 'image/png'); else toast('当前环境不支持生成图片');
+  } catch (e) { toast('当前环境不支持生成图片'); }
+}
 function submitScore(silent, notify) {
   const p = playerInfo(silent);
   if (!p) return;
@@ -1544,7 +1585,7 @@ function render() {
         <div class="irow">剩余回合 ${st.victory.rounds} · 金币 +${st.victory.roundGold}</div>
         ${st.victory.up ? `<div class="irow">升级边框：${st.victory.up.name} → Lv.${st.victory.up.level}</div>` : ''}
       </div>
-      <button class="big ok pulse" id="goShop">前往商店 →</button>`;
+      <div class="dbtns"><button class="big ok pulse" id="goShop">前往商店 →</button><button class="big" data-shot="1">最高伤害图</button></div>`;
   }
   $('#setBtn').disabled = false;
   try { const hc = document.querySelector('#hand .card'); if (hc) { const w = hc.getBoundingClientRect().width; if (w > 0) document.documentElement.style.setProperty('--handw', w + 'px'); } } catch (e) {}
@@ -1768,8 +1809,17 @@ document.addEventListener('click', ev => {
     if (animating) return;
     const selNow = st.selected.slice();
     const handBefore = (st.hand || []).map(c => c.uid);
+    const prevBest = (st.runStats && st.runStats.maxHit) || 0;
+    const shotCards = st.hand.filter(c => selNow.includes(c.uid)).map(c => ({ s: c.suit, r: c.rank, st: (c.stickers || []).slice(), en: c.ench || '' }));
     const pr = playSelected(st);
     if (!pr.ok) { alert(pr.msg); render(); return; }
+    if (pr.res && pr.res.total > prevBest) {
+      st.maxShot = {
+        total: pr.res.total, key: pr.res.key, level: pr.res.level, chips: pr.res.chips, mult: pr.res.mult,
+        cards: shotCards, equip: (st.equipped || []).filter(Boolean).map(e => ({ name: e.name, lv: equipGrowthLevel(e) })),
+        floor: (st.cycle - 1) * 12 + st.floor, cycle: st.cycle, at: Date.now(),
+      };
+    }
     playAnim(selNow, pr.res, handBefore);
     return;
   }
@@ -1967,6 +2017,7 @@ document.addEventListener('click', ev => {
       .catch(() => { msg.textContent = '网络异常，可复制内容后发给群管理'; document.getElementById('fbCopy').style.display = 'inline-block'; });
     return;
   }
+  if (ev.target.closest('[data-shot]')) { drawShotCard(); return; }
   if (ev.target.id === 'metaBtn') { openMeta('a'); return; }
   if (ev.target.id === 'metaClose') { document.getElementById('meta').classList.remove('on'); return; }
   if (ev.target.id === 'metaTabA') { metaTab = 'a'; renderMeta(); return; }
