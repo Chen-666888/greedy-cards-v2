@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=506';
-import { CFG, SUITS, RANKS } from './config.js?v=506';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=506';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=506';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=506';
+import { fmtNum } from './num.js?v=507';
+import { CFG, SUITS, RANKS } from './config.js?v=507';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=507';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=507';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=507';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -336,6 +336,8 @@ export function startFloor(st, floor) {
   st.rounds = Math.max(1, CFG.ROUNDS + (st.bRounds || 0) + (equipStats(st).rounds || 0));
   st.playsBase = CFG.PLAYS + (st.bPlays || 0) + equipStats(st).plays;
   st.playsLeft = st.playsBase;
+  st.playsMax = st.playsBase;
+  st.maxRounds = st.rounds;
   st.swapsLeft = CFG.SWAPS;
   st.phase = 'battle';
   st.selected = [];
