@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=520';
-import { CFG, SUITS, RANKS } from './config.js?v=520';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=520';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=520';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=520';
+import { fmtNum } from './num.js?v=521';
+import { CFG, SUITS, RANKS } from './config.js?v=521';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=521';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=521';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=521';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -846,14 +846,16 @@ function rollShop(st, initial) {
   const early = initial && st.floor <= 3;
   const want = early ? 2 : lo + bonus + Math.floor(Math.random() * (hi - lo + 1));
   while (out.length < want) {
-    const total = pool.reduce((a, id) => a + CATS[id].w * (id === 'deco' && hasCharm(st, 'glitter') ? 2 : 1), 0);
+    const seen = new Set(out.map(o => o.id));
+    const cand = pool.filter(id => !(seen.has(id) && (id === 'deco' || id === 'charm')));
+    if (!cand.length) break;
+    const total = cand.reduce((a, id) => a + CATS[id].w * (id === 'deco' && hasCharm(st, 'glitter') ? 2 : 1), 0);
     let r = Math.random() * total;
-    let pick = pool[0];
-    for (const id of pool) {
+    let pick = cand[0];
+    for (const id of cand) {
       r -= CATS[id].w * (id === 'deco' && hasCharm(st, 'glitter') ? 2 : 1);
       if (r <= 0) { pick = id; break; }
     }
-    pool.splice(pool.indexOf(pick), 1);
     const meta = CATS[pick];
     const early = st.cycle === 1 && st.floor <= 3;
     const tiers = early ? meta.tiers.filter(t => (t.pick || 1) === 1 && t.n <= 3) : meta.tiers;

@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=520';
-import { CFG, SUITS } from './config.js?v=520';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=520';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=520';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=520';
+import { fmtNum } from './num.js?v=521';
+import { CFG, SUITS } from './config.js?v=521';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=521';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=521';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=521';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -1039,7 +1039,7 @@ function renderMeta() {
       return `<div class="metarow"><b>${nm} 等级 +1</b><em>${p} 点</em><span>${owned ? '已购买' : ''}</span>
         <button class="mini" data-metatype="${k}" ${owned || m.points < p ? 'disabled' : ''}>${owned ? '已购买' : '购买'}</button></div>`;
     }).join('');
-    const charmRow = CHARMS.filter(c => c.id !== 'regen').map(c => {
+    const charmRow = CHARMS.filter(c => ['regen', 'wallet', 'contract'].indexOf(c.id) < 0).map(c => {
       const has = m.charm === c.id;
       const locked = !has && (!!m.charm || m.points < CHARM_PRICE);
       return `<button class="mini ${has ? 'on' : ''}" data-metacharm="${c.id}" ${locked ? 'disabled' : ''}>${has ? '✓ ' : ''}${c.name}</button>`;
