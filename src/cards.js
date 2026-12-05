@@ -1,5 +1,5 @@
-import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=540';
-import { SAFE_INT } from './num.js?v=540';
+import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=541';
+import { SAFE_INT } from './num.js?v=541';
 
 // 牌型：基础点数/倍率 + 每级成长（用户 2026-11-28 表）
 export const HAND_TYPES = [
@@ -135,6 +135,10 @@ export function scoreHand(cards, opts = {}) {
       chips += v;
       mult += (c.mult || 0) + (c.enchMult || 0);
       if (c.stickers.includes('gold')) gold += 3; // 黄金边框
+      if (c.stickers.includes('lucky')) { // 幸运贴纸：计分时触发
+        if (rnd() < 1 / 5) mult += 15;
+        if (rnd() < 1 / 10) gold += 5;
+      }
     }
     if (trace) trace.push({ t: 'card', uid: c.uid, suit: c.suit, rank: c.rank, dChips: chips - chips0, dMult: mult - mult0, chips, mult });
   }
@@ -166,10 +170,6 @@ export function scoreHand(cards, opts = {}) {
   for (const c of scoredCards) if (c.stickers.includes('prism')) { mult *= 1.5; if (c.stickers.includes('combo')) mult *= 1.5; }
   for (const c of hand) {
     if (c.stickers.includes('steel')) mult *= 1.5;
-    if (c.stickers.includes('lucky')) {
-      if (rnd() < 1 / 5) mult += 15;
-      if (rnd() < 1 / 10) gold += 5;
-    }
   }
   for (const c of scoredCards) if (c.stickers.includes('broken')) mult *= 2;
 

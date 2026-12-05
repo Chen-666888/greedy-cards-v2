@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=540';
-import { CFG, SUITS, RANKS } from './config.js?v=540';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=540';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=540';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=540';
+import { fmtNum } from './num.js?v=541';
+import { CFG, SUITS, RANKS } from './config.js?v=541';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=541';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=541';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=541';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -589,7 +589,7 @@ export function playSelected(st) {
       it.g = it.g || {};
       it.g.held = it.g.held || heldZero();
       const h = it.g.held, mods = it.mods || [];
-      if (mods.some(m => m.luckyGrow != null)) h.luckyGrow = (h.luckyGrow || 0) + cards.filter(c => scoredSet.has(c.uid) && (c.stickers || []).includes('lucky')).length;
+      if (mods.some(m => m.luckyGrow != null)) h.luckyGrow = (h.luckyGrow || 0) + cards.filter(c => scoredSet.has(c.uid) && (c.stickers || []).includes('lucky')).reduce((a2, c) => a2 + ((c.stickers || []).includes('combo') ? 2 : 1), 0);
       if (mods.some(m => m.stickerGrow != null) && !it.taxSticker) h.stickerGrow = (h.stickerGrow || 0) + cards.filter(c => (c.stickers || []).length > 0).length;
       if (mods.some(m => m.brokenGrow != null)) h.brokenGrow = (h.brokenGrow || 0) + cards.filter(c => scoredSet.has(c.uid) && (c.stickers || []).includes('broken')).length;
     }
@@ -751,7 +751,7 @@ export const MODS = [
   { id: 'm_broken', name: '破碎贴纸', w: 5, max: 1, desc: '倍率×2，1/2 概率摧毁该牌' },
   { id: 'm_steel', name: '法力贴纸', w: 1, max: 1, desc: '结算时手牌中持有此牌，计分牌型倍率×1.5' },
   { id: 'm_charge', name: '蓄力贴纸', w: 10, max: 2, desc: '手牌中持有此牌，每次计分此牌伤害+10' },
-  { id: 'm_lucky', name: '幸运贴纸', w: 10, max: 2, desc: '1/5 概率倍率+15；1/10 概率金币+5' },
+  { id: 'm_lucky', name: '幸运贴纸', w: 10, max: 2, desc: '计分时 1/5 概率倍率+15；1/10 概率金币+5（连击可再触发）' },
   { id: 'm_plus', name: '点数增幅', w: 10, max: 2, desc: '点数 +1' },
   { id: 'm_del', name: '手牌删除', w: 10, max: 2, desc: '从牌库删除' },
   { id: 'm_copy', name: '手牌复制', w: 10, max: 2, desc: '左牌变成右牌' },
