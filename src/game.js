@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=518';
-import { CFG, SUITS, RANKS } from './config.js?v=518';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=518';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=518';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=518';
+import { fmtNum } from './num.js?v=519';
+import { CFG, SUITS, RANKS } from './config.js?v=519';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=519';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=519';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=519';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -1124,7 +1124,7 @@ export function confirmPick(st) {
   if (!p.chosen.length) return { ok: false, msg: '至少选 1 个' };
   const picks = p.chosen.map(i => p.options[i]);
   if (p.id === 'charm') {
-    applyCharm(st, picks[0]);
+    for (const o of picks) applyCharm(st, o);
   } else if (p.id === 'type') {
     const step = hasCharm(st, 'hammer') ? 2 : 1;
     for (const o of picks) {
