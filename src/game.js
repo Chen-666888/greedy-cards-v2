@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=542';
-import { CFG, SUITS, RANKS } from './config.js?v=542';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=542';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=542';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=542';
+import { fmtNum } from './num.js?v=543';
+import { CFG, SUITS, RANKS } from './config.js?v=543';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=543';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=543';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=543';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -590,7 +590,7 @@ export function playSelected(st) {
       it.g = it.g || {};
       it.g.held = it.g.held || heldZero();
       const h = it.g.held, mods = it.mods || [];
-      if (mods.some(m => m.luckyGrow != null)) h.luckyGrow = (h.luckyGrow || 0) + cards.filter(c => scoredSet.has(c.uid) && (c.stickers || []).includes('lucky')).reduce((a2, c) => a2 + ((c.stickers || []).includes('combo') ? 2 : 1), 0);
+      if (mods.some(m => m.luckyGrow != null)) h.luckyGrow = (h.luckyGrow || 0) + (res.luckyHits || 0);
       if (mods.some(m => m.stickerGrow != null) && !it.taxSticker) h.stickerGrow = (h.stickerGrow || 0) + cards.filter(c => (c.stickers || []).length > 0).length;
       if (mods.some(m => m.brokenGrow != null)) h.brokenGrow = (h.brokenGrow || 0) + cards.filter(c => scoredSet.has(c.uid) && (c.stickers || []).includes('broken')).length;
     }

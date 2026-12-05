@@ -1,5 +1,5 @@
-import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=542';
-import { SAFE_INT } from './num.js?v=542';
+import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=543';
+import { SAFE_INT } from './num.js?v=543';
 
 // 牌型：基础点数/倍率 + 每级成长（用户 2026-11-28 表）
 export const HAND_TYPES = [
@@ -103,7 +103,7 @@ export function evaluateHand(cards) {
 export function scoreHand(cards, opts = {}) {
   if (Array.isArray(cards)) cards = cards.filter(c => c && c.suit && c.rank);
   if (!cards || !cards.length) {
-    return { key: 'none', chips: 0, mult: 0, xmult: 1, total: 0, exact: 0n, discarded: 0,
+    return { key: 'none', chips: 0, mult: 0, xmult: 1, total: 0, exact: 0n, discarded: 0, luckyHits: 0,
       scoredCards: [], weakCount: 0, weakMult: 1, recycleMult: 1, level: 1 };
   }
   const ev = evaluateHand(cards);
@@ -122,6 +122,7 @@ export function scoreHand(cards, opts = {}) {
   let chips = chipsBase;
   let mult = multBase + (opts.multAdd || 0) + ((opts.typeMult || {})[ev.key] || 0);
   let gold = 0;
+  let luckyHits = 0;
   const trace = opts.trace || null;
   if (trace) trace.push({ t: 'base', key: ev.key, name: base.name, level: lv, chips, mult });
   const scoredCards = allScore ? cards.filter(c => !c.dead) : cards.filter(c => ev.scored.has(c.uid));
@@ -135,9 +136,9 @@ export function scoreHand(cards, opts = {}) {
       chips += v;
       mult += (c.mult || 0) + (c.enchMult || 0);
       if (c.stickers.includes('gold')) gold += 3; // 黄金边框
-      if (c.stickers.includes('lucky')) { // 幸运贴纸：计分时触发
-        if (rnd() < 1 / 5) mult += 15;
-        if (rnd() < 1 / 10) gold += 5;
+      if (c.stickers.includes('lucky')) { // 幸运贴纸：计分时触发，成功才计数
+        if (rnd() < 1 / 5) { mult += 15; luckyHits++; }
+        if (rnd() < 1 / 10) { gold += 5; luckyHits++; }
       }
     }
     if (trace) trace.push({ t: 'card', uid: c.uid, suit: c.suit, rank: c.rank, dChips: chips - chips0, dMult: mult - mult0, chips, mult });
@@ -343,6 +344,7 @@ export function scoreHand(cards, opts = {}) {
     recycleMult,
     weakCount,
     gold,
+    luckyHits,
     destroy,
     discarded: recycled.length,
     scored: scoredCards.map(c => c.uid),
