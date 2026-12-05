@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=528';
-import { CFG, SUITS } from './config.js?v=528';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=528';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=528';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=528';
+import { fmtNum } from './num.js?v=529';
+import { CFG, SUITS } from './config.js?v=529';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=529';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=529';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=529';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -1090,6 +1090,7 @@ function growthNowText(it) {
   const hs = (it.g && it.g.held) || {};
   const ms = it.mods || [];
   const parts = [];
+  const fnum = x => (x > 0 && x < 1) ? x.toFixed(2).replace(/0+$/, '').replace(/\.$/, '') : fmtNum(x);
   const cnt = (m) => {
     if (it.scope === 'held') {
       if (m.bought) return (hs.bought || {})[m.bought] || 0;
@@ -1108,6 +1109,10 @@ function growthNowText(it) {
     if (m.scoredCount) return st.scoredCards || 0;
     if (m.purpleX) return (st.equipped || []).filter(x => x && (x.tier === 'purple' || x.tier === 'gold')).length;
     if (m.deckOver) return Math.max(0, (st.deck || []).length - 54);
+    if (m.steelCards) return (st.deck || []).filter(c => (c.stickers || []).indexOf('steel') >= 0).length;
+    if (m.equipCount) return (st.equipped || []).filter(Boolean).length;
+    if (m.emptySlots) return Math.max(0, maxSlots(st) - (st.equipped || []).filter(Boolean).length);
+    if (m.goldPer) return Math.floor((st.gold || 0) / m.goldPer);
     return 0;
   };
   for (const m of ms) {
@@ -1126,6 +1131,10 @@ function growthNowText(it) {
     else if (m.brokenGrow) parts.push(`×${(1 + m.brokenGrow * n).toFixed(2)} 倍率`);
     else if (m.purpleX) parts.push(`×${(1 + m.purpleX * n).toFixed(2)} 倍率`);
     else if (m.deckOver) parts.push(`×${(1 + m.deckOver * n).toFixed(2)} 倍率`);
+    else if (m.steelCards) parts.push(`+${fnum(m.steelCards * n)} 倍率`);
+    else if (m.equipCount) parts.push(`+${fnum(m.equipCount * n)} 倍率`);
+    else if (m.emptySlots) parts.push(`+${fnum(m.emptySlots * n)} 倍率`);
+    else if (m.goldPer) parts.push(`+${fnum((m.mult || 0) * n)} 倍率`);
     else if (m.scoredCount) parts.push(`已计分 ${n} 张${n >= m.scoredCount ? '（已触发）' : `（还需 ${m.scoredCount - n}）`}`);
   }
   return parts.length ? `当前：${parts.join(' · ')}` : '';
