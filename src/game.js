@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=502';
-import { CFG, SUITS, RANKS } from './config.js?v=502';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=502';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=502';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=502';
+import { fmtNum } from './num.js?v=503';
+import { CFG, SUITS, RANKS } from './config.js?v=503';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=503';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=503';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=503';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -1008,7 +1008,9 @@ export function openTier(st, id, idx) {
     st.shopPick = { id, need: 1, price: 0, options, chosen: [], stage: 'mod' };
     return { ok: true };
   } else if (id === 'deco') {
-    options = pickWeighted(DECOS, t.n);
+    const bound = (st.equipped || []).filter(it => it && it.slotBonus).length;
+    const pool = bound >= 3 ? DECOS.filter(d => d.id !== 'd_e_slot') : DECOS;
+    options = pickWeighted(pool, t.n);
     st.shopPick = { id, need: 1, price: 0, options, chosen: [], stage: 'deco' };
     return { ok: true };
   } else if (id === 'charm') {

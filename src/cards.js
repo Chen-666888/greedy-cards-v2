@@ -1,5 +1,5 @@
-import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=502';
-import { SAFE_INT } from './num.js?v=502';
+import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=503';
+import { SAFE_INT } from './num.js?v=503';
 
 // 牌型：基础点数/倍率 + 每级成长（用户 2026-11-28 表）
 export const HAND_TYPES = [
