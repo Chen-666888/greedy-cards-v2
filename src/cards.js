@@ -1,5 +1,5 @@
-import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=501';
-import { SAFE_INT } from './num.js?v=501';
+import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=502';
+import { SAFE_INT } from './num.js?v=502';
 
 // 牌型：基础点数/倍率 + 每级成长（用户 2026-11-28 表）
 export const HAND_TYPES = [
@@ -250,17 +250,17 @@ export function scoreHand(cards, opts = {}) {
       if (m.scoredCount) { if ((m.held ? m.held.scoredCount : (ctx.scoredCount || 0)) >= m.scoredCount) mult *= m.xmult; }
       if (m.refreshGrow) mult += m.refreshGrow * (m.refreshN || 0);
       if (m.goldPts) chips += m.goldPts * (ctx.gold || 0);
-      if (m.purpleX) mult += m.purpleX * (ctx.purpleCount || 0);
+      if (m.purpleX && ctx.purpleCount) { mult *= (1 + m.purpleX * (ctx.purpleCount || 0)); mulFlag = true; }
       if (m.handRankX) { const n2 = (ctx.hand || []).filter(c => c.rank === m.handRankX).length; for (let i = 0; i < n2; i++) mult *= m.per; }
       if (m.boughtAny) {
         const total = m.held ? m.held.boughtAny : Object.keys(ctx.bought || {}).reduce((a2, k) => a2 + ctx.bought[k], 0);
-        mult += m.boughtAny * total;
+        if (total) { mult *= (1 + m.boughtAny * total); mulFlag = true; }
       }
       if (m.bought) {
         const n = m.held ? (m.held.bought[m.bought] || 0) : ((ctx.bought || {})[m.bought] || 0);
         if (m.chips) chips += m.chips * n;
         if (m.mult) mult += m.mult * n;
-        if (m.xmult) mult += m.xmult * n;
+        if (m.xmult) { mult *= (1 + m.xmult * n); mulFlag = true; }
       }
       if (trace && (chips !== eqChips0 || mult !== eqMult0)) {
         trace.push({ t: 'equip', src: m.src || '装备', kind: mulFlag ? 'mul' : 'add', dChips: chips - eqChips0, dMult: mult - eqMult0, xBefore: eqMult0, xAfter: mult, chips, mult });
@@ -278,12 +278,15 @@ export function scoreHand(cards, opts = {}) {
     }
   }
   for (const m of mods) {
+    const c0 = chips, m0 = mult;
+    let mul = false;
     if (m.rank2Grow) chips += m.rank2Grow * (m.rank2N || 0);
-    if (m.brokenGrow) mult += m.brokenGrow * (m.brokenN || 0);
     if (m.fourPlay && (m.sizeEq == null || cards.length === m.sizeEq)) chips += m.fourPlay * (m.fourN || 0);
-    if (m.luckyGrow) mult += m.luckyGrow * (m.luckyN || 0);
-    if (m.stickerGrow) mult += m.stickerGrow * (m.stickerN || 0);
-    if (m.deckOver) mult += m.deckOver * Math.max(0, (ctx.deckSize || 0) - 54);
+    if (m.brokenGrow && m.brokenN) { mult *= (1 + m.brokenGrow * m.brokenN); mul = true; }
+    if (m.luckyGrow && m.luckyN) { mult *= (1 + m.luckyGrow * m.luckyN); mul = true; }
+    if (m.stickerGrow && m.stickerN) { mult *= (1 + m.stickerGrow * m.stickerN); mul = true; }
+    if (m.deckOver) { const over = Math.max(0, (ctx.deckSize || 0) - 54); if (over) { mult *= (1 + m.deckOver * over); mul = true; } }
+    if (trace && (chips !== c0 || mult !== m0)) trace.push({ t: 'equip', src: m.src || '装备', kind: mul ? 'mul' : 'add', dChips: chips - c0, dMult: mult - m0, xBefore: m0, xAfter: mult, chips, mult });
   }
   const extraC0 = chips, extraM0 = mult;
   chips += (opts.pts || 0) + (opts.weakPts || 0) * weakCount;
