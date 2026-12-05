@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=541';
-import { CFG, SUITS, RANKS } from './config.js?v=541';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=541';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=541';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=541';
+import { fmtNum } from './num.js?v=542';
+import { CFG, SUITS, RANKS } from './config.js?v=542';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=542';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=542';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=542';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -385,6 +385,7 @@ export function startFloor(st, floor) {
   st.mons = [{ ...m, kind, hp: h, maxHp: h, dead: false }];
   st.battleScored = 0; st._battleStarted = false;
   st.freePlayUsed = false;
+  st.floorRevives = 0;
   for (const c of st.deck || []) if (c.charge) c.charge = 0;
   st.shopBonus = 0;
   st.targetIdx = 0;
@@ -1183,6 +1184,8 @@ export function confirmPick(st) {
 }
 
 export function reviveFloor(st) {
+  if ((st.floorRevives || 0) >= 3) return { ok: false, msg: '本层复活次数已用完（上限 3 次）' };
+  const usedRevives = (st.floorRevives || 0) + 1;
   if (st.battleSnap) {
     try {
       const snap = JSON.parse(st.battleSnap);
@@ -1192,6 +1195,7 @@ export function reviveFloor(st) {
   delete st.battleSnap;
   st.revives = (st.revives || 0) + 1;
   startFloor(st, st.floor);
+  st.floorRevives = usedRevives;
   return { ok: true };
 }
 export function nextFloor(st) {

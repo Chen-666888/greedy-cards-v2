@@ -1,5 +1,5 @@
-import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=541';
-import { SAFE_INT } from './num.js?v=541';
+import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=542';
+import { SAFE_INT } from './num.js?v=542';
 
 // 牌型：基础点数/倍率 + 每级成长（用户 2026-11-28 表）
 export const HAND_TYPES = [
@@ -151,7 +151,11 @@ export function scoreHand(cards, opts = {}) {
   for (const c of scoredCards) if (c.stickers.includes('broken')) {
     if ((c.value || 0) % 2 === 0) playD.even++; else playD.odd++;
   }
-  for (const c of scoredCards) if (c.stickers.includes('broken') && rnd() < 0.5) destroy.push(c.uid);
+  for (const c of scoredCards) if (c.stickers.includes('broken')) {
+    const times = c.stickers.includes('combo') ? 2 : 1;
+    let dead = false;
+    for (let t = 0; t < times; t++) { if (!dead && rnd() < 0.5) { destroy.push(c.uid); dead = true; } }
+  }
   if (destroy.length) {
     for (const u of destroy) {
       const c = scoredCards.find(x => x.uid === u);
@@ -171,7 +175,7 @@ export function scoreHand(cards, opts = {}) {
   for (const c of hand) {
     if (c.stickers.includes('steel')) mult *= 1.5;
   }
-  for (const c of scoredCards) if (c.stickers.includes('broken')) mult *= 2;
+  for (const c of scoredCards) if (c.stickers.includes('broken')) { mult *= 2; if (c.stickers.includes('combo')) mult *= 2; }
 
   // —— 装备特效（计分阶段）：按装备顺序，依次作用在当前结果上 ——
   const mods = opts.itemMods || [];
