@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=533';
-import { CFG, SUITS, RANKS } from './config.js?v=533';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=533';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=533';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=533';
+import { fmtNum } from './num.js?v=534';
+import { CFG, SUITS, RANKS } from './config.js?v=534';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=534';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=534';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=534';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -982,7 +982,6 @@ export function openTier(st, id, idx) {
   if (idx != null && (st.shopUsed || []).includes(idx)) return { ok: false, msg: '本店这一项已买过' };
   const cost = priceOf(st, o.price);
   if (st.gold < cost) return { ok: false, msg: '金币不够' };
-  if (id === 'equip' && (st.equipped || []).filter(Boolean).length >= maxSlots(st)) return { ok: false, msg: '装备栏已满，先卖掉一件' };
   spendGold(st, cost);
   if (['charm', 'deco', 'type', 'mod', 'card', 'equip'].indexOf(id) >= 0) bumpBought(st, id);
   if (idx != null) { st.shopUsed = st.shopUsed || []; if (!st.shopUsed.includes(idx)) st.shopUsed.push(idx); }
