@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=544';
-import { CFG, SUITS } from './config.js?v=544';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=544';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=544';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=544';
+import { fmtNum } from './num.js?v=545';
+import { CFG, SUITS } from './config.js?v=545';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=545';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=545';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=545';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -192,12 +192,13 @@ function shopHtml() {
           <i class="tname">${o.name} Lv.${o.level}</i><em>升级到 Lv.${o.level + 1}</em></button>`;
       }
       const cn = SUIT[o.suit].cn;
+      const enhText = (o.enhs || []).length ? (o.enhs || []).map(e => e.name).join(' + ') : '普通卡';
       return `<button class="tile ${p.chosen.includes(i) ? 'sel' : ''}" data-opt="${i}">
-        <i class="tname">${o.rank} · ${cn}</i><em>${o.enh ? '强化：' + ({ sticker: '贴纸', ench: '附魔', border: '边框' })[o.enhKind] : '普通卡'}</em></button>`;
+        <i class="tname">${o.rank} · ${cn}</i><em>${enhText}</em></button>`;
     }).join('');
     desc = (p.id === 'type'
       ? `<h4>${sel.name}</h4><p>Lv.${sel.level} → Lv.${sel.level + 1}</p>`
-      : `<h4>${sel.rank} · ${SUIT[sel.suit].cn}</h4><p>${sel.enh ? '这张卡会附带随机强化（贴纸 / 附魔 / 边框）' : '普通卡，加入牌库'}</p>`)
+      : `<h4>${sel.rank} · ${SUIT[sel.suit].cn}</h4><p>${(sel.enhs || []).length ? '强化：' + sel.enhs.map(e => e.name).join(' + ') : '普通卡，加入牌库'}</p>`)
       + `<div class="hint">已选 ${p.chosen.length}/${need} · 点其他项可继续选，再点一次取消</div>`;
   } else if (p.stage === 'cards') {
     const m = p.mod || p.deco;

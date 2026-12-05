@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=544';
-import { CFG, SUITS, RANKS } from './config.js?v=544';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=544';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=544';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=544';
+import { fmtNum } from './num.js?v=545';
+import { CFG, SUITS, RANKS } from './config.js?v=545';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=545';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=545';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=545';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -808,7 +808,7 @@ export const CHARMS = [
   { id: 'compass', name: '寻货罗盘', desc: '商店刷新费用 -1', unique: true },
   { id: 'hammer', name: '淬火小锤', desc: '牌型升级效果翻倍（+2 级）', unique: true },
   { id: 'dice', name: '占卜骨骰', desc: '牌型升级必定出现你最常用的牌型', unique: true },
-  { id: 'dust', name: '妖精之尘', desc: '新卡牌附带强化概率 ×2（25%→50%）', unique: true },
+  { id: 'dust', name: '妖精之尘', desc: '新卡牌强化时，35% 概率额外获得一条强化效果', unique: true },
   { id: 'glitter', name: '吉普赛亮片', desc: '装饰出现概率 ×2', unique: true },
   { id: 'wallet', w: 5, name: '窃贼钱袋', desc: '立即获得 15 金币（可重复刷出）', unique: false },
   { id: 'contract', w: 5, name: '贪婪契约', desc: '立即获得装备栏所有装备售价 ×2 的金币（上限 20，可重复）', unique: false },
@@ -971,6 +971,27 @@ export function refreshShop(st) {
   return { ok: true };
 }
 
+const CARD_ENH_POOLS = {
+  sticker: ['m_str', 'm_mult', 'm_broken', 'm_steel', 'm_charge', 'm_lucky'],
+  ench: ['d_atk', 'd_mult', 'd_prism'],
+  border: ['d_gold', 'd_combo', 'd_upgrade'],
+};
+function rollCardEnhs(st) {
+  const kinds = ['sticker', 'ench', 'border'];
+  const pickOne = (kind) => {
+    const ids = CARD_ENH_POOLS[kind];
+    const id = ids[Math.floor(Math.random() * ids.length)];
+    const def = MODS.find(m => m.id === id) || DECOS.find(d => d.id === id) || { id, name: id };
+    return { kind, id, name: def.name };
+  };
+  const out = [];
+  if (Math.random() < 0.25) out.push(pickOne(kinds[Math.floor(Math.random() * 3)]));
+  if (out.length && hasCharm(st, 'dust') && Math.random() < 0.35) {
+    const other = kinds.filter(k => k !== out[0].kind);
+    out.push(pickOne(other[Math.floor(Math.random() * other.length)]));
+  }
+  return out;
+}
 export function openTier(st, id, idx) {
   if (id === 'relic') {
     if (!st.relicPending || !st.relicItem) return { ok: false, msg: '没有遗物可买' };
@@ -1017,12 +1038,11 @@ export function openTier(st, id, idx) {
     st.shopPick = { id, need: t.pick || 1, price: 0, options, chosen: [], stage: 'choice' };
     return { ok: true };
   } else if (id === 'card') {
-    const pEnh = hasCharm(st, 'dust') ? 0.5 : 0.25;
     options = Array.from({ length: t.n }, () => {
       const s = SUITS[Math.floor(Math.random() * SUITS.length)].id;
       const r = RANKS[Math.floor(Math.random() * RANKS.length)];
-      const enh = Math.random() < pEnh;
-      return { suit: s, rank: r, value: r === 'A' ? 10 : parseInt(r), enh, enhKind: enh ? ['sticker', 'ench', 'border'][Math.floor(Math.random() * 3)] : null };
+      const enhs = rollCardEnhs(st);
+      return { suit: s, rank: r, value: r === 'A' ? 10 : parseInt(r), enhs };
     });
     st.shopPick = { id, need: t.pick || 1, price: 0, options, chosen: [], stage: 'choice' };
     return { ok: true };
@@ -1167,15 +1187,14 @@ export function confirmPick(st) {
   } else if (p.id === 'card') {
     for (const o of picks) {
       const card = { uid: 'c' + Math.random().toString(36).slice(2, 8), suit: o.suit, rank: o.rank, value: o.value, bonus: 0, mult: 0, xmult: 1, stickers: [] };
-      if (o.enh) {
-        if (o.enhKind === 'sticker') { if (Math.random() < 0.5) card.bonus = 20; else card.mult = 3; }
-        else if (o.enhKind === 'ench') card.bonus = 10;
-        else card.stickers.push('gold');
+      for (const enh of (o.enhs || [])) {
+        if (enh.kind === 'sticker') { const m = MODS.find(x => x.id === enh.id); if (m) applyMod(st, m, [card]); }
+        else { const d = DECOS.find(x => x.id === enh.id); if (d) applyDeco(st, d, [card]); }
       }
       st.deck.push(card);
       st.cardsAdded = (st.cardsAdded || 0) + 1;
     }
-    pushLog(st, `新卡牌 +${picks.length}${picks.some(o => o.enh) ? '（含强化：' + picks.filter(o => o.enh).map(o => ({ sticker: '贴纸', ench: '附魔', border: '边框' })[o.enhKind]).join('、') + '）' : ''}`);
+    pushLog(st, `新卡牌 +${picks.length}${picks.some(o => (o.enhs || []).length) ? '（含强化：' + picks.filter(o => (o.enhs || []).length).map(o => o.enhs.map(e => e.name).join('+')).join('、') + '）' : ''}`);
   } else {
     return { ok: false, msg: '这个选项不能这样确认' };
   }
