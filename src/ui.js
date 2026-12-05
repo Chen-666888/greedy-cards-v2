@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=504';
-import { CFG, SUITS } from './config.js?v=504';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=504';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=504';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=504';
+import { fmtNum } from './num.js?v=505';
+import { CFG, SUITS } from './config.js?v=505';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=505';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=505';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=505';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -664,7 +664,7 @@ function openBag() {
       const deco = e.deco ? ` · 附魔：${({ d_e_atk: '锐利', d_e_mult: '倍率', d_e_prism: '棱彩', d_e_slot: '负重' })[e.deco] || e.deco}` : '';
       return `<div class="eqline" data-eqrow="${i}">
         <span class="eqslotno">槽${i + 1}</span><b>${e.name}</b><em class="eqtier t-${e.tier || 'purple'}">${tierCn[e.tier] || '紫'}</em>
-        <span class="eqdesc">${e.desc || ''}${deco}${valRequirement(e) ? ' · ' + valRequirement(e) : ''} · ${equipScope(e)}${equipGrowthLevel(e) ? ' · Lv.' + equipGrowthLevel(e) : ''}${e.grow ? growText(e) : ''}${e.sell > (e.price || 1) ? ` · 售价 ${e.sell}` : ''}</span>
+        <span class="eqdesc">${e.desc || ''}${deco}${valRequirement(e) ? ' · ' + valRequirement(e) : ''} · ${equipScope(e)}${equipGrowthLevel(e) ? ' · Lv.' + equipGrowthLevel(e) : ''}${growthNowText(e) ? ' · ' + growthNowText(e) : ''}${e.grow ? growText(e) : ''}${e.sell > (e.price || 1) ? ` · 售价 ${e.sell}` : ''}</span>
         <button class="mini sellbtn" data-sell="${i}" ${e.bound ? 'disabled' : ''}>${e.bound ? '已绑定' : `出售 ${e.sell != null ? e.sell : 1} 金`}</button>
       </div>`;
     }).join('');
@@ -983,6 +983,51 @@ function valRequirement(it) {
   for (const m of ms) if (m.valRankGold) return `本场点数：${v.rank || '未定'}`;
   return '';
 }
+function growthNowText(it) {
+  if (!it) return '';
+  const hs = (it.g && it.g.held) || {};
+  const ms = it.mods || [];
+  const parts = [];
+  const cnt = (m) => {
+    if (it.scope === 'held') {
+      if (m.bought) return (hs.bought || {})[m.bought] || 0;
+      if (m.boughtAny) return hs.boughtAny || 0;
+      if (m.luckyGrow) return hs.luckyGrow || 0;
+      if (m.stickerGrow) return hs.stickerGrow || 0;
+      if (m.brokenGrow) return hs.brokenGrow || 0;
+      if (m.rank2Grow) return hs.rank2 || 0;
+      if (m.fourPlay) return hs.fourPlay || 0;
+      if (m.refreshGrow) return hs.refreshGrow || 0;
+      return 0;
+    }
+    if (m.bought) return (st.bought || {})[m.bought] || 0;
+    if (m.boughtAny) return Object.values(st.bought || {}).reduce((a, b2) => a + b2, 0);
+    if (m.straightPlays) return st.straightPlays || 0;
+    if (m.scoredCount) return st.scoredCards || 0;
+    if (m.purpleX) return (st.equipped || []).filter(x => x && (x.tier === 'purple' || x.tier === 'gold')).length;
+    if (m.deckOver) return Math.max(0, (st.deck || []).length - 54);
+    return 0;
+  };
+  for (const m of ms) {
+    const n = cnt(m);
+    if (!n) continue;
+    if (m.rank2Grow) parts.push(`+${fmtNum(m.rank2Grow * n)} 伤害`);
+    else if (m.fourPlay) parts.push(`+${fmtNum(m.fourPlay * n)} 伤害`);
+    else if (m.refreshGrow) parts.push(`+${fmtNum(m.refreshGrow * n)} 倍率`);
+    else if (m.bought && m.chips) parts.push(`+${fmtNum(m.chips * n)} 伤害`);
+    else if (m.bought && m.mult) parts.push(`+${fmtNum(m.mult * n)} 倍率`);
+    else if (m.straightPlays) parts.push(`+${fmtNum(m.straightPlays * n)} 伤害`);
+    else if (m.bought && m.xmult) parts.push(`×${(1 + m.xmult * n).toFixed(2)} 倍率`);
+    else if (m.boughtAny) parts.push(`×${(1 + m.boughtAny * n).toFixed(2)} 倍率`);
+    else if (m.luckyGrow) parts.push(`×${(1 + m.luckyGrow * n).toFixed(2)} 倍率`);
+    else if (m.stickerGrow) parts.push(`×${(1 + m.stickerGrow * n).toFixed(2)} 倍率`);
+    else if (m.brokenGrow) parts.push(`×${(1 + m.brokenGrow * n).toFixed(2)} 倍率`);
+    else if (m.purpleX) parts.push(`×${(1 + m.purpleX * n).toFixed(2)} 倍率`);
+    else if (m.deckOver) parts.push(`×${(1 + m.deckOver * n).toFixed(2)} 倍率`);
+    else if (m.scoredCount) parts.push(`已计分 ${n} 张${n >= m.scoredCount ? '（已触发）' : `（还需 ${m.scoredCount - n}）`}`);
+  }
+  return parts.length ? `当前：${parts.join(' · ')}` : '';
+}
 function equipGrowthLevel(it) {
   if (!it) return 0;
   if (it.scope === 'held') return heldTotal(it.g && it.g.held);
@@ -1029,6 +1074,8 @@ function showEquipTip(el, it) {
   if (it.deco && DECO_INFO[it.deco]) rows.push(`<b>${DECO_INFO[it.deco][0]}</b>：${DECO_INFO[it.deco][1]}`);
   if (it.slotBonus) rows.push(`负重附魔：装备槽 +${it.slotBonus}（已绑定）`);
   rows.push(`成长范围：${equipScope(it)}${equipGrowthLevel(it) ? ` · 成长等级 Lv.${equipGrowthLevel(it)}` : ''}`);
+  const gnow = growthNowText(it);
+  if (gnow) rows.push(`<b>${gnow}</b>`);
   if (it.grow) rows.push(growText(it));
   const tip = document.createElement('div');
   tip.className = 'cardtip equip';
