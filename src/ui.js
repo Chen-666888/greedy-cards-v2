@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=527';
-import { CFG, SUITS } from './config.js?v=527';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=527';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=527';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=527';
+import { fmtNum } from './num.js?v=528';
+import { CFG, SUITS } from './config.js?v=528';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=528';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=528';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=528';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -145,7 +145,11 @@ function shopHtml() {
       <button class="good ${i === sel ? 'sel' : ''} ${used.includes(i) ? 'used' : ''}" data-cat="${i}" ${used.includes(i) ? 'disabled' : ''}>
         <i class="gicon">${ICON[c.id] || '★'}</i>
         <b class="gname">${c.name}</b>
-        <em class="gtier">${c.n} 选 ${(CATS[c.id] && CATS[c.id].tiers[c.tierIdx || 0] && (CATS[c.id].tiers[c.tierIdx || 0].pick || 1)) || c.pick}</em>
+        <em class="gtier">${c.n} 选 ${(() => {
+          const meta = CATS[c.id];
+          const t = meta && ((c.tierIdx != null && meta.tiers[c.tierIdx]) || meta.tiers.find(tt => tt.n === c.n && tt.price === c.price));
+          return (t && (t.pick || 1)) || c.pick || 1;
+        })()}</em>
         <u class="gprice">${used.includes(i) ? '已购买' : priceOf(st, c.price) + ' 金'}</u>
       </button>`).join('')}</div>`;
     desc = `<div class="own">你拥有金币 <b>${st.gold}</b></div>
@@ -174,7 +178,7 @@ function shopHtml() {
   } else if (p.stage === 'equipItem') {
     const idx = p.chosen.length ? p.chosen[0] : 0;
     const sel = p.options[idx];
-    title = `装备（${p.options.length} 选 1）`;
+    title = `装备（${p.options.length} 选 ${p.need || 1}）`;
     tiles = p.options.map((m, i) => `<button class="tile ${p.chosen.includes(i) ? 'sel' : ''}" data-eqopt="${i}">
         <i class="tname">${m.name}</i></button>`).join('');
     desc = `<h4>${sel.name}</h4><p>${sel.desc}</p><div class="hint">已选 ${p.chosen.length}/${p.need || 1} · 装备栏 ${(st.equipped || []).filter(Boolean).length}/5 · 再点一次取消</div>`;
@@ -359,13 +363,13 @@ function sliceCard(el) {
 function playAnim(sel, res, handBefore) {
   if (animMode === 'off' || !res) { render(); return; }
   animating = true;
+  const trace = res.trace || [];
   const baseStep = animMode === 'ultra' ? 50 : animMode === 'fast' ? 150 : 300;
-  const steps = Math.max(1, (trace.length || 0) * 2 + 4);
+  const steps = Math.max(1, trace.length * 2 + 4);
   const speed = Math.min(1, 3800 / (steps * baseStep));
   const stepMs = Math.max(35, Math.round(baseStep * speed));
   const scoreEl = document.getElementById('score');
   const enemyEl = document.getElementById('enemy');
-  const trace = res.trace || [];
   const handEls = [...document.querySelectorAll('#hand .card')];
   const selEls = handEls.filter(el => sel.indexOf(el.dataset.card) >= 0);
   const enemyRect = enemyEl ? enemyEl.getBoundingClientRect() : null;
@@ -720,7 +724,7 @@ function openBag() {
       const deco = e.deco ? ` · 附魔：${({ d_e_atk: '锐利', d_e_mult: '倍率', d_e_prism: '棱彩', d_e_slot: '负重' })[e.deco] || e.deco}` : '';
       return `<div class="eqline" data-eqrow="${i}">
         <span class="eqslotno">槽${i + 1}</span><b>${e.name}</b><em class="eqtier t-${e.tier || 'purple'}">${tierCn[e.tier] || '紫'}</em>
-        <span class="eqdesc">${e.desc || ''}${deco}${valRequirement(e) ? ' · ' + valRequirement(e) : ''} · ${equipScope(e)}${equipGrowthLevel(e) ? ' · Lv.' + equipGrowthLevel(e) : ''}${growthNowText(e) ? ' · ' + growthNowText(e) : ''}${e.grow ? growText(e) : ''}${e.sell > (e.price || 1) ? ` · 售价 ${e.sell}` : ''}</span>
+        <span class="eqdesc">${e.desc || ''}${deco}${valRequirement(e) ? ' · ' + valRequirement(e) : ''} · ${equipScope(e)}${equipGrowthLevel(e) ? ' · Lv.' + equipGrowthLevel(e) : ''}${growthNowText(e) ? ' · ' + growthNowText(e) : ''}${posNowText(e) ? ' · ' + posNowText(e) : ''}${e.grow ? growText(e) : ''}${e.sell > (e.price || 1) ? ` · 售价 ${e.sell}` : ''}</span>
         <button class="mini sellbtn" data-sell="${i}" ${e.bound ? 'disabled' : ''}>${e.bound ? '已绑定' : `出售 ${e.sell != null ? e.sell : 1} 金`}</button>
       </div>`;
     }).join('');
@@ -1072,6 +1076,15 @@ function valRequirement(it) {
   for (const m of ms) if (m.valRankGold) return `本场点数：${v.rank || '未定'}`;
   return '';
 }
+function posNowText(it) {
+  if (!it) return '';
+  const mods = it.mods || [];
+  if (!mods.some(m => m.leftSell)) return '';
+  const idx = (st.equipped || []).indexOf(it);
+  let sum = 0;
+  for (let i = 0; i < idx; i++) { const e = st.equipped[i]; if (e) sum += e.sell || 0; }
+  return `当前：+${fmtNum(sum)} 倍率（左侧总售价 ${fmtNum(sum)}）`;
+}
 function growthNowText(it) {
   if (!it) return '';
   const hs = (it.g && it.g.held) || {};
@@ -1165,6 +1178,8 @@ function showEquipTip(el, it) {
   rows.push(`成长范围：${equipScope(it)}${equipGrowthLevel(it) ? ` · 成长等级 Lv.${equipGrowthLevel(it)}` : ''}`);
   const gnow = growthNowText(it);
   if (gnow) rows.push(`<b>${gnow}</b>`);
+  const pnow = posNowText(it);
+  if (pnow) rows.push(`<b>${pnow}</b>`);
   if (it.grow) rows.push(growText(it));
   const tip = document.createElement('div');
   tip.className = 'cardtip equip';
@@ -1814,11 +1829,10 @@ document.addEventListener('click', ev => {
     if (animating) return;
     const selNow = st.selected.slice();
     const handBefore = (st.hand || []).map(c => c.uid);
+    const calcCards = st.hand.filter(c => selNow.includes(c.uid)).map(c => ({ s: c.suit, r: c.rank, st: (c.stickers || []).slice() }));
     const pr = playSelected(st);
     if (!pr.ok) { alert(pr.msg); render(); return; }
-    if (pr.res && pr.res.total > prevBest) {
-    }
-    window.__lastCalc = { res: pr.res, cards: shotCards, at: Date.now() };
+    window.__lastCalc = { res: pr.res, cards: calcCards, at: Date.now() };
     playAnim(selNow, pr.res, handBefore);
     return;
   }
@@ -1842,12 +1856,7 @@ document.addEventListener('click', ev => {
   }
   const eqo = ev.target.closest('[data-eqopt]');
   if (eqo) {
-    const p2 = st.shopPick;
-    const i = Number(eqo.dataset.eqopt);
-    const at = p2.chosen.indexOf(i);
-    if (at >= 0) p2.chosen.splice(at, 1);
-    else if (p2.chosen.length < (p2.need || 1)) p2.chosen.push(i);
-    else toast(`已选满 ${p2.need || 1} 个：点已选中的可以取消，再选新的`);
+    togglePick(st, Number(eqo.dataset.eqopt));
     render(); return;
   }
   const applyWithCards = idx => {

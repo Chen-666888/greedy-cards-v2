@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=527';
-import { CFG, SUITS, RANKS } from './config.js?v=527';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=527';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=527';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=527';
+import { fmtNum } from './num.js?v=528';
+import { CFG, SUITS, RANKS } from './config.js?v=528';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=528';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=528';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=528';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -977,9 +977,10 @@ export function openTier(st, id, idx) {
   if (idx != null) { st.shopUsed = st.shopUsed || []; if (!st.shopUsed.includes(idx)) st.shopUsed.push(idx); }
   pushLog(st, `进入 ${o.name} · 金币 -${cost}`);
   let t = { n: o.n, price: o.price, pick: o.pick };
-  if (o.tierIdx != null && CATS[id] && CATS[id].tiers[o.tierIdx]) {
-    const tt = CATS[id].tiers[o.tierIdx];
-    t = { n: tt.n, price: tt.price, pick: tt.pick || 1 };
+  {
+    const meta0 = CATS[id];
+    const tt = meta0 && ((o.tierIdx != null && meta0.tiers[o.tierIdx]) || meta0.tiers.find(x => x.n === o.n && x.price === o.price));
+    if (tt) t = { n: tt.n, price: tt.price, pick: tt.pick || 1 };
   }
   const need = t.pick || 1;
   let options;
