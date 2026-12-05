@@ -44,8 +44,11 @@ export async function onRequestPost({ request, env }) {
     const rl = await env.FEEDBACK.get('rl:' + id);
     if (rl) return json({ ok: false, msg: '提交太频繁，稍后再试' }, 429);
     await env.FEEDBACK.put('rl:' + id, '1', { expirationTtl: 60 });
+    let prev = null;
+    try { const raw0 = await env.FEEDBACK.get(KEY_HIT); const l0 = raw0 ? JSON.parse(raw0) : []; prev = l0.find(x => x.id === id) || null; } catch (e) {}
+    const improved = !prev || hit > (prev.hit || 0) || floor > (prev.floor || 0);
     let snapKey = '';
-    if (b.snap && typeof b.snap === 'object') {
+    if (improved && b.snap && typeof b.snap === 'object') {
       let snapStr = JSON.stringify(b.snap);
       if (snapStr.length > 90000) snapStr = JSON.stringify({ truncated: true, size: snapStr.length });
       snapKey = 'snap:' + id;
@@ -63,7 +66,15 @@ export async function onRequestPost({ request, env }) {
       let list = [];
       try { const raw = await env.FEEDBACK.get(key); if (raw) list = JSON.parse(raw); } catch (e) {}
       const old = list.find(x => x.id === id);
-      if (old) { const better = scoreFn(rec) > scoreFn(old); Object.assign(old, rec); if (!better) old.hit = Math.max(old.hit, rec.hit); }
+      if (old) {
+        const better = scoreFn(rec) > scoreFn(old);
+        const prevHit = old.hit || 0, prevFloor = old.floor || 0;
+        old.name = rec.name;
+        if (better) Object.assign(old, rec);
+        old.hit = Math.max(prevHit, rec.hit || 0);
+        old.floor = Math.max(prevFloor, rec.floor || 0);
+        old.cycle = Math.max(old.cycle || 1, rec.cycle || 1);
+      }
       else list.push(rec);
       list.sort((a, b2) => scoreFn(b2) - scoreFn(a));
       list = list.slice(0, 200);
