@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=529';
-import { CFG, SUITS } from './config.js?v=529';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=529';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=529';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=529';
+import { fmtNum } from './num.js?v=530';
+import { CFG, SUITS } from './config.js?v=530';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=530';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=530';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=530';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -2117,7 +2117,18 @@ document.addEventListener('click', ev => {
   }
   if (ev.target.id === 'restart2') { clearSave(); st = newRun(); applyRelic(st); startGold(st); applyMeta(st); st.gold += (st.metaGold || 0); render(); showStart(null); return; }
   if (ev.target.id === 'startGo') { clearSave(); st = newRun(); applyRelic(st); startGold(st); applyMeta(st); st.gold += (st.metaGold || 0); gameStarted = true; applyDev(loadDev()); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
-  if (ev.target.id === 'startCont') { st = loadSave() || newRun(); gameStarted = true; applyDev(loadDev()); st.shop = (st.shop || []).filter(o => { const g = CATS[o && o.id]; return !!g && g.tiers.some(t => t.n === o.n && (t.pick || 1) === (o.pick || 1)); }); if (!st.shop.length) { st.shopUsed = []; st.shopSel = 0; } localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
+  if (ev.target.id === 'startCont') {
+    st = loadSave() || newRun();
+    gameStarted = true;
+    applyDev(loadDev());
+    st.shop = (st.shop || []).filter(o => !!CATS[o && o.id]).map(o => {
+      const g = CATS[o.id];
+      const t = (o.tierIdx != null && g.tiers[o.tierIdx]) || g.tiers.find(tt => tt.n === o.n && tt.price === o.price) || g.tiers.find(tt => tt.n === o.n) || g.tiers[0];
+      return Object.assign({}, o, { tierIdx: g.tiers.indexOf(t), n: t.n, price: t.price, pick: t.pick || 1 });
+    });
+    if (!st.shop.length) { st.shopUsed = []; st.shopSel = 0; st.shopPick = null; }
+    localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return;
+  }
   if (ev.target.id === 'startRestart') { if (!confirm('重新开始会清空当前存档，确定？')) return; clearSave(); st = newRun(); gameStarted = true; applyDev(loadDev()); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
 });
 
