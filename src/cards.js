@@ -1,5 +1,5 @@
-import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=547';
-import { SAFE_INT } from './num.js?v=547';
+import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=548';
+import { SAFE_INT } from './num.js?v=548';
 
 // 牌型：基础点数/倍率 + 每级成长（用户 2026-11-28 表）
 export const HAND_TYPES = [
@@ -223,7 +223,7 @@ export function scoreHand(cards, opts = {}) {
         if (m.xmult) { mult *= m.xmult; mulFlag = true; }
         if (m.gold) gold += m.gold;
       }
-      if (m.decay) chips += m.decay.base - m.decay.step * (ctx.playsFloor || 0);
+      if (m.decay) chips += Math.max(0, m.decay.base - m.decay.step * (ctx.playsTotal || 0));
       if (m.perPlay) chips += m.perPlay * (ctx.playsFloor || 0);
       if (m.perRound) chips += m.perRound * (ctx.rounds || 0);
       if (m.random) mult += Math.floor(rnd2() * (m.random + 1));

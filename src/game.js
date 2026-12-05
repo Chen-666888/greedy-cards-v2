@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=547';
-import { CFG, SUITS, RANKS } from './config.js?v=547';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=547';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=547';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=547';
+import { fmtNum } from './num.js?v=548';
+import { CFG, SUITS, RANKS } from './config.js?v=548';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=548';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=548';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=548';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -122,6 +122,7 @@ export function eqScoreSetup(st, cards, evKey) {
       hand: st.hand || [],
       rounds: st.rounds || 0,
       playsFloor: st.playsFloor || 0,
+      playsTotal: st.playsTotal || 0,
       drawCount: (st.drawPile || []).length,
       deckSize: (st.deck || []).length,
       deckBase: 54,
@@ -568,7 +569,7 @@ export function playSelected(st) {
   }
   const setup = eqScoreSetup(st, cards, evKey);
   const scoreTrace = [];
-  const res = scoreHand(cards, { level, banSuit, hand: st.hand, recycle: recycleTotal, multAdd: 0, typeMult: eqs.typeMult, weakSuit: st.enemy && st.enemy.weak, pts: 0, weakPts: eqs.weakPts, weakMult: eqs.weakMult, eqXmult: eqs.xmult * taxX, allScore: eqs.allScore, itemMods: setup.itemMods, ctx: setup.ctx, trace: scoreTrace, commit: true });
+  const res = scoreHand(cards, { level, banSuit, hand: st.hand, recycle: recycleTotal, multAdd: eqs.mult || 0, typeMult: eqs.typeMult, weakSuit: st.enemy && st.enemy.weak, pts: eqs.pts || 0, weakPts: eqs.weakPts, weakMult: eqs.weakMult, eqXmult: eqs.xmult * taxX, allScore: eqs.allScore, itemMods: setup.itemMods, ctx: setup.ctx, trace: scoreTrace, commit: true });
 
   // —— 场地：牌型限制 ——
   const f = st.field;
@@ -628,6 +629,7 @@ export function playSelected(st) {
     st.freePlayUsed = true; // 每场第一次出牌不消耗次数
   } else {
     st.playsLeft--;
+  st.playsTotal = (st.playsTotal || 0) + 1;
   }
   pushLog(st, res.blocked
     ? `${res.name}：${res.blocked}`
