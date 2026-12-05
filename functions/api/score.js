@@ -17,8 +17,19 @@ function plaus(hit, floor) {
 export async function onRequestPost({ request, env }) {
   try {
     if (!env.FEEDBACK) return json({ ok: false, msg: '排行榜未配置' }, 503);
+    const url0 = new URL(request.url);
+    if (url0.searchParams.get('admin') === 'ban') {
+      const key0 = url0.searchParams.get('key') || '';
+      if (!env.FB_KEY || key0 !== env.FB_KEY) return json({ ok: false, msg: '无权限' }, 403);
+      const bid = clean(url0.searchParams.get('id'), 40).toLowerCase();
+      if (!bid) return json({ ok: false, msg: '缺少 id' }, 400);
+      await env.FEEDBACK.put('ban:' + bid, '1');
+      await removeId(env, bid);
+      return json({ ok: true });
+    }
     const b = await request.json().catch(() => ({}));
     const id = clean(b.id, 40).toLowerCase();
+    if (await env.FEEDBACK.get('ban:' + id)) return json({ ok: false, msg: '该玩家已被封禁' }, 403);
     const name = clean(b.name, 12).trim();
     const hit = Math.max(0, Math.min(1e18, Number(b.hit) || 0));
     const floor = Math.max(1, Math.min(600, Math.floor(Number(b.floor) || 1)));
@@ -60,6 +71,29 @@ export async function onRequestPost({ request, env }) {
     return json({ ok: true, flag });
   } catch (e) {
     return json({ ok: false, msg: '提交失败' }, 500);
+  }
+}
+async function removeId(env, id) {
+  for (const key of [KEY_HIT, KEY_FLOOR]) {
+    let list = [];
+    try { const raw = await env.FEEDBACK.get(key); if (raw) list = JSON.parse(raw); } catch (e) {}
+    list = list.filter(x => x.id !== id);
+    await env.FEEDBACK.put(key, JSON.stringify(list));
+  }
+  await env.FEEDBACK.delete('snap:' + id);
+}
+export async function onRequestDelete({ request, env }) {
+  try {
+    if (!env.FEEDBACK) return json({ ok: false, msg: '排行榜未配置' }, 503);
+    const url = new URL(request.url);
+    const key = url.searchParams.get('key') || '';
+    if (!env.FB_KEY || key !== env.FB_KEY) return json({ ok: false, msg: '无权限' }, 403);
+    const id = clean(url.searchParams.get('id'), 40).toLowerCase();
+    if (!id) return json({ ok: false, msg: '缺少 id' }, 400);
+    await removeId(env, id);
+    return json({ ok: true });
+  } catch (e) {
+    return json({ ok: false, msg: '删除失败' }, 500);
   }
 }
 export async function onRequestGet({ request, env }) {

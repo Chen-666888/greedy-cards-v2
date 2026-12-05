@@ -60,11 +60,31 @@ async function load() {
         </span>
         <span class="right">
           <span class="vv">${board === 'hit' ? fmt(it.hit) : '第 ' + it.floor + ' 层'}</span>
-          ${adminKey ? `<button class="det" data-id="${esc(it.id)}" style="padding:2px 8px;font-size:12px">详情</button>` : ''}
+          ${adminKey ? `<button class="det" data-id="${esc(it.id)}" style="padding:2px 8px;font-size:12px">详情</button><button class="adm" data-del="${esc(it.id)}" style="padding:2px 6px;font-size:12px;color:#ff8a6a">删</button><button class="adm" data-ban="${esc(it.id)}" style="padding:2px 6px;font-size:12px;color:#ffb066">封</button>` : ''}
         </span>
       </div>`).join('');
     document.querySelectorAll('.det').forEach(b => b.onclick = () => showDetail(b.dataset.id));
+    document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => adminDelete(b.dataset.del));
+    document.querySelectorAll('[data-ban]').forEach(b => b.onclick = () => adminBan(b.dataset.ban));
   } catch (e) { $('list').textContent = '网络异常'; }
+}
+async function adminDelete(id) {
+  if (!confirm('删除这条成绩？')) return;
+  try {
+    const r = await fetch('/api/score?id=' + encodeURIComponent(id) + '&key=' + encodeURIComponent(adminKey), { method: 'DELETE' });
+    const d = await r.json();
+    alert(d.ok ? '已删除' : (d.msg || '删除失败'));
+    if (d.ok) load();
+  } catch (e) { alert('网络异常'); }
+}
+async function adminBan(id) {
+  if (!confirm('封禁该玩家并移除成绩？')) return;
+  try {
+    const r = await fetch('/api/score?admin=ban&id=' + encodeURIComponent(id) + '&key=' + encodeURIComponent(adminKey), { method: 'POST' });
+    const d = await r.json();
+    alert(d.ok ? '已封禁' : (d.msg || '操作失败'));
+    if (d.ok) load();
+  } catch (e) { alert('网络异常'); }
 }
 async function showDetail(id) {
   const dlg = document.getElementById('det');
