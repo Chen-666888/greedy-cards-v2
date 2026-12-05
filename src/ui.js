@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=530';
-import { CFG, SUITS } from './config.js?v=530';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=530';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=530';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=530';
+import { fmtNum } from './num.js?v=531';
+import { CFG, SUITS } from './config.js?v=531';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=531';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=531';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=531';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -1646,6 +1646,10 @@ document.addEventListener('pointerdown', ev => {
   }, 450);
 });
 ['pointerup','pointercancel','pointerleave'].forEach(t => document.addEventListener(t, () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } }));
+// 每次点击后立即落档，保证刷新回到最后一步操作
+document.addEventListener('click', () => { setTimeout(() => { try { saveNow(); } catch (e) {} }, 0); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') try { saveNow(); } catch (e) {} });
+window.addEventListener('pagehide', () => { try { saveNow(); } catch (e) {} });
 document.addEventListener('click', ev => {
   if (lpFired) { lpFired = false; return; }
   if (ev.target.id === 'shopBtn' || ev.target.id === 'shopIdle') { if (st.phase === 'battle') return; if (st.cycle === 1 && st.floor === 1) { toast('通关第 1 层后解锁商店'); return; } openShop(st); render(); return; }
