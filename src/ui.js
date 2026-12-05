@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=503';
-import { CFG, SUITS } from './config.js?v=503';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=503';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=503';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=503';
+import { fmtNum } from './num.js?v=504';
+import { CFG, SUITS } from './config.js?v=504';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=504';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=504';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=504';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -764,7 +764,7 @@ function tryDevUnlock() {
 }
 
 let cardTipEl = null, cardTipTimer = null;
-const TAG_CN = { broken: '破碎贴纸', steel: '钢铁贴纸', charge: '蓄力贴纸', lucky: '幸运贴纸', gold: '黄金边框', combo: '连击边框', upgrade: '升级边框', prism: '棱彩附魔' };
+const TAG_CN = { broken: '破碎贴纸', steel: '法力贴纸', charge: '蓄力贴纸', lucky: '幸运贴纸', gold: '黄金边框', combo: '连击边框', upgrade: '升级边框', prism: '棱彩附魔' };
 function removeCardTip() { if (cardTipEl) { cardTipEl.remove(); cardTipEl = null; } if (cardTipTimer) { clearTimeout(cardTipTimer); cardTipTimer = null; } }
 const STICKER_INFO = {
   charge: ['蓄力贴纸', '手牌中持有时每次计分 +10，打出后清零'],

@@ -215,7 +215,7 @@ export const SPECIAL_EQUIPS = [
   { id: 'sp_straight8', name: '月盈缺', price: 3, sell: 2, desc: '每打出1次顺子，永久获得伤害+8', mods: [{ straightPlays: 8 }] },
   { id: 'sp_typeup', name: '牌佬之证', price: 3, sell: 2, desc: '每在商店购买1次牌型升级，永久获得倍率×0.2', mods: [{ bought: 'type', xmult: 0.2 }] },
   { id: 'sp_cardadd', name: '王之宝库', price: 3, sell: 2, desc: '当前完整牌库每比54张多1张，获得倍率×0.15', mods: [{ deckOver: 0.15 }] },
-  { id: 'sp_steel', name: '钢之意志', price: 3, sell: 2, desc: '每拥有1张钢铁贴纸牌，获得倍率×0.2', mods: [{ steelCards: 0.2 }] },
+  { id: 'sp_steel', name: '法之意志', price: 3, sell: 2, desc: '每拥有1张法力贴纸牌，获得倍率×0.2', mods: [{ steelCards: 0.2 }] },
   { id: 'sp_book', name: '秘传书', price: 3, sell: 2, desc: '每拥有1张装备，获得倍率+3', mods: [{ equipCount: 3 }] },
   { id: 'sp_freefresh', name: '熟客优惠', price: 3, sell: 2, desc: '金币商店，每关可免费刷新1次', freeRefresh: true },
   { id: 'sp_destruct', name: '解构与重组', price: 4, sell: 3, desc: '每场战斗开始前摧毁右侧1件装备，售价×4加至本装备倍率', destructRebuild: 4 },
