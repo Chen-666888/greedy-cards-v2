@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=531';
-import { CFG, SUITS, RANKS } from './config.js?v=531';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=531';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=531';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=531';
+import { fmtNum } from './num.js?v=532';
+import { CFG, SUITS, RANKS } from './config.js?v=532';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=532';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=532';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=532';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -332,7 +332,7 @@ export function startFloor(st, floor) {
     }
   }
   st.val = { suit: SUITS[Math.floor(Math.random() * SUITS.length)].id, rank: RANKS[Math.floor(Math.random() * RANKS.length)], type: HAND_TYPES[Math.floor(Math.random() * HAND_TYPES.length)].key };
-  st.freeRefreshUsed = false;
+  st.freeRefreshUsedCount = 0;
   st.rounds = Math.max(1, CFG.ROUNDS + (st.bRounds || 0) + (equipStats(st).rounds || 0));
   st.playsBase = CFG.PLAYS + (st.bPlays || 0) + equipStats(st).plays;
   st.playsLeft = st.playsBase;
@@ -384,6 +384,7 @@ export function startFloor(st, floor) {
   const h = Math.round(base * mult * (hasCharm(st, 'nail') ? 0.8 : 1) * (field && field.ratio ? (1 + field.ratio) : 1));
   st.mons = [{ ...m, kind, hp: h, maxHp: h, dead: false }];
   st.battleScored = 0; st._battleStarted = false;
+  st.freePlayUsed = false;
   for (const c of st.deck || []) if (c.charge) c.charge = 0;
   st.shopBonus = 0;
   st.targetIdx = 0;
@@ -605,7 +606,11 @@ export function playSelected(st) {
   growPlus(st, 'g_boots', res.discarded || 0);
   growPlus(st, 'g_ring', res.weakCount || 0);
   st.selected = [];
-  st.playsLeft--;
+  if ((st.playsFloor || 0) === 0 && (equipStats(st).freePlay || 0) > 0 && !st.freePlayUsed) {
+    st.freePlayUsed = true; // 每场第一次出牌不消耗次数
+  } else {
+    st.playsLeft--;
+  }
   pushLog(st, res.blocked
     ? `${res.name}：${res.blocked}`
     : `${res.name} Lv.${res.level}：${fmtNum(res.chips)} × ${fmtNum(res.mult)} × ${res.xmult.toFixed(1)} = ${fmtNum(res.exact ?? res.total)}` +
@@ -810,8 +815,19 @@ export const CHARMS = [
 export function hasCharm(st, id) { return st.charms.includes(id); }
 export function discountOf(st) { return ['oldcoin', 'trader'].filter(id => st.charms.includes(id)).length; }
 export function priceOf(st, base) { return Math.max(0, base - discountOf(st)); }
+export function freeRefreshTotal(st) {
+  let total = 0;
+  const eq = equipStats(st);
+  total += Math.max(0, eq.free || 0);
+  for (const it of st.equipped || []) if (it && it.freeRefresh) total += 1;
+  if (hasCharm(st, 'horse')) total += 1;
+  return total;
+}
+export function freeRefreshLeft(st) {
+  return Math.max(0, freeRefreshTotal(st) - (st.freeRefreshUsedCount || 0));
+}
 export function refreshPriceOf(st) {
-  if (hasCharm(st, 'horse') && !st.horseUsed) return 0;
+  if (freeRefreshLeft(st) > 0) return 0;
   return Math.max(0, 5 + (st.shopRefresh || 0) - (hasCharm(st, 'compass') ? 1 : 0));
 }
 
@@ -868,9 +884,7 @@ function rollShop(st, initial) {
 }
 
 export function shopRefreshCost(st) {
-  const free = equipStats(st).free > 0 && !st.equipFreeUsed;
-  const regular = (st.equipped || []).some(it => it && it.freeRefresh) && !st.freeRefreshUsed;
-  return (free || regular) ? 0 : refreshPriceOf(st);
+  return refreshPriceOf(st);
 }
 
 export function blankRelic(it) {
@@ -924,14 +938,10 @@ export function sellEquip(st, i) {
 }
 
 export function refreshShop(st) {
-  const eqFree = equipStats(st).free > 0 && !st.equipFreeUsed;
-  const regular = (st.equipped || []).some(it => it && it.freeRefresh) && !st.freeRefreshUsed;
-  const price = (eqFree || regular) ? 0 : refreshPriceOf(st);
+  const price = refreshPriceOf(st);
   if (st.gold < price) return { ok: false, msg: '金币不够' };
   spendGold(st, price);
-  if (price === 0 && hasCharm(st, 'horse') && !st.horseUsed) st.horseUsed = true;
-  if (eqFree) st.equipFreeUsed = true;
-  if (regular) st.freeRefreshUsed = true;
+  if (price === 0) st.freeRefreshUsedCount = (st.freeRefreshUsedCount || 0) + 1;
   if (price > 0) st.shopRefresh++;
   for (const it of st.equipped || []) {
     if (!it || it.scope !== 'held') continue;
