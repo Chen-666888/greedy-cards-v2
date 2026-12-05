@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=505';
-import { CFG, SUITS, RANKS } from './config.js?v=505';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=505';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=505';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=505';
+import { fmtNum } from './num.js?v=506';
+import { CFG, SUITS, RANKS } from './config.js?v=506';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=506';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=506';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=506';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -334,7 +334,8 @@ export function startFloor(st, floor) {
   st.val = { suit: SUITS[Math.floor(Math.random() * SUITS.length)].id, rank: RANKS[Math.floor(Math.random() * RANKS.length)], type: HAND_TYPES[Math.floor(Math.random() * HAND_TYPES.length)].key };
   st.freeRefreshUsed = false;
   st.rounds = Math.max(1, CFG.ROUNDS + (st.bRounds || 0) + (equipStats(st).rounds || 0));
-  st.playsLeft = CFG.PLAYS + (st.bPlays || 0) + equipStats(st).plays;
+  st.playsBase = CFG.PLAYS + (st.bPlays || 0) + equipStats(st).plays;
+  st.playsLeft = st.playsBase;
   st.swapsLeft = CFG.SWAPS;
   st.phase = 'battle';
   st.selected = [];
@@ -665,7 +666,7 @@ export function playSelected(st) {
       st.phase = 'dead';
       pushLog(st, '回合耗尽 · 挑战失败');
     } else {
-      st.playsLeft = CFG.PLAYS;
+      st.playsLeft = st.playsBase || CFG.PLAYS;
       pushLog(st, `本回合结束，剩余 ${st.rounds} 回合`);
     }
   }
