@@ -1,5 +1,5 @@
-import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=552';
-import { SAFE_INT } from './num.js?v=552';
+import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=553';
+import { SAFE_INT } from './num.js?v=553';
 
 // 牌型：基础点数/倍率 + 每级成长（用户 2026-11-28 表）
 export const HAND_TYPES = [
@@ -229,7 +229,7 @@ export function scoreHand(cards, opts = {}) {
       if (m.random) mult += Math.floor(rnd2() * (m.random + 1));
       if (m.handRank) mult += (ctx.hand || []).filter(c => c.rank === m.handRank).length * m.mult;
       if (m.luckyX) mult += m.luckyX * luckyN();
-      if (m.perDraw) chips += m.perDraw * (ctx.drawCount || 0);
+      if (m.perDraw) chips += m.perDraw * (ctx.deckSize || 0);
       if (m.perMissing) mult += m.perMissing * Math.max(0, (ctx.deckBase || 54) - (ctx.deckSize || 0));
       if (m.emptySlots) mult += m.emptySlots * (ctx.emptySlots || 0);
       if (m.goldPer) mult += Math.floor((ctx.gold || 0) / m.goldPer) * (m.mult || 0);
