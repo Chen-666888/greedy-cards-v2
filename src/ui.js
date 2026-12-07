@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=558';
-import { CFG, SUITS } from './config.js?v=558';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=558';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=558';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=558';
+import { fmtNum } from './num.js?v=559';
+import { CFG, SUITS } from './config.js?v=559';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=559';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=559';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=559';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -141,10 +141,10 @@ function shopHtml() {
     const used = st.shopUsed || [];
     title = '商店';
     const ICON = { charm: '✦', deco: '❖', type: '♦', mod: '✎', card: '▣', equip: '⚔' };
+    const SHOP_BOOKMARK = { equip: 'equipment', type: 'log', charm: 'shoucang', deco: 'skill' };
     tiles = `<div class="shelf">${st.shop.map((c, i) => `
       <button class="good ${i === sel ? 'sel' : ''} ${used.includes(i) ? 'used' : ''}" data-cat="${i}" ${used.includes(i) ? 'disabled' : ''}>
-        <i class="gicon">${ICON[c.id] || '★'}</i>
-        <b class="gname">${c.name}</b>
+        ${SHOP_BOOKMARK[c.id] ? `<img class="gbookmark" src="assets/ui/shop/${SHOP_BOOKMARK[c.id]}_${i === sel ? '2' : '0'}.png" alt="${c.name}">` : `<i class="gicon">${ICON[c.id] || '★'}</i><b class="gname">${c.name}</b>`}
         <em class="gtier">${c.n} 选 ${(() => {
           const meta = CATS[c.id];
           const t = meta && ((c.tierIdx != null && meta.tiers[c.tierIdx]) || meta.tiers.find(tt => tt.n === c.n && tt.price === c.price));
