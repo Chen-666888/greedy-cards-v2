@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=563';
-import { CFG, SUITS } from './config.js?v=563';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=563';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=563';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=563';
+import { fmtNum } from './num.js?v=564';
+import { CFG, SUITS } from './config.js?v=564';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=564';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=564';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=564';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -254,7 +254,7 @@ function shopHtml() {
     </div>
     <!--B-->
     <div class="bottom">
-      <button id="refresh" class="arrow" ${p ? 'disabled' : ''}><img class="btnicon" src="assets/ui/btn_refresh.png" alt=""> 刷新 ${shopRefreshCost(st) === 0 ? '免费' : shopRefreshCost(st)}</button>
+      <button id="refresh" class="arrow" ${p ? 'disabled' : ''}>${btnStyle === 'icon' ? '<img class="btnicon" src="assets/ui/btn_refresh.png" alt=""> ' : ''}刷新 ${shopRefreshCost(st) === 0 ? '免费' : shopRefreshCost(st)}</button>
       <button id="pickok" class="big ok">确认</button>
       <button id="pickcancel" class="big no">返回</button>
     </div>`;
@@ -265,6 +265,10 @@ let autoRec = localStorage.getItem('ktp2_auto') !== '0';
 let hintOn = localStorage.getItem('ktp2_hint') !== '0';
 let confirm2 = localStorage.getItem('ktp2_confirm') !== '0';
 let autoShopOn = localStorage.getItem('ktp2_autoshop') === '1';
+let btnStyle = localStorage.getItem('ktp2_btnstyle') || 'icon';
+function btnInner(text, icon) {
+  return btnStyle === 'icon' ? `<img class="btnicon" src="${icon}" alt="${text}">` : text;
+}
 let sfxOn = localStorage.getItem('ktp2_sfx') !== '0';
 let handCompact = localStorage.getItem('ktp2_hand') !== '0';
 const DECO_IMG = {
@@ -727,7 +731,7 @@ function openBag() {
       return `<div class="eqline" data-eqrow="${i}">
         <span class="eqslotno">槽${i + 1}</span><b>${e.name}</b><em class="eqtier t-${e.tier || 'purple'}">${tierCn[e.tier] || '紫'}</em>
         <span class="eqdesc">${e.desc || ''}${deco}${valRequirement(e) ? ' · ' + valRequirement(e) : ''} · ${equipScope(e)}${equipGrowthLevel(e) ? ' · Lv.' + equipGrowthLevel(e) : ''}${growthNowText(e) ? ' · ' + growthNowText(e) : ''}${posNowText(e) ? ' · ' + posNowText(e) : ''}${decayNowText(e) ? ' · ' + decayNowText(e) : ''}${e.grow ? growText(e) : ''}${e.sell > (e.price || 1) ? ` · 售价 ${e.sell}` : ''}</span>
-        <button class="mini sellbtn" data-sell="${i}" ${e.bound ? 'disabled' : ''} title="${e.bound ? '已绑定，不可出售' : '出售 ' + (e.sell != null ? e.sell : 1) + ' 金'}"><img class="btnicon sellicon" src="assets/ui/${e.bound ? 'sell_bound' : 'sell_ok'}.png" alt="${e.bound ? '不可出售' : '出售'}"></button>
+        <button class="mini sellbtn" data-sell="${i}" ${e.bound ? 'disabled' : ''} title="${e.bound ? '已绑定，不可出售' : '出售 ' + (e.sell != null ? e.sell : 1) + ' 金'}">${btnStyle === 'icon' ? `<img class="btnicon sellicon" src="assets/ui/${e.bound ? 'sell_bound' : 'sell_ok'}.png" alt="${e.bound ? '不可出售' : '出售'}">` : (e.bound ? '已绑定' : `出售 ${e.sell != null ? e.sell : 1} 金`)}</button>
       </div>`;
     }).join('');
     content = `<div class="bagrow"><button class="mini" id="bagCodexEquip">装备图鉴</button></div><div class="bagrow">${rows || '<div class="eqline empty">还没有装备</div>'}</div>`;
@@ -1502,7 +1506,7 @@ function equipBox(it) {
 }
 function render() {
   $('#hud').innerHTML = `<img class="coinicon" src="assets/ui/coin.png" alt="金币"><b class="hudgold" title="${st.gold} 金币">${fmtNum(st.gold)}</b>
-    <span class="hact"><button class="mini" id="bagBtn"><img class="btnicon" src="assets/ui/btn_package.png" alt="背包"></button><button class="mini" id="setBtn"><img class="btnicon" src="assets/ui/btn_set.png" alt="设置"></button><button class="mini" id="helpBtn"><img class="btnicon" src="assets/ui/btn_help.png" alt="提示"></button><button class="mini" id="restart"><img class="btnicon" src="assets/ui/btn_restart.png" alt="重开"></button></span>`;
+    <span class="hact"><button class="mini hbtn" id="bagBtn">${btnInner('背包', 'assets/ui/btn_package.png')}</button><button class="mini hbtn" id="setBtn">${btnInner('设置', 'assets/ui/btn_set.png')}</button><button class="mini hbtn" id="helpBtn">${btnInner('提示', 'assets/ui/btn_help.png')}</button><button class="mini hbtn" id="restart">${btnInner('重开', 'assets/ui/btn_restart.png')}</button></span>`;
   const e = st.enemy || { name: '', hp: 0, maxHp: 1, kind: 'normal' };
   if (e.maxHp > 0 && e.hp > e.maxHp) e.hp = e.maxHp;
   $('#bname').textContent = 'Lv.' + ((st.cycle - 1) * 12 + st.floor) + ' · ' + (e.kind === 'boss' ? 'BOSS · ' : e.kind === 'elite' ? '精英 · ' : '') + e.name;
@@ -1817,6 +1821,7 @@ document.addEventListener('click', ev => {
     const hs = document.getElementById('hintsw'); if (hs) hs.textContent = hintOn ? '开' : '关';
     const asw = document.getElementById('animSw'); if (asw) asw.textContent = animLabel();
     const asb = document.getElementById('autoShopBtn'); if (asb) asb.textContent = autoShopOn ? '开' : '关';
+    const bsb = document.getElementById('btnStyleBtn'); if (bsb) bsb.textContent = btnStyle === 'icon' ? '图标' : '文字';
     refreshPname(); { const vl = document.getElementById('verLabel'); if (vl) { const m = (document.querySelector('script[type=module]') || {}).src || ''; vl.textContent = 'v' + ((m.match(/v=(\d+)/) || [])[1] || '?'); } }
     document.getElementById('settings').classList.add('on'); return; }
   if (ev.target.id === 'hintsw') { hintOn = !hintOn; localStorage.setItem('ktp2_hint', hintOn ? '1' : '0'); ev.target.textContent = hintOn ? '开' : '关'; render(); return; }
@@ -1833,6 +1838,12 @@ document.addEventListener('click', ev => {
     const gid = '696244128';
     try { navigator.clipboard.writeText(gid); toast('群号已复制：' + gid); } catch (e) { toast('复制失败，群号：' + gid); }
     return;
+  }
+  if (ev.target.id === 'btnStyleBtn') {
+    btnStyle = btnStyle === 'icon' ? 'text' : 'icon';
+    localStorage.setItem('ktp2_btnstyle', btnStyle);
+    ev.target.textContent = btnStyle === 'icon' ? '图标' : '文字';
+    render(); return;
   }
   if (ev.target.id === 'autoShopBtn') { autoShopOn = !autoShopOn; localStorage.setItem('ktp2_autoshop', autoShopOn ? '1' : '0'); ev.target.textContent = autoShopOn ? '开' : '关'; return; }
   if (ev.target.id === 'handMode') { handCompact = !handCompact; localStorage.setItem('ktp2_hand', handCompact ? '1' : '0'); render(); return; }

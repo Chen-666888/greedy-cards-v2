@@ -692,3 +692,7 @@ button > img { pointer-events: none; }
 #hud .hudgold { flex: 1 1 0; min-width: 0; max-width: none; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #hud .hact { margin-left: auto; flex: 0 0 auto; gap: 4px; }
 #hud .hact button { padding: 2px 4px; margin-left: 0; }
+
+.hbtn { min-width: 52px; height: 32px; display: inline-flex; align-items: center; justify-content: center; }
+.sellbtn { min-width: 72px; min-height: 30px; }
+#refresh { min-width: 104px; }
