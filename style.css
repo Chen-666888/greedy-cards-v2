@@ -677,4 +677,10 @@ select { background: #0f0c09; color: #e8dcc0; border: 1px solid #6b5a3c; border-
 .good.sel .gbookmark { transform: scale(1.04); }
 .good.used .gbookmark { filter: grayscale(1) brightness(.6); }
 
-.btnicon { width: 18px; height: 18px; object-fit: contain; vertical-align: -3px; }
+.btnicon { width: 24px; height: 24px; object-fit: contain; vertical-align: -5px; pointer-events: none; }
+.coinicon { width: 20px; height: 20px; object-fit: contain; vertical-align: -3px; margin-right: 2px; pointer-events: none; }
+.gbookmark { width: 58px; height: 58px; }
+.sellbtn { padding: 2px 6px; }
+.sellicon { width: 26px; height: 26px; }
+button > img { pointer-events: none; }
+

@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=560';
-import { CFG, SUITS } from './config.js?v=560';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=560';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=560';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=560';
+import { fmtNum } from './num.js?v=561';
+import { CFG, SUITS } from './config.js?v=561';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=561';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=561';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=561';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -727,7 +727,7 @@ function openBag() {
       return `<div class="eqline" data-eqrow="${i}">
         <span class="eqslotno">槽${i + 1}</span><b>${e.name}</b><em class="eqtier t-${e.tier || 'purple'}">${tierCn[e.tier] || '紫'}</em>
         <span class="eqdesc">${e.desc || ''}${deco}${valRequirement(e) ? ' · ' + valRequirement(e) : ''} · ${equipScope(e)}${equipGrowthLevel(e) ? ' · Lv.' + equipGrowthLevel(e) : ''}${growthNowText(e) ? ' · ' + growthNowText(e) : ''}${posNowText(e) ? ' · ' + posNowText(e) : ''}${decayNowText(e) ? ' · ' + decayNowText(e) : ''}${e.grow ? growText(e) : ''}${e.sell > (e.price || 1) ? ` · 售价 ${e.sell}` : ''}</span>
-        <button class="mini sellbtn" data-sell="${i}" ${e.bound ? 'disabled' : ''}>${e.bound ? '已绑定' : `出售 ${e.sell != null ? e.sell : 1} 金`}</button>
+        <button class="mini sellbtn" data-sell="${i}" ${e.bound ? 'disabled' : ''} title="${e.bound ? '已绑定，不可出售' : '出售 ' + (e.sell != null ? e.sell : 1) + ' 金'}"><img class="btnicon sellicon" src="assets/ui/${e.bound ? 'sell_bound' : 'sell_ok'}.png" alt="${e.bound ? '不可出售' : '出售'}"></button>
       </div>`;
     }).join('');
     content = `<div class="bagrow"><button class="mini" id="bagCodexEquip">装备图鉴</button></div><div class="bagrow">${rows || '<div class="eqline empty">还没有装备</div>'}</div>`;
@@ -1501,8 +1501,8 @@ function equipBox(it) {
   return String(TIER_BOX[it.tier] || 2);
 }
 function render() {
-  $('#hud').innerHTML = `金币 <b>${st.gold}</b>
-    <span class="hact"><button class="mini" id="shopBtn" ${(st.phase === 'battle' || (st.cycle === 1 && st.floor === 1)) ? 'disabled' : ''}>商店</button><button class="mini" id="bagBtn"><img class="btnicon" src="assets/ui/btn_package.png" alt="背包"></button><button class="mini" id="setBtn">设置</button><button class="mini" id="helpBtn"><img class="btnicon" src="assets/ui/btn_question.png" alt="提示"></button><button class="mini" id="restart">重开</button></span>`;
+  $('#hud').innerHTML = `<img class="coinicon" src="assets/ui/coin.png" alt="金币"><b>${st.gold}</b>
+    <span class="hact"><button class="mini" id="shopBtn" ${(st.phase === 'battle' || (st.cycle === 1 && st.floor === 1)) ? 'disabled' : ''}><img class="btnicon" src="assets/ui/btn_shop.png" alt="商店"></button><button class="mini" id="bagBtn"><img class="btnicon" src="assets/ui/btn_package.png" alt="背包"></button><button class="mini" id="setBtn"><img class="btnicon" src="assets/ui/btn_set.png" alt="设置"></button><button class="mini" id="helpBtn"><img class="btnicon" src="assets/ui/btn_help.png" alt="提示"></button><button class="mini" id="restart"><img class="btnicon" src="assets/ui/btn_restart.png" alt="重开"></button></span>`;
   const e = st.enemy || { name: '', hp: 0, maxHp: 1, kind: 'normal' };
   if (e.maxHp > 0 && e.hp > e.maxHp) e.hp = e.maxHp;
   $('#bname').textContent = 'Lv.' + ((st.cycle - 1) * 12 + st.floor) + ' · ' + (e.kind === 'boss' ? 'BOSS · ' : e.kind === 'elite' ? '精英 · ' : '') + e.name;
