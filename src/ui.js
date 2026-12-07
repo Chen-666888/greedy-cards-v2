@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=555';
-import { CFG, SUITS } from './config.js?v=555';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=555';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=555';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=555';
+import { fmtNum } from './num.js?v=556';
+import { CFG, SUITS } from './config.js?v=556';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=556';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=556';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=556';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -1165,7 +1165,7 @@ function growthNowText(it) {
     else if (m.perDraw) parts.push(`+${fmtNum(m.perDraw * n)} 伤害（抽牌堆 ${n}）`);
     else if (m.perRound) parts.push(`+${fmtNum(m.perRound * n)} 伤害`);
     else if (m.perPlay) parts.push(`+${fmtNum(m.perPlay * n)} 伤害`);
-    else if (m.handRankX) parts.push(`×${(1 + m.per * n).toFixed(2)} 倍率（${n} 张${m.handRankX}）`);
+    else if (m.handRankX) parts.push(`×${Math.pow(m.per, n).toFixed(2)} 倍率（${n} 张${m.handRankX}）`);
     else if (m.minCard) parts.push(`+${fmtNum(m.minCard * n)} 倍率`);
     else if (m.scoredCount) parts.push(`已计分 ${n} 张${n >= m.scoredCount ? '（已触发）' : `（还需 ${m.scoredCount - n}）`}`);
   }
