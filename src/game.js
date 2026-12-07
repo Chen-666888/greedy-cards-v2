@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=556';
-import { CFG, SUITS, RANKS } from './config.js?v=556';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=556';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=556';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=556';
+import { fmtNum } from './num.js?v=557';
+import { CFG, SUITS, RANKS } from './config.js?v=557';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=557';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=557';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=557';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -166,7 +166,7 @@ function heldKey(it) {
   return d ? d.id : it.id;
 }
 /** 当前累计（基础 + 持有期间增量） */
-function heldNowOf(st, it) {
+export function heldNowOf(st, it) {
   const base = (it.g && it.g.held) || heldZero();
   const sn = it.g && it.g.snap;
   if (!sn) return base;

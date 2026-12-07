@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=556';
-import { CFG, SUITS } from './config.js?v=556';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=556';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=556';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=556';
+import { fmtNum } from './num.js?v=557';
+import { CFG, SUITS } from './config.js?v=557';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=557';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=557';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=557';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -1065,7 +1065,7 @@ function heldTotal(h) {
   let n = 0;
   for (const k of ['fourPlay', 'luckyGrow', 'stickerGrow', 'rank2', 'brokenGrow', 'refreshGrow', 'evenGrow', 'oddGrow']) n += h[k] || 0;
   if (h.bought) n += Object.values(h.bought).reduce((a, b2) => a + b2, 0);
-  n += (h.straightPlays || 0) + (h.typeUps || 0) + (h.cardsAdded || 0) + (h.scoredCount || 0);
+  n += (h.boughtAny || 0) + (h.straightPlays || 0) + (h.typeUps || 0) + (h.cardsAdded || 0) + (h.scoredCount || 0);
   return Math.floor(n);
 }
 function valRequirement(it) {
@@ -1106,13 +1106,14 @@ function posNowText(it) {
 function growthNowText(it) {
   if (!it) return '';
   const hs = (it.g && it.g.held) || {};
+  const hn = it.scope === 'held' ? heldNowOf(st, it) : null;
   const ms = it.mods || [];
   const parts = [];
   const fnum = x => (x > 0 && x < 1) ? x.toFixed(2).replace(/0+$/, '').replace(/\.$/, '') : fmtNum(x);
   const cnt = (m) => {
     if (it.scope === 'held') {
       if (m.bought) return (hs.bought || {})[m.bought] || 0;
-      if (m.boughtAny) return hs.boughtAny || 0;
+      if (m.boughtAny) return (hn && hn.boughtAny) || hs.boughtAny || 0;
       if (m.luckyGrow) return hs.luckyGrow || 0;
       if (m.stickerGrow) return hs.stickerGrow || 0;
       if (m.brokenGrow) return hs.brokenGrow || 0;
@@ -1173,7 +1174,7 @@ function growthNowText(it) {
 }
 function equipGrowthLevel(it) {
   if (!it) return 0;
-  if (it.scope === 'held') return heldTotal(it.g && it.g.held);
+  if (it.scope === 'held') { const hn2 = heldNowOf(st, it); return Math.max(heldTotal(it.g && it.g.held), (hn2 && hn2.boughtAny) || 0); }
   const ms = it.mods || [];
   let n = 0;
   for (const m of ms) {
