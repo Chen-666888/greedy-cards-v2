@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=568';
-import { CFG, SUITS } from './config.js?v=568';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=568';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=568';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=568';
+import { fmtNum } from './num.js?v=569';
+import { CFG, SUITS } from './config.js?v=569';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=569';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=569';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=569';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -141,10 +141,11 @@ function shopHtml() {
     const used = st.shopUsed || [];
     title = '商店';
     const ICON = { charm: '✦', deco: '❖', type: '♦', mod: '✎', card: '▣', equip: '⚔' };
-    const SHOP_BOOKMARK = { equip: 'equipment', type: 'log', charm: 'shoucang', deco: 'skill' };
+    const SHOP_BOOKMARK = { charm: 'shoucang' };
+    const SHOP_SINGLE = { card: 'card_new', equip: 'equip_new', type: 'type_new', deco: 'deco_new' };
     tiles = `<div class="shelf">${st.shop.map((c, i) => `
       <button class="good ${i === sel ? 'sel' : ''} ${used.includes(i) ? 'used' : ''}" data-cat="${i}" ${used.includes(i) ? 'disabled' : ''}>
-        ${c.id === 'relic' ? `<img class="gbookmark" src="assets/ui/relic_bubble.png" alt="遗物">` : SHOP_BOOKMARK[c.id] ? `<img class="gbookmark" src="assets/ui/shop/${SHOP_BOOKMARK[c.id]}_${i === sel ? '2' : '0'}.png" alt="${c.name}">` : `<i class="gicon">${ICON[c.id] || '★'}</i><b class="gname">${c.name}</b>`}
+        ${c.id === 'relic' ? `<img class="gbookmark" src="assets/ui/relic_bubble.png" alt="遗物">` : SHOP_SINGLE[c.id] ? `<img class="gbookmark" src="assets/ui/shop/${SHOP_SINGLE[c.id]}.png" alt="${c.name}">` : SHOP_BOOKMARK[c.id] ? `<img class="gbookmark" src="assets/ui/shop/${SHOP_BOOKMARK[c.id]}_${i === sel ? '2' : '0'}.png" alt="${c.name}">` : `<i class="gicon">${ICON[c.id] || '★'}</i><b class="gname">${c.name}</b>`}
         <em class="gtier">${c.n} 选 ${(() => {
           const meta = CATS[c.id];
           const t = meta && ((c.tierIdx != null && meta.tiers[c.tierIdx]) || meta.tiers.find(tt => tt.n === c.n && tt.price === c.price));
@@ -168,11 +169,13 @@ function shopHtml() {
     const sel = p.options[idx];
     const need = sel.max || 1;
     const attr = p.stage === 'mod' ? 'data-mod' : 'data-deco';
+    const MOD_ICON = { m_plus: 'assets/ui/mod_plus.png', m_del: 'assets/ui/mod_del.png', m_copy: 'assets/ui/mod_copy.png' };
     tiles = p.options.map((m, i) => {
       const fr = DECO_IMG[m.id] ? `<img class="decoframe" src="${DECO_IMG[m.id]}" alt="">` : '';
+      const mi = p.stage === 'mod' && MOD_ICON[m.id] ? `<img class="modicon" src="${MOD_ICON[m.id]}" alt="">` : '';
       const hint = m.target === 'equip' ? '装备附魔' : (m.max ? '最多 ' + m.max + ' 张' : '选定 1 张');
       return `<button class="tile ${i === idx ? 'sel' : ''}" ${attr}="${i}">
-        ${fr}<i class="tname">${m.name}</i><em>${hint}</em></button>`;
+        ${mi}${fr}<i class="tname">${m.name}</i><em>${hint}</em></button>`;
     }).join('');
     desc = `<h4>${sel.name}</h4><p>${sel.desc}</p><div class="hint">${sel.target === 'equip' ? '点上方装备栏选 1 件装备，再点确认' : `点下方手牌选 1–${need} 张，再点确认`} · 已选 ${p.chosen.length}${sel.target === 'equip' ? ' 件' : ' 张'}</div>`;
   } else if (p.stage === 'equipItem') {
