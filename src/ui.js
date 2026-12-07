@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=567';
-import { CFG, SUITS } from './config.js?v=567';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=567';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=567';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=567';
+import { fmtNum } from './num.js?v=568';
+import { CFG, SUITS } from './config.js?v=568';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=568';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=568';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=568';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -144,7 +144,7 @@ function shopHtml() {
     const SHOP_BOOKMARK = { equip: 'equipment', type: 'log', charm: 'shoucang', deco: 'skill' };
     tiles = `<div class="shelf">${st.shop.map((c, i) => `
       <button class="good ${i === sel ? 'sel' : ''} ${used.includes(i) ? 'used' : ''}" data-cat="${i}" ${used.includes(i) ? 'disabled' : ''}>
-        ${SHOP_BOOKMARK[c.id] ? `<img class="gbookmark" src="assets/ui/shop/${SHOP_BOOKMARK[c.id]}_${i === sel ? '2' : '0'}.png" alt="${c.name}">` : `<i class="gicon">${ICON[c.id] || '★'}</i><b class="gname">${c.name}</b>`}
+        ${c.id === 'relic' ? `<img class="gbookmark" src="assets/ui/relic_bubble.png" alt="遗物">` : SHOP_BOOKMARK[c.id] ? `<img class="gbookmark" src="assets/ui/shop/${SHOP_BOOKMARK[c.id]}_${i === sel ? '2' : '0'}.png" alt="${c.name}">` : `<i class="gicon">${ICON[c.id] || '★'}</i><b class="gname">${c.name}</b>`}
         <em class="gtier">${c.n} 选 ${(() => {
           const meta = CATS[c.id];
           const t = meta && ((c.tierIdx != null && meta.tiers[c.tierIdx]) || meta.tiers.find(tt => tt.n === c.n && tt.price === c.price));
@@ -193,8 +193,12 @@ function shopHtml() {
       }
       const cn = SUIT[o.suit].cn;
       const enhText = (o.enhs || []).length ? (o.enhs || []).map(e => e.name).join(' + ') : '普通卡';
+      const enhs = o.enhs || [];
+      const frame = enhs.some(e => e.id === 'd_gold') ? '04' : enhs.some(e => e.id === 'd_combo') ? '05' : enhs.some(e => e.id === 'd_upgrade') ? 'up' : '01';
+      const ench = enhs.some(e => e.id === 'd_atk') ? 'atk' : enhs.some(e => e.id === 'd_mult') ? 'int' : enhs.some(e => e.id === 'd_prism') ? 'mp' : 'none';
+      const plate = `assets/cards/plate_${frame}_${ench}_${o.suit}.png`;
       return `<button class="tile ${p.chosen.includes(i) ? 'sel' : ''}" data-opt="${i}">
-        <i class="tname">${o.rank} · ${cn}</i><em>${enhText}</em></button>`;
+        <span class="cardthumb" style="background-image:url(${plate})"><b>${o.rank}</b></span><em>${enhText}</em></button>`;
     }).join('');
     desc = (p.id === 'type'
       ? `<h4>${sel.name}</h4><p>Lv.${sel.level} → Lv.${sel.level + 1}</p>`
@@ -1517,7 +1521,7 @@ function equipBox(it) {
 }
 function render() {
   $('#hud').innerHTML = `<img class="coinicon" src="assets/ui/coin.png" alt="金币"><b class="hudgold" title="${st.gold} 金币">${fmtNum(st.gold)}</b>
-    <span class="hact"><button class="mini hbtn" id="bagBtn">${btnInner('背包', 'assets/ui/btn_package.png')}</button><button class="mini hbtn" id="setBtn">${btnInner('设置', 'assets/ui/btn_set.png')}</button><button class="mini hbtn" id="helpBtn">${btnInner('提示', 'assets/ui/btn_help.png')}</button><button class="mini hbtn" id="restart">${btnInner('重开', 'assets/ui/btn_restart.png')}</button></span>`;
+    <span class="hact"><button class="mini hbtn" id="rankOpen">${btnInner('排行', 'assets/ui/btn_rank.png')}</button><button class="mini hbtn" id="bagBtn">${btnInner('背包', 'assets/ui/btn_package.png')}</button><button class="mini hbtn" id="setBtn">${btnInner('设置', 'assets/ui/btn_set.png')}</button><button class="mini hbtn" id="helpBtn">${btnInner('提示', 'assets/ui/btn_help.png')}</button><button class="mini hbtn" id="restart">${btnInner('重开', 'assets/ui/btn_restart.png')}</button></span>`;
   const e = st.enemy || { name: '', hp: 0, maxHp: 1, kind: 'normal' };
   if (e.maxHp > 0 && e.hp > e.maxHp) e.hp = e.maxHp;
   $('#bname').textContent = 'Lv.' + ((st.cycle - 1) * 12 + st.floor) + ' · ' + (e.kind === 'boss' ? 'BOSS · ' : e.kind === 'elite' ? '精英 · ' : '') + e.name;
@@ -1726,6 +1730,8 @@ document.addEventListener('click', ev => {
     render();
     return;
   }
+  if (ev.target.id === 'rankOpen') { refreshPname(); document.getElementById('rankpanel').classList.add('on'); return; }
+  if (ev.target.id === 'rankClose') { document.getElementById('rankpanel').classList.remove('on'); return; }
   if (ev.target.id === 'bagBtn' || ev.target.id === 'shopBag') { openBag(); return; }
   const bt = ev.target.closest('[data-bagtab]');
   if (bt) { bagTab = bt.dataset.bagtab; openBag(); return; }
