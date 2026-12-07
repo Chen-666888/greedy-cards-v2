@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=565';
-import { CFG, SUITS } from './config.js?v=565';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=565';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=565';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=565';
+import { fmtNum } from './num.js?v=566';
+import { CFG, SUITS } from './config.js?v=566';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=566';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=566';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=566';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -731,8 +731,8 @@ function openBag() {
       ? `<tr><td>${h.name}${lv}级</td><td>${cnt} 次</td><td>${chips}×${mult}</td></tr>`
       : `<tr class="lock"><td>${h.name}（未解锁）</td><td>—</td><td>${h.chips}×${h.mult}</td></tr>`;
   }).join('');
-  const tabs = [['equip','装备'],['charm','护符'],['type','牌型'],['deck','牌库'],['stats','统计']];
-  const tabbar = tabs.map(([k, n]) => `<button class="bagtab ${bagTab === k ? 'on' : ''}" data-bagtab="${k}">${n}</button>`).join('');
+  const tabs = [['equip','装备','equipment'],['charm','护符','skill'],['type','牌型','log'],['deck','牌库','crystal'],['stats','统计','shoucang']];
+  const tabbar = tabs.map(([k, n, ic]) => `<button class="bagtab ${bagTab === k ? 'on' : ''}" data-bagtab="${k}">${btnStyle === 'icon' ? `<img class="bagtabicon" src="assets/ui/shop/${ic}_${bagTab === k ? '2' : '0'}.png" alt="${n}">` : n}</button>`).join('');
   let content = '';
   if (bagTab === 'equip') {
     const tierCn = { blue: '蓝', purple: '紫', gold: '金' };
@@ -1698,6 +1698,11 @@ document.addEventListener('pointerdown', ev => {
 });
 ['pointerup','pointercancel','pointerleave'].forEach(t => document.addEventListener(t, () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } }));
 // 每次点击后立即落档，保证刷新回到最后一步操作
+document.addEventListener('toggle', ev => {
+  const d = ev.target;
+  if (!d || d.tagName !== 'DETAILS' || !d.classList.contains('sgrp') || !d.open) return;
+  document.querySelectorAll('#settings details.sgrp').forEach(o => { if (o !== d && o.open) o.open = false; });
+}, true);
 document.addEventListener('input', ev => {
   if (ev.target && ev.target.id === 'sfxVol') {
     masterVol = Number(ev.target.value) || 0;
@@ -1710,6 +1715,8 @@ document.addEventListener('click', () => { setTimeout(() => { try { saveNow(); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') try { saveNow(); } catch (e) {} });
 window.addEventListener('pagehide', () => { try { saveNow(); } catch (e) {} });
 document.addEventListener('click', ev => {
+  const sm = ev.target.closest && ev.target.closest('#settings details.sgrp > summary');
+  if (sm) { setTimeout(() => { document.querySelectorAll('#settings details.sgrp').forEach(o => { if (o !== sm.parentElement && o.open) o.open = false; }); }, 0); }
   if (lpFired) { lpFired = false; return; }
   if (ev.target.id === 'shopBtn' || ev.target.id === 'shopIdle') { if (st.phase === 'battle') return; if (st.cycle === 1 && st.floor === 1) { toast('通关第 1 层后解锁商店'); return; } openShop(st); render(); return; }
   if (ev.target.id === 'goShop') {
