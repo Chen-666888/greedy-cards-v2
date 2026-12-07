@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=557';
-import { CFG, SUITS } from './config.js?v=557';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=557';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=557';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=557';
+import { fmtNum } from './num.js?v=558';
+import { CFG, SUITS } from './config.js?v=558';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=558';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=558';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=558';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -1829,6 +1829,11 @@ document.addEventListener('click', ev => {
     return;
   }
   if (ev.target.id === 'confirm2') { confirm2 = !confirm2; localStorage.setItem('ktp2_confirm', confirm2 ? '1' : '0'); ev.target.textContent = confirm2 ? '开' : '关'; return; }
+  if (ev.target.id === 'copyGroup') {
+    const gid = '696244128';
+    try { navigator.clipboard.writeText(gid); toast('群号已复制：' + gid); } catch (e) { toast('复制失败，群号：' + gid); }
+    return;
+  }
   if (ev.target.id === 'autoShopBtn') { autoShopOn = !autoShopOn; localStorage.setItem('ktp2_autoshop', autoShopOn ? '1' : '0'); ev.target.textContent = autoShopOn ? '开' : '关'; return; }
   if (ev.target.id === 'handMode') { handCompact = !handCompact; localStorage.setItem('ktp2_hand', handCompact ? '1' : '0'); render(); return; }
   const eqRow = ev.target.closest('[data-eqrow]');

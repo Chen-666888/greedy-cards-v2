@@ -669,3 +669,6 @@ select { background: #0f0c09; color: #e8dcc0; border: 1px solid #6b5a3c; border-
   background: #1d1712; border: 1px solid #3a2f22; border-radius: 8px; padding: 8px; }
 .calcbody div { padding: 1px 0; }
 #calc { z-index: 81; }
+
+.grouprow { background: rgba(255,212,121,.08); border: 1px dashed #6b5a3a; border-radius: 8px; padding: 6px 8px; margin-bottom: 4px; }
+.gnum { color: #ffd479; letter-spacing: 1px; }
