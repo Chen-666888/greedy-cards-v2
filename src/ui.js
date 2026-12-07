@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=564';
-import { CFG, SUITS } from './config.js?v=564';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=564';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=564';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=564';
+import { fmtNum } from './num.js?v=565';
+import { CFG, SUITS } from './config.js?v=565';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=565';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=565';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=565';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -269,7 +269,18 @@ let btnStyle = localStorage.getItem('ktp2_btnstyle') || 'icon';
 function btnInner(text, icon) {
   return btnStyle === 'icon' ? `<img class="btnicon" src="${icon}" alt="${text}">` : text;
 }
-let sfxOn = localStorage.getItem('ktp2_sfx') !== '0';
+let masterVol = Math.max(0, Math.min(100, Number(localStorage.getItem('ktp2_vol') ?? 45)));
+function applyMasterVol() {
+  const el = bgmEl();
+  if (!el) return;
+  el.volume = masterVol / 100;
+  if (masterVol <= 0) { try { el.pause(); } catch (e) {} return; }
+  if (bgmMode !== 'off') bgmPlay();
+}
+function syncVolUI() {
+  const sl = document.getElementById('sfxVol'); if (sl) sl.value = String(masterVol);
+  const vv = document.getElementById('sfxVolVal'); if (vv) vv.textContent = masterVol + '%';
+}
 let handCompact = localStorage.getItem('ktp2_hand') !== '0';
 const DECO_IMG = {
   d_gold: 'assets/cards/plate_04_none_fire.png',
@@ -301,7 +312,7 @@ function bgmPlay() {
   if (bgmMode === 'off') { el.pause(); return; }
   const src = 'assets/bgm/' + bgmMode + '.mp3';
   if (!el.src.endsWith(src)) { el.src = src; el.currentTime = 0; }
-  el.volume = 0.45;
+  el.volume = masterVol / 100;
   try { const p = el.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
   bgmStarted = true;
 }
@@ -1687,6 +1698,14 @@ document.addEventListener('pointerdown', ev => {
 });
 ['pointerup','pointercancel','pointerleave'].forEach(t => document.addEventListener(t, () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } }));
 // 每次点击后立即落档，保证刷新回到最后一步操作
+document.addEventListener('input', ev => {
+  if (ev.target && ev.target.id === 'sfxVol') {
+    masterVol = Number(ev.target.value) || 0;
+    localStorage.setItem('ktp2_vol', String(masterVol));
+    syncVolUI();
+    applyMasterVol();
+  }
+});
 document.addEventListener('click', () => { setTimeout(() => { try { saveNow(); } catch (e) {} }, 0); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') try { saveNow(); } catch (e) {} });
 window.addEventListener('pagehide', () => { try { saveNow(); } catch (e) {} });
@@ -1817,15 +1836,16 @@ document.addEventListener('click', ev => {
   }
   if (ev.target.id === 'helpBtn') { document.getElementById('help').classList.add('on'); return; }
   if (ev.target.id === 'helpClose') { document.getElementById('help').classList.remove('on'); return; }
-  if (ev.target.id === 'setBtn') { const vn = document.querySelector('#settings .srow b'); if (vn) { const m = (document.querySelector('script[type=module]')||{}).src || ''; const mm = m.match(/v=(\d+)/); if (mm) vn.textContent = 'v' + mm[1]; } const ar = document.getElementById('autorec'); if (ar) ar.textContent = autoRec ? '是' : '否'; const sx = document.getElementById('sfx'); if (sx) sx.textContent = sfxOn ? '开' : '关';
+  if (ev.target.id === 'setBtn') { const vn = document.querySelector('#settings .srow b'); if (vn) { const m = (document.querySelector('script[type=module]')||{}).src || ''; const mm = m.match(/v=(\d+)/); if (mm) vn.textContent = 'v' + mm[1]; } const ar = document.getElementById('autorec'); if (ar) ar.textContent = autoRec ? '是' : '否';
     const hs = document.getElementById('hintsw'); if (hs) hs.textContent = hintOn ? '开' : '关';
     const asw = document.getElementById('animSw'); if (asw) asw.textContent = animLabel();
     const asb = document.getElementById('autoShopBtn'); if (asb) asb.textContent = autoShopOn ? '开' : '关';
+    syncVolUI();
     const bsb = document.getElementById('btnStyleBtn'); if (bsb) bsb.textContent = btnStyle === 'icon' ? '图标' : '文字';
     refreshPname(); { const vl = document.getElementById('verLabel'); if (vl) { const m = (document.querySelector('script[type=module]') || {}).src || ''; vl.textContent = 'v' + ((m.match(/v=(\d+)/) || [])[1] || '?'); } }
     document.getElementById('settings').classList.add('on'); return; }
   if (ev.target.id === 'hintsw') { hintOn = !hintOn; localStorage.setItem('ktp2_hint', hintOn ? '1' : '0'); ev.target.textContent = hintOn ? '开' : '关'; render(); return; }
-  if (ev.target.id === 'sfx') { sfxOn = !sfxOn; localStorage.setItem('ktp2_sfx', sfxOn ? '1' : '0'); ev.target.textContent = sfxOn ? '开' : '关'; return; }
+  if (ev.target.id === 'sfxVol') { masterVol = Number(ev.target.value) || 0; localStorage.setItem('ktp2_vol', String(masterVol)); syncVolUI(); applyMasterVol(); return; }
   if (ev.target.id === 'autorec') { autoRec = !autoRec; localStorage.setItem('ktp2_auto', autoRec ? '1' : '0'); ev.target.textContent = autoRec ? '是' : '否'; hintKey = ''; hintList = null; render(); return; }
   if (ev.target.id === 'animSw') {
     animMode = animMode === 'normal' ? 'fast' : animMode === 'fast' ? 'ultra' : animMode === 'ultra' ? 'off' : 'normal';

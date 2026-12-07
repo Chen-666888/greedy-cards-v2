@@ -696,3 +696,6 @@ button > img { pointer-events: none; }
 .hbtn { min-width: 52px; height: 32px; display: inline-flex; align-items: center; justify-content: center; }
 .sellbtn { min-width: 72px; min-height: 30px; }
 #refresh { min-width: 104px; }
+
+.volslider { width: 132px; accent-color: #ffd479; vertical-align: middle; }
+.volval { display: inline-block; min-width: 36px; text-align: right; color: #ffd479; font-size: 12px; }

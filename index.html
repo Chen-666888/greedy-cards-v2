@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-store">
 <meta http-equiv="Pragma" content="no-cache">
 <title>贪婪洞窟 · 坑特牌 v2</title>
-<link rel="stylesheet" href="style.css?v=564">
+<link rel="stylesheet" href="style.css?v=565">
 </head>
 <body>
 <header id="hud"></header>
@@ -56,7 +56,7 @@
     <summary>视听</summary>
     <div class="srow">背景音乐 <select id="bgmSel" class="mini"></select></div>
     <div class="srow">播放模式 <button class="mini" id="bgmModeBtn">自动连播</button></div>
-    <div class="srow">音效 <button class="mini" id="sfx">开</button></div>
+    <div class="srow">音量 <input id="sfxVol" class="volslider" type="range" min="0" max="100" step="1"><span id="sfxVolVal" class="volval"></span></div>
     <div class="srow">出牌动画 <button class="mini" id="animSw">正常</button></div>
   </details>
   <details class="sgrp">
@@ -229,6 +229,6 @@
   <div class="dbtns"><button id="relicSkip" class="big">不保留，直接重开</button><button id="relicClose" class="big">取消</button></div>
 </div></div>
 <audio id="bgm" preload="none"></audio>
-<script type="module" src="src/ui.js?v=564"></script>
+<script type="module" src="src/ui.js?v=565"></script>
 </body>
 </html>
