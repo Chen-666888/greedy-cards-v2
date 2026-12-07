@@ -685,3 +685,10 @@ select { background: #0f0c09; color: #e8dcc0; border: 1px solid #6b5a3c; border-
 .sellicon { width: 26px; height: 26px; }
 button > img { pointer-events: none; }
 
+
+/* 顶栏单行：金币自适应，按钮不换行 */
+#hud { display: flex !important; flex-wrap: nowrap !important; align-items: center; gap: 6px; overflow: hidden; }
+#hud .coinicon { flex: 0 0 auto; }
+#hud .hudgold { flex: 1 1 0; min-width: 0; max-width: none; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hud .hact { margin-left: auto; flex: 0 0 auto; gap: 4px; }
+#hud .hact button { padding: 2px 4px; margin-left: 0; }

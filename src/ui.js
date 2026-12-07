@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=562';
-import { CFG, SUITS } from './config.js?v=562';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=562';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=562';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=562';
+import { fmtNum } from './num.js?v=563';
+import { CFG, SUITS } from './config.js?v=563';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=563';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=563';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=563';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -1502,7 +1502,7 @@ function equipBox(it) {
 }
 function render() {
   $('#hud').innerHTML = `<img class="coinicon" src="assets/ui/coin.png" alt="金币"><b class="hudgold" title="${st.gold} 金币">${fmtNum(st.gold)}</b>
-    <span class="hact"><button class="mini" id="shopBtn" ${(st.phase === 'battle' || (st.cycle === 1 && st.floor === 1)) ? 'disabled' : ''}><img class="btnicon" src="assets/ui/btn_shop.png" alt="商店"></button><button class="mini" id="bagBtn"><img class="btnicon" src="assets/ui/btn_package.png" alt="背包"></button><button class="mini" id="setBtn"><img class="btnicon" src="assets/ui/btn_set.png" alt="设置"></button><button class="mini" id="helpBtn"><img class="btnicon" src="assets/ui/btn_help.png" alt="提示"></button><button class="mini" id="restart"><img class="btnicon" src="assets/ui/btn_restart.png" alt="重开"></button></span>`;
+    <span class="hact"><button class="mini" id="bagBtn"><img class="btnicon" src="assets/ui/btn_package.png" alt="背包"></button><button class="mini" id="setBtn"><img class="btnicon" src="assets/ui/btn_set.png" alt="设置"></button><button class="mini" id="helpBtn"><img class="btnicon" src="assets/ui/btn_help.png" alt="提示"></button><button class="mini" id="restart"><img class="btnicon" src="assets/ui/btn_restart.png" alt="重开"></button></span>`;
   const e = st.enemy || { name: '', hp: 0, maxHp: 1, kind: 'normal' };
   if (e.maxHp > 0 && e.hp > e.maxHp) e.hp = e.maxHp;
   $('#bname').textContent = 'Lv.' + ((st.cycle - 1) * 12 + st.floor) + ' · ' + (e.kind === 'boss' ? 'BOSS · ' : e.kind === 'elite' ? '精英 · ' : '') + e.name;
