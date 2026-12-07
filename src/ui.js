@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=566';
-import { CFG, SUITS } from './config.js?v=566';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=566';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=566';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=566';
+import { fmtNum } from './num.js?v=567';
+import { CFG, SUITS } from './config.js?v=567';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=567';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=567';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=567';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -731,7 +731,7 @@ function openBag() {
       ? `<tr><td>${h.name}${lv}级</td><td>${cnt} 次</td><td>${chips}×${mult}</td></tr>`
       : `<tr class="lock"><td>${h.name}（未解锁）</td><td>—</td><td>${h.chips}×${h.mult}</td></tr>`;
   }).join('');
-  const tabs = [['equip','装备','equipment'],['charm','护符','skill'],['type','牌型','log'],['deck','牌库','crystal'],['stats','统计','shoucang']];
+  const tabs = [['equip','装备','equipment'],['charm','护符','guild'],['type','牌型','log'],['deck','牌库','wdtj'],['stats','统计','pm']];
   const tabbar = tabs.map(([k, n, ic]) => `<button class="bagtab ${bagTab === k ? 'on' : ''}" data-bagtab="${k}">${btnStyle === 'icon' ? `<img class="bagtabicon" src="assets/ui/shop/${ic}_${bagTab === k ? '2' : '0'}.png" alt="${n}">` : n}</button>`).join('');
   let content = '';
   if (bagTab === 'equip') {

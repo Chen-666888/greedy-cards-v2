@@ -700,5 +700,8 @@ button > img { pointer-events: none; }
 .volslider { width: 132px; accent-color: #ffd479; vertical-align: middle; }
 .volval { display: inline-block; min-width: 36px; text-align: right; color: #ffd479; font-size: 12px; }
 
-.bagtab { min-width: 62px; height: 34px; display: inline-flex; align-items: center; justify-content: center; }
-.bagtabicon { width: 28px; height: 28px; object-fit: contain; pointer-events: none; }
+.bagtab { min-width: 62px; height: 34px; display: inline-flex; align-items: center; justify-content: center; padding: 0; overflow: hidden; }
+.bagtabicon { width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
+#hud .hbtn { padding: 0; overflow: hidden; }
+#hud .hbtn .btnicon { width: 100%; height: 100%; }
+
