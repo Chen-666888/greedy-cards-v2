@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=571';
-import { CFG, SUITS } from './config.js?v=571';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=571';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=571';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=571';
+import { fmtNum } from './num.js?v=572';
+import { CFG, SUITS } from './config.js?v=572';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=572';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=572';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=572';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -145,7 +145,7 @@ function shopHtml() {
     const SHOP_SINGLE = { card: 'card_new', equip: 'equip_new', type: 'type_new', deco: 'deco_new', charm: 'charm_new', mod: 'mod_new' };
     tiles = `<div class="shelf">${st.shop.map((c, i) => `
       <button class="good ${i === sel ? 'sel' : ''} ${used.includes(i) ? 'used' : ''}" data-cat="${i}" ${used.includes(i) ? 'disabled' : ''}>
-        ${c.id === 'relic' ? `<img class="gbookmark" src="assets/ui/relic_bubble.png" alt="遗物">` : SHOP_SINGLE[c.id] ? `<img class="gbookmark" src="assets/ui/shop/${SHOP_SINGLE[c.id]}.png" alt="${c.name}">` : SHOP_BOOKMARK[c.id] ? `<img class="gbookmark" src="assets/ui/shop/${SHOP_BOOKMARK[c.id]}_${i === sel ? '2' : '0'}.png" alt="${c.name}">` : `<i class="gicon">${ICON[c.id] || '★'}</i><b class="gname">${c.name}</b>`}
+        ${c.id === 'relic' ? `<img class="gbookmark" src="assets/ui/relic_bubble.png" alt="遗物">` : SHOP_SINGLE[c.id] ? `<span class="tileiconwrap"><img class="gbookmark" src="assets/ui/shop/${SHOP_SINGLE[c.id]}.png" alt="${c.name}">${c.id === 'card' ? '<img class="newbadge" src="assets/ui/newbadge.png" alt="新">' : ''}</span>` : SHOP_BOOKMARK[c.id] ? `<img class="gbookmark" src="assets/ui/shop/${SHOP_BOOKMARK[c.id]}_${i === sel ? '2' : '0'}.png" alt="${c.name}">` : `<i class="gicon">${ICON[c.id] || '★'}</i><b class="gname">${c.name}</b>`}
         <em class="gtier">${c.n} 选 ${(() => {
           const meta = CATS[c.id];
           const t = meta && ((c.tierIdx != null && meta.tiers[c.tierIdx]) || meta.tiers.find(tt => tt.n === c.n && tt.price === c.price));
@@ -208,7 +208,7 @@ function shopHtml() {
       const ench = enhs.some(e => e.id === 'd_atk') ? 'atk' : enhs.some(e => e.id === 'd_mult') ? 'int' : enhs.some(e => e.id === 'd_prism') ? 'mp' : 'none';
       const plate = `assets/cards/plate_${frame}_${ench}_${o.suit}.png`;
       return `<button class="tile ${p.chosen.includes(i) ? 'sel' : ''}" data-opt="${i}">
-        <span class="cardthumb" style="background-image:url(${plate})"><b>${o.rank}</b><img class="newbadge" src="assets/ui/newbadge.png" alt="新"></span><em>${enhText}</em></button>`;
+        <span class="cardthumb" style="background-image:url(${plate})"><b>${o.rank}</b></span><em>${enhText}</em></button>`;
     }).join('');
     desc = (p.id === 'type'
       ? `<h4>${sel.name}</h4><p>Lv.${sel.level} → Lv.${sel.level + 1}</p>`
