@@ -67,6 +67,10 @@ export async function onRequestPost({ request, env }) {
     const merge = async (key, scoreFn) => {
       let list = [];
       try { const raw = await env.FEEDBACK.get(key); if (raw) list = JSON.parse(raw); } catch (e) {}
+      if (!list.length && key.indexOf(':endless:') >= 0) {
+        const legacyKey = 'rank:' + key.split(':').pop();
+        try { const old = await env.FEEDBACK.get(legacyKey); if (old) list = JSON.parse(old) || []; } catch (e) {}
+      }
       const old = list.find(x => x.id === id);
       if (old) {
         const better = scoreFn(rec) > scoreFn(old);
@@ -130,9 +134,12 @@ export async function onRequestGet({ request, env }) {
     const board = url.searchParams.get('board') === 'floor' ? 'floor' : 'hit';
     const mode = MODES.includes(url.searchParams.get('mode')) ? url.searchParams.get('mode') : 'endless';
     let raw = await env.FEEDBACK.get(rk(mode, board));
-    if (!raw && mode === 'endless') raw = await env.FEEDBACK.get('rank:' + board);
     let list = [];
     try { list = raw ? JSON.parse(raw) : []; } catch (e) {}
+    if (!list.length && mode === 'endless') {
+      const legacy = await env.FEEDBACK.get('rank:' + board);
+      try { list = legacy ? JSON.parse(legacy) : []; } catch (e) { list = []; }
+    }
     list = list.filter(x => !x.flag).slice(0, 100);
     return json({ ok: true, board, mode, items: list });
   } catch (e) {
