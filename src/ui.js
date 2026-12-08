@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=573';
-import { CFG, SUITS } from './config.js?v=573';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=573';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=573';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=573';
+import { fmtNum } from './num.js?v=574';
+import { CFG, SUITS } from './config.js?v=574';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=574';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=574';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=574';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -59,7 +59,7 @@ function showStart(save) {
     <div class="srankbox"><div class="srankt">排行榜 · 最高伤害</div><div class="srank" id="sRank">加载中…</div></div>
     <div class="sbtns">${save
       ? '<button id="startRestart">重新开始</button><button id="startCont">继续游戏</button>'
-      : '<button id="startGo">开始游戏</button><button id="metaBtn" class="big">成就 / 场外养成</button>'}</div>`;
+      : `<button id="startNormal">普通模式</button><button id="startEndless" ${localStorage.getItem('ktp2_endless') === '1' ? '' : 'disabled'}>无尽模式${localStorage.getItem('ktp2_endless') === '1' ? '' : '（通关普通解锁）'}</button><button id="metaBtn" class="big">成就 / 场外养成</button>`}</div>`;
   document.getElementById('start').classList.add('on');
   loadStartRank();
 }
@@ -2213,10 +2213,18 @@ document.addEventListener('click', ev => {
     if (!confirm('再次确认：重开会放弃当前进度，无法撤销。要继续吗？')) return;
     if (!st.runSubmitted) { st.runSubmitted = true; try { submitScore(false, true); } catch (e) {} }
     if (loadMeta().relic && (st.equipped || []).filter(Boolean).length) { openRelicPick('restart'); return; }
-    clearSave(); st = newRun(); applyRelic(st); startGold(st); applyMeta(st); st.gold += (st.metaGold || 0); render(); showStart(null); return;
+    { const md = st.mode || 'normal'; clearSave(); st = newRun(); st.mode = md; applyRelic(st); startGold(st); applyMeta(st); st.gold += (st.metaGold || 0); render(); showStart(null); return; }
   }
-  if (ev.target.id === 'restart2') { clearSave(); st = newRun(); applyRelic(st); startGold(st); applyMeta(st); st.gold += (st.metaGold || 0); render(); showStart(null); return; }
-  if (ev.target.id === 'startGo') { clearSave(); st = newRun(); applyRelic(st); startGold(st); applyMeta(st); st.gold += (st.metaGold || 0); gameStarted = true; applyDev(loadDev()); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
+  if (ev.target.id === 'restart2') { const md2 = st.mode || 'normal'; clearSave(); st = newRun(); st.mode = md2; applyRelic(st); startGold(st); applyMeta(st); st.gold += (st.metaGold || 0); render(); showStart(null); return; }
+  if (ev.target.id === 'startNormal' || ev.target.id === 'startGo') {
+    clearSave(); st = newRun(); st.mode = 'normal'; localStorage.setItem('ktp2_mode', 'normal'); applyRelic(st); startGold(st); applyMeta(st); st.gold += (st.metaGold || 0); startFloor(st, 1);
+    gameStarted = true; applyDev(loadDev()); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return;
+  }
+  if (ev.target.id === 'startEndless') {
+    if (localStorage.getItem('ktp2_endless') !== '1') { toast('通关普通模式 120 层后解锁无尽模式'); return; }
+    clearSave(); st = newRun(); st.mode = 'endless'; localStorage.setItem('ktp2_mode', 'endless'); applyRelic(st); startGold(st); applyMeta(st); st.gold += (st.metaGold || 0); startFloor(st, 1);
+    gameStarted = true; applyDev(loadDev()); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return;
+  }
   if (ev.target.id === 'startCont') {
     st = loadSave() || newRun();
     gameStarted = true;

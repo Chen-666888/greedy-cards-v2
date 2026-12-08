@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=573';
-import { CFG, SUITS, RANKS } from './config.js?v=573';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=573';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=573';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=573';
+import { fmtNum } from './num.js?v=574';
+import { CFG, SUITS, RANKS } from './config.js?v=574';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=574';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=574';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=574';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -65,12 +65,15 @@ export function refreshFieldState(st) {
   if (f && f.kind === 'forceSelect' && st.hand && st.hand.length) st.forcedUid = st.hand[Math.floor(Math.random() * st.hand.length)].uid;
   if (f && f.kind === 'hades' && (st.equipped || [])[0]) st.hadesIdx = 0;
 }
-function makeField(floor, kind) {
+const NORMAL_ELITE_FIELDS = ['miser', 'curse', 'meme', 'ban', 'flip1', 'flip2', 'flip4', 'fiveOnly'];
+const NORMAL_BOSS_FIELDS = NORMAL_ELITE_FIELDS.concat(['curse2']);
+function makeField(floor, kind, mode) {
   if (kind === 'normal') return null;
+  const normalMode = mode === 'normal';
   const h = hash(floor * 97 + 11);
   const suit = SUITS[h % SUITS.length].id;
   const cn = SUIT_CN[suit];
-  const pool = kind === 'elite' ? FIELD_ELITE : FIELD_BOSS;
+  const pool = normalMode ? (kind === 'boss' ? NORMAL_BOSS_FIELDS : NORMAL_ELITE_FIELDS) : (kind === 'elite' ? FIELD_ELITE : FIELD_BOSS);
   switch (pool[(h >>> 5) % pool.length]) {
     case 'ban': return { kind: 'ban', suit, text: `${cn}禁令：${cn}牌打出时不记分` };
     case 'meme': return { kind: 'meme', suit, text: `${cn}迷因：${cn}牌翻面，看不到点数` };
@@ -287,6 +290,7 @@ export function newRun(rnd = Math.random) {
     startedAt: Date.now(),
     runStats: { maxHit: 0, kills: 0 },
     cycle: 1,
+    mode: 'endless',
     floor: 1,
     gold: CFG.START_GOLD,
     rounds: CFG.ROUNDS,
@@ -365,9 +369,10 @@ export function startFloor(st, floor) {
   growPlus(st, 'g_helm', 1);
 
   const cfg = floorCfg(floor);
-  const globalFloor = (st.cycle - 1) * CFG.CYCLE_LEN + floor;
-  const base = Math.round(120 * Math.pow(1.22, globalFloor - 1));
-  let field = makeField(globalFloor, cfg.kind);
+  const normalMode = st.mode === 'normal';
+  const globalFloor = normalMode ? floor : (st.cycle - 1) * CFG.CYCLE_LEN + floor;
+  const base = normalMode ? Math.round(70 * Math.pow(1.12, floor - 1)) : Math.round(120 * Math.pow(1.22, globalFloor - 1));
+  let field = makeField(globalFloor, cfg.kind, st.mode);
   if (field && (st.equipped || []).some(it => it && it.noField)) field = null;
   st.field = field;
   if (field && field.kind === 'gamble') {
@@ -376,7 +381,16 @@ export function startFloor(st, floor) {
   }
   const FIXED_CYCLES = 10;
   let m;
-  if (st.cycle <= FIXED_CYCLES) {
+  if (normalMode) {
+    const g2 = Math.floor((floor - 1) / 12);
+    const w2 = (floor - 1) % 12;
+    if (cfg.kind === 'boss') {
+      const order = [5001, 5002, 5003, 5004, 5005, 5101, 5102, 5103, 5104, 5105];
+      m = MON_BOSS.find(x => Number(x.id) === order[g2 % 10]) || MON_BOSS[0];
+    } else {
+      m = MON_NORMAL[(g2 * 11 + w2) % MON_NORMAL.length];
+    }
+  } else if (st.cycle <= FIXED_CYCLES) {
     if (cfg.kind === 'boss') m = MON_BOSS[Math.min(MON_BOSS.length - 1, st.cycle - 1)];
     else m = MON_NORMAL[((st.cycle - 1) * 11 + (floor - 1)) % MON_NORMAL.length];
   } else {
@@ -384,7 +398,7 @@ export function startFloor(st, floor) {
     m = pool[hash(globalFloor * 7 + 131) % pool.length];
   }
   const kind = cfg.kind;
-  const mult = kind === 'boss' ? 2 : kind === 'elite' ? 1.35 : 1;
+  const mult = normalMode ? (kind === 'boss' ? 2 : kind === 'elite' ? 1.2 : 1) : (kind === 'boss' ? 2 : kind === 'elite' ? 1.35 : 1);
   const h = Math.round(base * mult * (hasCharm(st, 'nail') ? 0.8 : 1) * (field && field.ratio ? (1 + field.ratio) : 1));
   st.mons = [{ ...m, kind, hp: h, maxHp: h, dead: false }];
   st.battleScored = 0; st._battleStarted = false;
@@ -673,6 +687,10 @@ export function playSelected(st) {
     }
     if (st.enemy.kind === 'boss') growPlus(st, 'g_charm', 1);
     addGold(st, gain);
+    if (st.mode === 'normal' && st.floor >= 120) {
+      st.finished = true;
+      try { localStorage.setItem('ktp2_endless', '1'); } catch (e) {}
+    }
     st.victory = { base, roundGold, bounty, gain, rounds: st.rounds };
     st.shopBonus = (st.enemy.kind === 'elite' || st.enemy.kind === 'boss') ? 1 : 0;
     const upN = st.hand.filter(c => (c.stickers || []).includes('upgrade')).length;
@@ -1267,6 +1285,7 @@ export function reviveFloor(st) {
   return { ok: true };
 }
 export function nextFloor(st) {
+  if (st.mode === 'normal' && st.floor >= 120) { st.finished = true; return { ok: true, done: true }; }
   resetTable(st);
   if (st.floor >= CFG.BOSS_FLOOR) {
     st.cycle++;
