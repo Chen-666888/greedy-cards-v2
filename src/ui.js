@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=579';
-import { CFG, SUITS } from './config.js?v=579';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=579';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=579';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=579';
+import { fmtNum } from './num.js?v=580';
+import { CFG, SUITS } from './config.js?v=580';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=580';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=580';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=580';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -47,13 +47,10 @@ function showCardDetail(c) {
 function showStart(save) {
   const box = document.getElementById('startBox');
   const rs = save && save.runStats ? save.runStats : { maxHit: 0, kills: 0 };
-  box.innerHTML = `<h2>贪婪洞窟 · 坑特牌</h2>
+  box.innerHTML = `<img class="slogo" src="assets/ui/logo.webp" alt="Greedy Cave"><h2>贪婪洞窟 · 坑特牌</h2>
     ${saveBroken ? '<div class="sintro warn">回忆意外中断，挑战进度将重置…</div>' : ''}
     <div class="squote">“…坑特牌之中，铭刻着历代冒险者前辈们的力量，蕴含着无限的可能性，一击葬送敌人亦不在话下！”</div>
     <div class="sattr">—《坑特集设定集》</div>
-    <div class="srow"><span>最高伤害</span><b>${fmtNum(rs.maxHit || 0)}</b></div>
-    <div class="srow"><span>最高击退敌人数量</span><b>${rs.kills || 0}</b></div>
-    <div class="srow"><span>游戏总耗时</span><b>${save && save.startedAt ? fmtTime(save.startedAt) : '0分0秒'}</b></div>
     <div class="sbest" id="sBest"></div>
     <div class="sranks">
       <div class="srankbox"><div class="srankt">普通榜</div><div class="srank" id="sRankNormal">加载中…</div></div>
@@ -81,7 +78,7 @@ function loadStartRank() {
     if (!el) return;
     if (!d || !d.ok) { el.textContent = '暂不可用'; return; }
     if (!d.items.length) { el.textContent = '还没有人上榜'; return; }
-    el.innerHTML = d.items.slice(0, 5).map((it, i) => `<div class="srrow"><span>${i + 1}</span><b>${escapeHtml(it.name)}</b><em>${fmtNum(it.hit)}</em></div>`).join('');
+    el.innerHTML = d.items.slice(0, 10).map((it, i) => `<div class="srrow"><span>${i + 1}</span><b>${escapeHtml(it.name)}</b><em>${fmtNum(it.hit)}</em></div>`).join('');
   };
   fetch('/api/score?board=hit&mode=normal').then(r => r.json()).then(d => fill(document.getElementById('sRankNormal'), d)).catch(() => fill(document.getElementById('sRankNormal'), null));
   fetch('/api/score?board=hit&mode=endless').then(r => r.json()).then(d => fill(document.getElementById('sRankEndless'), d)).catch(() => fill(document.getElementById('sRankEndless'), null));

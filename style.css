@@ -715,3 +715,5 @@ button > img { pointer-events: none; }
 .modicon { display: block; width: 44px; height: 58px; object-fit: contain; margin: 2px auto 4px; pointer-events: none; }
 .modicon[src*="stick_"] { height: 40px; }
 
+
+.slogo { display:block; width:62%; max-width:240px; margin:2px auto 6px; }
