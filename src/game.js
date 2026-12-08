@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=574';
-import { CFG, SUITS, RANKS } from './config.js?v=574';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=574';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=574';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=574';
+import { fmtNum } from './num.js?v=575';
+import { CFG, SUITS, RANKS } from './config.js?v=575';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=575';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=575';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=575';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -65,7 +65,7 @@ export function refreshFieldState(st) {
   if (f && f.kind === 'forceSelect' && st.hand && st.hand.length) st.forcedUid = st.hand[Math.floor(Math.random() * st.hand.length)].uid;
   if (f && f.kind === 'hades' && (st.equipped || [])[0]) st.hadesIdx = 0;
 }
-const NORMAL_ELITE_FIELDS = ['miser', 'curse', 'meme', 'ban', 'flip1', 'flip2', 'flip4', 'fiveOnly'];
+const NORMAL_ELITE_FIELDS = ['miser', 'curse', 'meme', 'ban', 'flip1', 'fiveOnly'];
 const NORMAL_BOSS_FIELDS = NORMAL_ELITE_FIELDS.concat(['curse2']);
 function makeField(floor, kind, mode) {
   if (kind === 'normal') return null;

@@ -22,12 +22,14 @@
 </head>
 <body>
 <h1>排行榜 · 前 100</h1>
+<div class="tabs"><button id="mNormal">普通模式</button><button id="mEndless" class="on">无尽模式</button></div>
 <div class="tabs"><button id="tabHit" class="on">最高伤害</button><button id="tabFloor">最高层数</button></div>
 <div id="list" class="empty">读取中…</div>
 <div id="detwrap" style="display:none"><button id="detclose" style="margin:8px 0;padding:4px 10px;font-size:12px">收起详情</button><pre id="det" style="max-height:45vh;overflow:auto;background:#221b15;border:1px solid #3a2f22;border-radius:8px;padding:8px;font-size:11px;white-space:pre-wrap;margin:0"></pre></div>
 <script>
 const $ = id => document.getElementById(id);
 let board = 'hit';
+let mode = 'endless';
 const qs = new URLSearchParams(location.search);
 let adminKey = qs.get('key') || '';
 try { if (!adminKey) adminKey = localStorage.getItem('ktp_fb_key') || ''; } catch (e) {}
@@ -49,7 +51,7 @@ async function load() {
   $('list').className = 'empty';
   $('list').textContent = '读取中…';
   try {
-    const r = await fetch('/api/score?board=' + board);
+    const r = await fetch('/api/score?board=' + board + '&mode=' + mode);
     const d = await r.json();
     if (!d.ok) { $('list').textContent = d.msg || '读取失败'; return; }
     if (!d.items.length) { $('list').textContent = '还没有成绩'; return; }
@@ -113,6 +115,8 @@ async function showDetail(id) {
   } catch (e) { dlg.textContent = '网络异常'; }
 }
 document.getElementById('detclose').onclick = () => { document.getElementById('detwrap').style.display = 'none'; };
+$('mNormal').onclick = () => { mode = 'normal'; $('mNormal').classList.add('on'); $('mEndless').classList.remove('on'); load(); };
+$('mEndless').onclick = () => { mode = 'endless'; $('mEndless').classList.add('on'); $('mNormal').classList.remove('on'); load(); };
 $('tabHit').onclick = () => { board = 'hit'; $('tabHit').classList.add('on'); $('tabFloor').classList.remove('on'); load(); };
 $('tabFloor').onclick = () => { board = 'floor'; $('tabFloor').classList.add('on'); $('tabHit').classList.remove('on'); load(); };
 load();

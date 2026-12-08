@@ -2,7 +2,8 @@
 // KV 绑定：FEEDBACK（复用同一个命名空间）
 // GET ?board=hit|floor  → 排行榜前 100
 // POST {id,name,hit,floor,cycle,elapsed,ver}
-const KEY_HIT = 'rank:hit', KEY_FLOOR = 'rank:floor';
+const MODES = ['normal', 'endless'];
+function rk(mode, board) { return 'rank:' + (MODES.includes(mode) ? mode : 'endless') + ':' + board; }
 function json(obj, status = 200) {
   return new Response(JSON.stringify(obj), {
     status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
@@ -28,6 +29,7 @@ export async function onRequestPost({ request, env }) {
       return json({ ok: true });
     }
     const b = await request.json().catch(() => ({}));
+    const mode = MODES.includes(b.mode) ? b.mode : 'endless';
     const id = clean(b.id, 40).toLowerCase();
     if (await env.FEEDBACK.get('ban:' + id)) return json({ ok: false, msg: '该玩家已被封禁' }, 403);
     const name = clean(b.name, 12).trim();
@@ -45,7 +47,7 @@ export async function onRequestPost({ request, env }) {
     if (rl) return json({ ok: false, msg: '提交太频繁，稍后再试' }, 429);
     await env.FEEDBACK.put('rl:' + id, '1', { expirationTtl: 60 });
     let prev = null;
-    try { const raw0 = await env.FEEDBACK.get(KEY_HIT); const l0 = raw0 ? JSON.parse(raw0) : []; prev = l0.find(x => x.id === id) || null; } catch (e) {}
+    try { const raw0 = await env.FEEDBACK.get(rk(mode, 'hit')); const l0 = raw0 ? JSON.parse(raw0) : []; prev = l0.find(x => x.id === id) || null; } catch (e) {}
     const improved = !prev || hit > (prev.hit || 0) || floor > (prev.floor || 0);
     let snapKey = '';
     if (improved && b.snap && typeof b.snap === 'object') {
@@ -61,7 +63,7 @@ export async function onRequestPost({ request, env }) {
     const topType = b.topType && typeof b.topType === 'object'
       ? { name: clean(b.topType.name, 12), level: Math.max(1, Math.floor(Number(b.topType.level) || 1)) }
       : null;
-    const rec = { id, name, hit, floor, cycle, elapsed, ver: clean(b.ver, 20), at: new Date().toISOString(), flag, hasSnap: !!snapKey, equip, topType };
+    const rec = { id, name, hit, floor, cycle, elapsed, ver: clean(b.ver, 20), at: new Date().toISOString(), flag, hasSnap: !!snapKey, equip, topType, mode };
     const merge = async (key, scoreFn) => {
       let list = [];
       try { const raw = await env.FEEDBACK.get(key); if (raw) list = JSON.parse(raw); } catch (e) {}
@@ -80,15 +82,18 @@ export async function onRequestPost({ request, env }) {
       list = list.slice(0, 200);
       await env.FEEDBACK.put(key, JSON.stringify(list));
     };
-    await merge(KEY_HIT, x => x.flag ? -1 : x.hit);
-    await merge(KEY_FLOOR, x => x.flag ? -1 : x.floor * 1e15 + Math.min(1e15, x.hit));
+    await merge(rk(mode, 'hit'), x => x.flag ? -1 : x.hit);
+    await merge(rk(mode, 'floor'), x => x.flag ? -1 : x.floor * 1e15 + Math.min(1e15, x.hit));
     return json({ ok: true, flag });
   } catch (e) {
     return json({ ok: false, msg: '提交失败' }, 500);
   }
 }
 async function removeId(env, id) {
-  for (const key of [KEY_HIT, KEY_FLOOR]) {
+  const keys = [];
+  for (const m of MODES) { keys.push(rk(m, 'hit'), rk(m, 'floor')); }
+  keys.push('rank:hit', 'rank:floor');
+  for (const key of keys) {
     let list = [];
     try { const raw = await env.FEEDBACK.get(key); if (raw) list = JSON.parse(raw); } catch (e) {}
     list = list.filter(x => x.id !== id);
@@ -123,11 +128,13 @@ export async function onRequestGet({ request, env }) {
       return json({ ok: true, item: JSON.parse(rawSnap) });
     }
     const board = url.searchParams.get('board') === 'floor' ? 'floor' : 'hit';
-    const raw = await env.FEEDBACK.get(board === 'floor' ? KEY_FLOOR : KEY_HIT);
+    const mode = MODES.includes(url.searchParams.get('mode')) ? url.searchParams.get('mode') : 'endless';
+    let raw = await env.FEEDBACK.get(rk(mode, board));
+    if (!raw && mode === 'endless') raw = await env.FEEDBACK.get('rank:' + board);
     let list = [];
     try { list = raw ? JSON.parse(raw) : []; } catch (e) {}
     list = list.filter(x => !x.flag).slice(0, 100);
-    return json({ ok: true, board, items: list });
+    return json({ ok: true, board, mode, items: list });
   } catch (e) {
     return json({ ok: false, msg: '读取失败' }, 500);
   }

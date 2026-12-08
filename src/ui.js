@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=574';
-import { CFG, SUITS } from './config.js?v=574';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=574';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=574';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=574';
+import { fmtNum } from './num.js?v=575';
+import { CFG, SUITS } from './config.js?v=575';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=575';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=575';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=575';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -830,6 +830,11 @@ function fillDevInputs() {
   const fsel = document.getElementById('dvField');
   fsel.innerHTML = '<option value="">无</option>' + Object.keys(FIELD_NAMES).map(k => `<option value="${k}">${FIELD_NAMES[k]}</option>`).join('');
   if (st.field && st.field.kind === 'flip') fsel.value = 'flip' + (st.field.n || 1);
+  const ssel = document.getElementById('dvSuit');
+  if (ssel) {
+    ssel.innerHTML = SUITS.map(su => `<option value="${su.id}">${su.cn}</option>`).join('');
+    if (st.field && st.field.suit) ssel.value = st.field.suit;
+  }
 }
 function devUnlocked() { try { return sessionStorage.getItem('ktp2_dev_ok') === '1'; } catch (e) { return false; } }
 function openDev() {
@@ -990,7 +995,7 @@ function submitScore(silent, notify) {
     const nm = (HAND_TYPES.find(h => h.key === k) || {}).name || k;
     if (!topType || lv > topType.level) topType = { name: nm, level: lv };
   }
-  fetch('/api/score', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: p.id, name: p.name, hit, floor, cycle: st.cycle, elapsed, ver, snap, equip: equipNames, topType }) })
+  fetch('/api/score', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: p.id, name: p.name, hit, floor, cycle: st.cycle, elapsed, ver, snap, equip: equipNames, topType, mode: st.mode || 'endless' }) })
     .then(r => { saveBest(hit, floor); return r; })
     .then(r => r.json())
     .then(d => {
@@ -1803,6 +1808,16 @@ document.addEventListener('click', ev => {
   if (ev.target.id === 'dvFieldApply') {
     const id = document.getElementById('dvField').value;
     st.field = id ? buildField(id) : null;
+    const suitPick = document.getElementById('dvSuit');
+    if (st.field && suitPick && (st.field.kind === 'ban' || st.field.kind === 'meme')) {
+      const su = SUITS.find(x => x.id === suitPick.value);
+      if (su) {
+        st.field.suit = su.id;
+        st.field.text = st.field.kind === 'ban'
+          ? `${su.cn}禁令：${su.cn}牌打出时不记分`
+          : `${su.cn}迷因：${su.cn}牌翻面，看不到点数`;
+      }
+    }
     refreshFieldState(st);
     if (st.field && st.field.kind === 'gamble') st.rounds = 1;
     render();
