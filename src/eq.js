@@ -191,6 +191,7 @@ export const SPECIAL_EQUIPS = [
   { id: 'sp_empty', name: '物尽其用', price: 3, sell: 2, desc: '每1个空的装备槽位，获得倍率×1.0', mods: [{ emptySlots: 1 }] },
   // —— 属性 / 售价 / 金币 / 商店计数类 ——
   { id: 'sp_flat3', name: '原石', price: 3, sell: 2, desc: '倍率+3', stat: { mult: 3 } },
+  { id: 'sp_interest', name: '利滚利', price: 3, sell: 2, desc: '战斗结束后，每拥有5金币，获得1金币（上限 5 金币）', interest: 1 },
   { id: 'sp_decay15', name: '轰天炮', price: 4, sell: 2, desc: '倍率+15，每场战斗结束-3；重新获得会重置', decayMult: { start: 15, step: 3 } },
   { id: 'sp_plays1', name: '兴奋剂', price: 4, sell: 2, desc: '出牌次数+1', stat: { plays: 1 } },
   { id: 'sp_plays2', name: '岁月神偷', price: 4, sell: 2, desc: '出牌次数+2，手牌上限-1', stat: { plays: 2, hand: -1 } },
@@ -230,7 +231,7 @@ export const SPECIAL_EQUIPS = [
   { id: 'sp_diode', name: '二极管', price: 3, sell: 2, desc: '每计分1张A或9，获得倍率×2.0', mods: [{ card: { ranks: ['A', '9'] }, xmult: 2 }] },
   { id: 'sp_birth', scope: 'battle', name: '诞生', price: 4, sell: 3, desc: '每场战斗计分 20 张牌后，获得倍率×5.0', mods: [{ scoredCount: 20, xmult: 5 }] },
   { id: 'sp_noskill', name: '网线终结者', price: 4, sell: 3, desc: '所有敌人失去技能效果（场地效果失效）', noField: true },
-  { id: 'sp_whale', scope: 'held', name: '氪金的力量', price: 4, sell: 3, desc: '每在商店购买1次任意商品，永久获得倍率×0.3（需持有）', mods: [{ boughtAny: 0.3 }] },
+  { id: 'sp_whale', scope: 'held', name: '氪金的力量', price: 4, sell: 3, desc: '每在商店购买1次任意商品，永久获得倍率×0.1（需持有）', mods: [{ boughtAny: 0.1 }] },
   // —— 新增装备（设计表 2026-12） ——
   { id: 'sp_lovebirds', name: '比翼连理', price: 3, sell: 3, desc: '牌型包含对子，获得倍率×1.5', mods: [{ type: 'pair', mode: 'contains', xmult: 1.5 }] },
   { id: 'sp_triangle', name: '三角战略', price: 3, sell: 3, desc: '牌型包含三条，获得倍率 ×2.0', mods: [{ type: 'trips', mode: 'contains', xmult: 2 }] },
@@ -253,7 +254,7 @@ const EQUIP_TIER = {
   // 紫
   sp_waterx:'purple', sp_dark6:'purple', sp_woodx:'purple', sp_flushc:'purple', sp_first:'purple', sp_last:'purple', sp_played:'purple', sp_darklight:'purple', sp_atkwater:'purple', sp_decay:'purple', sp_round40:'purple', sp_luckyx:'purple', sp_four:'purple', sp_empty:'purple', sp_plays3:'purple', sp_gold5:'purple', sp_buy_charm:'purple', sp_buy_equip:'purple', sp_lvlchance:'purple', sp_tax:'purple', sp_typeup:'purple', sp_cardadd:'purple', sp_steel:'purple', sp_book:'purple', sp_destruct:'purple', sp_breakbroken:'purple', sp_valgold:'purple', sp_valtype:'purple', sp_valrank:'purple',
   // 蓝
-  sp_allscore:'blue', sp_fire3:'blue', sp_fire30:'blue', sp_water3:'blue', sp_light3:'blue', sp_lightgold:'blue', sp_dark3:'blue', sp_atk3:'blue', sp_wood3:'blue', sp_rank2:'blue', sp_rank7:'blue', sp_rank82:'blue', sp_rankA:'blue', sp_even:'blue', sp_odd:'blue', sp_luckygold:'blue', sp_pairm:'blue', sp_pairc:'blue', sp_twopairm:'blue', sp_twopairc:'blue', sp_tripsm:'blue', sp_tripsc:'blue', sp_fhm:'blue', sp_fhc:'blue', sp_straightm:'blue', sp_straightc:'blue', sp_small:'blue', sp_fourcards:'blue', sp_lastround:'blue', sp_grow:'blue', sp_random:'blue', sp_six:'blue', sp_deckcard:'blue', sp_missing:'blue', sp_flat3:'blue', sp_decay15:'blue', sp_plays1:'blue', sp_endgold:'blue', sp_selfsell:'blue', sp_allsell:'blue', sp_sellatk:'blue', sp_mincard:'blue', sp_leftsell:'blue', sp_buy_mod:'blue', sp_buy_type:'blue', sp_buy_card:'blue', sp_buy_deco:'blue', sp_straight8:'blue', sp_freefresh:'blue',
+  sp_allscore:'blue', sp_fire3:'blue', sp_fire30:'blue', sp_water3:'blue', sp_light3:'blue', sp_lightgold:'blue', sp_dark3:'blue', sp_atk3:'blue', sp_wood3:'blue', sp_rank2:'blue', sp_rank7:'blue', sp_rank82:'blue', sp_rankA:'blue', sp_even:'blue', sp_odd:'blue', sp_luckygold:'blue', sp_pairm:'blue', sp_pairc:'blue', sp_twopairm:'blue', sp_twopairc:'blue', sp_tripsm:'blue', sp_tripsc:'blue', sp_fhm:'blue', sp_fhc:'blue', sp_straightm:'blue', sp_straightc:'blue', sp_small:'blue', sp_fourcards:'blue', sp_lastround:'blue', sp_grow:'blue', sp_random:'blue', sp_six:'blue', sp_deckcard:'blue', sp_missing:'blue', sp_interest:'blue', sp_flat3:'blue', sp_decay15:'blue', sp_plays1:'blue', sp_endgold:'blue', sp_selfsell:'blue', sp_allsell:'blue', sp_sellatk:'blue', sp_mincard:'blue', sp_leftsell:'blue', sp_buy_mod:'blue', sp_buy_type:'blue', sp_buy_card:'blue', sp_buy_deco:'blue', sp_straight8:'blue', sp_freefresh:'blue',
 };
 const TIER_PRICE = { blue: 1, purple: 2, gold: 3 };
 // 售价覆盖（按设计表；未列出的跟随品质价）
