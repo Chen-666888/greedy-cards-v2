@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=578';
-import { CFG, SUITS } from './config.js?v=578';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=578';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=578';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=578';
+import { fmtNum } from './num.js?v=579';
+import { CFG, SUITS } from './config.js?v=579';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=579';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=579';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=579';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -51,7 +51,6 @@ function showStart(save) {
     ${saveBroken ? '<div class="sintro warn">回忆意外中断，挑战进度将重置…</div>' : ''}
     <div class="squote">“…坑特牌之中，铭刻着历代冒险者前辈们的力量，蕴含着无限的可能性，一击葬送敌人亦不在话下！”</div>
     <div class="sattr">—《坑特集设定集》</div>
-    <div class="sportrait"></div>
     <div class="srow"><span>最高伤害</span><b>${fmtNum(rs.maxHit || 0)}</b></div>
     <div class="srow"><span>最高击退敌人数量</span><b>${rs.kills || 0}</b></div>
     <div class="srow"><span>游戏总耗时</span><b>${save && save.startedAt ? fmtTime(save.startedAt) : '0分0秒'}</b></div>

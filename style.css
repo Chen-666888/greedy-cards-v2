@@ -275,7 +275,6 @@ button.on { outline: 2px solid #f0c96a; }
 #enemy { cursor: pointer; }
 
 #start .ovbox { text-align: center; }
-.sportrait { width: 100%; max-width: 340px; height: 200px; margin: 6px auto 10px; border-radius: 10px; border: 2px solid #6b5a3c; background: #241d17 url(assets/ui/start_monster.jpg) center/cover no-repeat; }
 .srow { display: flex; justify-content: space-between; font-size: 14px; color: #d9c9a8; padding: 5px 2px; border-bottom: 1px dashed #4a3c2c; }
 .srow b { color: #f0e0c0; }
 .sbtns { display: flex; gap: 10px; margin-top: 14px; }
