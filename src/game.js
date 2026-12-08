@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=580';
-import { CFG, SUITS, RANKS } from './config.js?v=580';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=580';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=580';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=580';
+import { fmtNum } from './num.js?v=581';
+import { CFG, SUITS, RANKS } from './config.js?v=581';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=581';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=581';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=581';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -682,16 +682,21 @@ export function playSelected(st) {
       if (it.endGold) addGold(st, it.endGold);
       if (it.endSelfSell) it.sell = (it.sell || 0) + it.endSelfSell;
       if (it.endAllSell) for (const x of st.equipped) if (x) x.sell = (x.sell || 0) + it.endAllSell;
-      if (it.interest) { addGold(st, Math.min(5, Math.floor((st.gold || 0) / 5) * it.interest)); }
       if (it.decayMult) { it.g = it.g || {}; it.g.battles = (it.g.battles || 0) + 1; }
     }
     if (st.enemy.kind === 'boss') growPlus(st, 'g_charm', 1);
     addGold(st, gain);
+    let interestGain = 0;
+    for (const it of st.equipped || []) {
+      if (!it || !it.interest) continue;
+      const ig = Math.min(5, Math.floor((st.gold || 0) / 5) * it.interest);
+      if (ig > 0) { addGold(st, ig); interestGain += ig; }
+    }
     if (st.mode === 'normal' && st.floor >= 120) {
       st.finished = true;
       try { localStorage.setItem('ktp2_endless', '1'); } catch (e) {}
     }
-    st.victory = { base, roundGold, bounty, gain, rounds: st.rounds };
+    st.victory = { base, roundGold, bounty, gain, interest: interestGain, rounds: st.rounds };
     st.shopBonus = (st.enemy.kind === 'elite' || st.enemy.kind === 'boss') ? 1 : 0;
     const upN = st.hand.filter(c => (c.stickers || []).includes('upgrade')).length;
     if (upN > 0) {
