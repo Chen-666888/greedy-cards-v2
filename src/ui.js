@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=569';
-import { CFG, SUITS } from './config.js?v=569';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=569';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=569';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=569';
+import { fmtNum } from './num.js?v=570';
+import { CFG, SUITS } from './config.js?v=570';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=570';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=570';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=570';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -141,8 +141,8 @@ function shopHtml() {
     const used = st.shopUsed || [];
     title = '商店';
     const ICON = { charm: '✦', deco: '❖', type: '♦', mod: '✎', card: '▣', equip: '⚔' };
-    const SHOP_BOOKMARK = { charm: 'shoucang' };
-    const SHOP_SINGLE = { card: 'card_new', equip: 'equip_new', type: 'type_new', deco: 'deco_new' };
+    const SHOP_BOOKMARK = {};
+    const SHOP_SINGLE = { card: 'card_new', equip: 'equip_new', type: 'type_new', deco: 'deco_new', charm: 'charm_new', mod: 'mod_new' };
     tiles = `<div class="shelf">${st.shop.map((c, i) => `
       <button class="good ${i === sel ? 'sel' : ''} ${used.includes(i) ? 'used' : ''}" data-cat="${i}" ${used.includes(i) ? 'disabled' : ''}>
         ${c.id === 'relic' ? `<img class="gbookmark" src="assets/ui/relic_bubble.png" alt="遗物">` : SHOP_SINGLE[c.id] ? `<img class="gbookmark" src="assets/ui/shop/${SHOP_SINGLE[c.id]}.png" alt="${c.name}">` : SHOP_BOOKMARK[c.id] ? `<img class="gbookmark" src="assets/ui/shop/${SHOP_BOOKMARK[c.id]}_${i === sel ? '2' : '0'}.png" alt="${c.name}">` : `<i class="gicon">${ICON[c.id] || '★'}</i><b class="gname">${c.name}</b>`}
@@ -169,7 +169,14 @@ function shopHtml() {
     const sel = p.options[idx];
     const need = sel.max || 1;
     const attr = p.stage === 'mod' ? 'data-mod' : 'data-deco';
-    const MOD_ICON = { m_plus: 'assets/ui/mod_plus.png', m_del: 'assets/ui/mod_del.png', m_copy: 'assets/ui/mod_copy.png' };
+    const MOD_ICON = {
+      m_plus: 'assets/ui/mod_plus.png', m_del: 'assets/ui/mod_del.png', m_copy: 'assets/ui/mod_copy.png',
+      m_fire: 'assets/cards/plate_01_none_fire.png', m_water: 'assets/cards/plate_01_none_water.png',
+      m_wood: 'assets/cards/plate_01_none_wood.png', m_light: 'assets/cards/plate_01_none_light.png',
+      m_dark: 'assets/cards/plate_01_none_dark.png', m_atk: 'assets/cards/plate_01_none_atk.png',
+      m_str: 'assets/ui/stick_atk_n.png', m_mult: 'assets/ui/stick_int_n.png', m_broken: 'assets/ui/stick_mp_n.png',
+      m_steel: 'assets/ui/stick_def_n.png', m_charge: 'assets/ui/stick_life_n.png', m_lucky: 'assets/ui/stick_luck.png',
+    };
     tiles = p.options.map((m, i) => {
       const fr = DECO_IMG[m.id] ? `<img class="decoframe" src="${DECO_IMG[m.id]}" alt="">` : '';
       const mi = p.stage === 'mod' && MOD_ICON[m.id] ? `<img class="modicon" src="${MOD_ICON[m.id]}" alt="">` : '';
