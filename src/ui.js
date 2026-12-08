@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=570';
-import { CFG, SUITS } from './config.js?v=570';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=570';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=570';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=570';
+import { fmtNum } from './num.js?v=571';
+import { CFG, SUITS } from './config.js?v=571';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=571';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=571';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=571';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -208,7 +208,7 @@ function shopHtml() {
       const ench = enhs.some(e => e.id === 'd_atk') ? 'atk' : enhs.some(e => e.id === 'd_mult') ? 'int' : enhs.some(e => e.id === 'd_prism') ? 'mp' : 'none';
       const plate = `assets/cards/plate_${frame}_${ench}_${o.suit}.png`;
       return `<button class="tile ${p.chosen.includes(i) ? 'sel' : ''}" data-opt="${i}">
-        <span class="cardthumb" style="background-image:url(${plate})"><b>${o.rank}</b></span><em>${enhText}</em></button>`;
+        <span class="cardthumb" style="background-image:url(${plate})"><b>${o.rank}</b><img class="newbadge" src="assets/ui/newbadge.png" alt="新"></span><em>${enhText}</em></button>`;
     }).join('');
     desc = (p.id === 'type'
       ? `<h4>${sel.name}</h4><p>Lv.${sel.level} → Lv.${sel.level + 1}</p>`
