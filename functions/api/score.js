@@ -1,8 +1,13 @@
 // Cloudflare Pages Function: /api/score
-// KV 绑定：FEEDBACK（复用同一个命名空间）
-// GET ?board=hit|floor  → 排行榜前 100
-// POST {id,name,hit,floor,cycle,elapsed,ver}
+// GET  ?board=hit|floor&mode=normal|endless   排行榜
+// GET  ?detail=<id>&key=                      快照详情
+// GET  ?trash=1&key=                          回收站
+// GET  ?bans=1&key=                           封禁列表
+// POST {id,name,hit,floor,cycle,elapsed,ver,mode,snap,equip,topType}
+// POST ?admin=ban|unban|restore|purge&key=
+// DELETE ?id=&key=                            软删除（进回收站）
 const MODES = ['normal', 'endless'];
+const TRASH_KEY = 'trash:list';
 function rk(mode, board) { return 'rank:' + (MODES.includes(mode) ? mode : 'endless') + ':' + board; }
 function json(obj, status = 200) {
   return new Response(JSON.stringify(obj), {
@@ -11,21 +16,71 @@ function json(obj, status = 200) {
 }
 function clean(s, n) { return String(s == null ? '' : s).replace(/[\u0000-\u001f]/g, '').slice(0, n); }
 function plaus(hit, floor) {
-  // 宽松上界：每 12 层伤害上限 ×1e4；再给 10 倍余量
   const cap = 1e6 * Math.pow(1e4, Math.max(0, floor - 1) / 12) * 10;
   return hit <= cap;
+}
+function auth(env, key) { return !!env.FB_KEY && key === env.FB_KEY; }
+async function readList(env, key) {
+  try { const raw = await env.FEEDBACK.get(key); return raw ? (JSON.parse(raw) || []) : []; } catch (e) { return []; }
+}
+async function writeList(env, key, list) { await env.FEEDBACK.put(key, JSON.stringify(list)); }
+function scoreHit(x) { return x.flag ? -1 : (x.hit || 0); }
+function scoreFloor(x) { return x.flag ? -1 : (x.floor || 0) * 1e15 + Math.min(1e15, x.hit || 0); }
+function mergeInto(list, rec) {
+  const old = list.find(x => x.id === rec.id);
+  if (old) {
+    old.name = rec.name;
+    if (scoreHit(rec) >= scoreHit(old)) Object.assign(old, rec);
+    old.hit = Math.max(old.hit || 0, rec.hit || 0);
+    old.floor = Math.max(old.floor || 0, rec.floor || 0);
+  } else list.push(rec);
+  return list;
 }
 export async function onRequestPost({ request, env }) {
   try {
     if (!env.FEEDBACK) return json({ ok: false, msg: '排行榜未配置' }, 503);
     const url0 = new URL(request.url);
-    if (url0.searchParams.get('admin') === 'ban') {
-      const key0 = url0.searchParams.get('key') || '';
-      if (!env.FB_KEY || key0 !== env.FB_KEY) return json({ ok: false, msg: '无权限' }, 403);
+    const admin = url0.searchParams.get('admin');
+    const key0 = url0.searchParams.get('key') || '';
+    if (admin === 'ban' || admin === 'unban') {
+      if (!auth(env, key0)) return json({ ok: false, msg: '无权限' }, 403);
       const bid = clean(url0.searchParams.get('id'), 40).toLowerCase();
       if (!bid) return json({ ok: false, msg: '缺少 id' }, 400);
-      await env.FEEDBACK.put('ban:' + bid, '1');
-      await removeId(env, bid);
+      if (admin === 'ban') await env.FEEDBACK.put('ban:' + bid, '1');
+      else await env.FEEDBACK.delete('ban:' + bid);
+      for (const m of MODES) for (const b of ['hit', 'floor']) {
+        const k = rk(m, b);
+        const list = await readList(env, k);
+        let changed = false;
+        for (const x of list) {
+          if (x.id !== bid) continue;
+          if (admin === 'ban') x.banned = true; else delete x.banned;
+          changed = true;
+        }
+        if (changed) await writeList(env, k, list);
+      }
+      return json({ ok: true });
+    }
+    if (admin === 'restore' || admin === 'purge') {
+      if (!auth(env, key0)) return json({ ok: false, msg: '无权限' }, 403);
+      const tid = clean(url0.searchParams.get('tid'), 40);
+      const trash = await readList(env, TRASH_KEY);
+      const idx = trash.findIndex(t => t.tid === tid);
+      if (idx < 0) return json({ ok: false, msg: '回收站里没有这条' }, 404);
+      const item = trash[idx];
+      if (admin === 'restore') {
+        const rec = item.rec;
+        for (const b of ['hit', 'floor']) {
+          const k = rk(item.mode, b);
+          const list = await readList(env, k);
+          mergeInto(list, rec);
+          list.sort((a, b2) => (b === 'hit' ? scoreHit(b2) - scoreHit(a) : scoreFloor(b2) - scoreFloor(a)));
+          await writeList(env, k, list.slice(0, 200));
+        }
+      }
+      trash.splice(idx, 1);
+      await writeList(env, TRASH_KEY, trash);
+      if (admin === 'purge' && item.rec) await env.FEEDBACK.delete('snap:' + item.rec.id);
       return json({ ok: true });
     }
     const b = await request.json().catch(() => ({}));
@@ -42,12 +97,11 @@ export async function onRequestPost({ request, env }) {
     if (floor > 12 && floor > cycle * 12) return json({ ok: false, msg: '数据异常（层数与循环不符）' }, 400);
     if (elapsed > 0 && elapsed < floor * 8) return json({ ok: false, msg: '数据异常（用时过短）' }, 400);
     const flag = plaus(hit, floor) ? '' : 'suspicious';
-    // 简单限流：同一 ID 30 秒一次
     const rl = await env.FEEDBACK.get('rl:' + id);
     if (rl) return json({ ok: false, msg: '提交太频繁，稍后再试' }, 429);
     await env.FEEDBACK.put('rl:' + id, '1', { expirationTtl: 60 });
     let prev = null;
-    try { const raw0 = await env.FEEDBACK.get(rk(mode, 'hit')); const l0 = raw0 ? JSON.parse(raw0) : []; prev = l0.find(x => x.id === id) || null; } catch (e) {}
+    try { prev = (await readList(env, rk(mode, 'hit'))).find(x => x.id === id) || null; } catch (e) {}
     const improved = !prev || hit > (prev.hit || 0) || floor > (prev.floor || 0);
     let snapKey = '';
     if (improved && b.snap && typeof b.snap === 'object') {
@@ -64,57 +118,53 @@ export async function onRequestPost({ request, env }) {
       ? { name: clean(b.topType.name, 12), level: Math.max(1, Math.floor(Number(b.topType.level) || 1)) }
       : null;
     const rec = { id, name, hit, floor, cycle, elapsed, ver: clean(b.ver, 20), at: new Date().toISOString(), flag, hasSnap: !!snapKey, equip, topType, mode };
-    const merge = async (key, scoreFn) => {
-      let list = [];
-      try { const raw = await env.FEEDBACK.get(key); if (raw) list = JSON.parse(raw); } catch (e) {}
-      if (!list.length && key.indexOf(':endless:') >= 0) {
-        const legacyKey = 'rank:' + key.split(':').pop();
-        try { const old = await env.FEEDBACK.get(legacyKey); if (old) list = JSON.parse(old) || []; } catch (e) {}
+    const keys = [rk(mode, 'hit'), rk(mode, 'floor')];
+    for (const key of keys) {
+      let list = await readList(env, key);
+      if (!list.length && mode === 'endless') {
+        const legacy = await readList(env, 'rank:' + key.split(':').pop());
+        if (legacy.length) list = legacy;
       }
-      const old = list.find(x => x.id === id);
-      if (old) {
-        const better = scoreFn(rec) > scoreFn(old);
-        const prevHit = old.hit || 0, prevFloor = old.floor || 0;
-        old.name = rec.name;
-        if (better) Object.assign(old, rec);
-        old.hit = Math.max(prevHit, rec.hit || 0);
-        old.floor = Math.max(prevFloor, rec.floor || 0);
-        old.cycle = Math.max(old.cycle || 1, rec.cycle || 1);
-      }
-      else list.push(rec);
-      list.sort((a, b2) => scoreFn(b2) - scoreFn(a));
-      list = list.slice(0, 200);
-      await env.FEEDBACK.put(key, JSON.stringify(list));
-    };
-    await merge(rk(mode, 'hit'), x => x.flag ? -1 : x.hit);
-    await merge(rk(mode, 'floor'), x => x.flag ? -1 : x.floor * 1e15 + Math.min(1e15, x.hit));
+      mergeInto(list, rec);
+      list.sort((a, b2) => (key.endsWith('hit') ? scoreHit(b2) - scoreHit(a) : scoreFloor(b2) - scoreFloor(a)));
+      await writeList(env, key, list.slice(0, 200));
+    }
     return json({ ok: true, flag });
   } catch (e) {
     return json({ ok: false, msg: '提交失败' }, 500);
   }
 }
-async function removeId(env, id) {
-  const keys = [];
-  for (const m of MODES) { keys.push(rk(m, 'hit'), rk(m, 'floor')); }
-  keys.push('rank:hit', 'rank:floor');
-  for (const key of keys) {
-    let list = [];
-    try { const raw = await env.FEEDBACK.get(key); if (raw) list = JSON.parse(raw); } catch (e) {}
-    list = list.filter(x => x.id !== id);
-    await env.FEEDBACK.put(key, JSON.stringify(list));
+async function removeToTrash(env, id) {
+  const trash = await readList(env, TRASH_KEY);
+  let removed = null;
+  for (const m of MODES) for (const b of ['hit', 'floor']) {
+    const k = rk(m, b);
+    const list = await readList(env, k);
+    const rec = list.find(x => x.id === id);
+    if (!rec) continue;
+    if (!removed) removed = { tid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: new Date().toISOString(), mode: m, rec: Object.assign({}, rec) };
+    await writeList(env, k, list.filter(x => x.id !== id));
   }
-  await env.FEEDBACK.delete('snap:' + id);
+  for (const b of ['hit', 'floor']) {
+    const legKey = 'rank:' + b;
+    const list = await readList(env, legKey);
+    const rec = list.find(x => x.id === id);
+    if (!rec) continue;
+    if (!removed) removed = { tid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: new Date().toISOString(), mode: 'endless', rec: Object.assign({}, rec) };
+    await writeList(env, legKey, list.filter(x => x.id !== id));
+  }
+  if (removed) { trash.unshift(removed); await writeList(env, TRASH_KEY, trash.slice(0, 200)); }
+  return removed;
 }
 export async function onRequestDelete({ request, env }) {
   try {
     if (!env.FEEDBACK) return json({ ok: false, msg: '排行榜未配置' }, 503);
     const url = new URL(request.url);
-    const key = url.searchParams.get('key') || '';
-    if (!env.FB_KEY || key !== env.FB_KEY) return json({ ok: false, msg: '无权限' }, 403);
+    if (!auth(env, url.searchParams.get('key') || '')) return json({ ok: false, msg: '无权限' }, 403);
     const id = clean(url.searchParams.get('id'), 40).toLowerCase();
     if (!id) return json({ ok: false, msg: '缺少 id' }, 400);
-    await removeId(env, id);
-    return json({ ok: true });
+    const t = await removeToTrash(env, id);
+    return json({ ok: true, tid: t ? t.tid : '' });
   } catch (e) {
     return json({ ok: false, msg: '删除失败' }, 500);
   }
@@ -123,24 +173,32 @@ export async function onRequestGet({ request, env }) {
   try {
     if (!env.FEEDBACK) return json({ ok: false, msg: '排行榜未配置' }, 503);
     const url = new URL(request.url);
+    const key0 = url.searchParams.get('key') || '';
     const detail = url.searchParams.get('detail');
     if (detail) {
-      const key = url.searchParams.get('key') || '';
-      if (!env.FB_KEY || key !== env.FB_KEY) return json({ ok: false, msg: '无权限' }, 403);
+      if (!auth(env, key0)) return json({ ok: false, msg: '无权限' }, 403);
       const rawSnap = await env.FEEDBACK.get('snap:' + clean(detail, 40).toLowerCase());
       if (!rawSnap) return json({ ok: false, msg: '没有快照' }, 404);
       return json({ ok: true, item: JSON.parse(rawSnap) });
     }
+    if (url.searchParams.get('trash') === '1') {
+      if (!auth(env, key0)) return json({ ok: false, msg: '无权限' }, 403);
+      return json({ ok: true, items: await readList(env, TRASH_KEY) });
+    }
+    if (url.searchParams.get('bans') === '1') {
+      if (!auth(env, key0)) return json({ ok: false, msg: '无权限' }, 403);
+      const ids = new Set();
+      for (const m of MODES) for (const b of ['hit', 'floor']) {
+        for (const x of await readList(env, rk(m, b))) if (x.banned) ids.add(x.id);
+      }
+      return json({ ok: true, items: [...ids] });
+    }
     const board = url.searchParams.get('board') === 'floor' ? 'floor' : 'hit';
     const mode = MODES.includes(url.searchParams.get('mode')) ? url.searchParams.get('mode') : 'endless';
-    let raw = await env.FEEDBACK.get(rk(mode, board));
-    let list = [];
-    try { list = raw ? JSON.parse(raw) : []; } catch (e) {}
-    if (!list.length && mode === 'endless') {
-      const legacy = await env.FEEDBACK.get('rank:' + board);
-      try { list = legacy ? JSON.parse(legacy) : []; } catch (e) { list = []; }
-    }
-    list = list.filter(x => !x.flag).slice(0, 100);
+    let list = await readList(env, rk(mode, board));
+    if (!list.length && mode === 'endless') list = await readList(env, 'rank:' + board);
+    const adminView = url.searchParams.get('admin') === '1' && auth(env, key0);
+    list = list.filter(x => !x.flag && (adminView || !x.banned)).slice(0, 100);
     return json({ ok: true, board, mode, items: list });
   } catch (e) {
     return json({ ok: false, msg: '读取失败' }, 500);

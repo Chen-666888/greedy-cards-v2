@@ -24,6 +24,8 @@
 <h1>排行榜 · 前 100</h1>
 <div class="tabs"><button id="mNormal">普通模式</button><button id="mEndless" class="on">无尽模式</button></div>
 <div class="tabs"><button id="tabHit" class="on">最高伤害</button><button id="tabFloor">最高层数</button></div>
+<div id="adminBar" style="display:none;gap:8px;margin:8px 0"><button id="btnTrash">回收站</button><button id="btnBans">封禁列表</button><button id="btnBack">返回榜单</button></div>
+<div id="adminPanel" style="display:none"></div>
 <div id="list" class="empty">读取中…</div>
 <div id="detwrap" style="display:none"><button id="detclose" style="margin:8px 0;padding:4px 10px;font-size:12px">收起详情</button><pre id="det" style="max-height:45vh;overflow:auto;background:#221b15;border:1px solid #3a2f22;border-radius:8px;padding:8px;font-size:11px;white-space:pre-wrap;margin:0"></pre></div>
 <script>
@@ -119,6 +121,44 @@ $('mNormal').onclick = () => { mode = 'normal'; $('mNormal').classList.add('on')
 $('mEndless').onclick = () => { mode = 'endless'; $('mEndless').classList.add('on'); $('mNormal').classList.remove('on'); load(); };
 $('tabHit').onclick = () => { board = 'hit'; $('tabHit').classList.add('on'); $('tabFloor').classList.remove('on'); load(); };
 $('tabFloor').onclick = () => { board = 'floor'; $('tabFloor').classList.add('on'); $('tabHit').classList.remove('on'); load(); };
+if (adminKey) document.getElementById('adminBar').style.display = 'flex';
+async function adminFetch(qs, method='GET') {
+  const r = await fetch('/api/score?' + qs + '&key=' + encodeURIComponent(adminKey), { method });
+  return await r.json();
+}
+async function loadTrash() {
+  const panel = document.getElementById('adminPanel');
+  panel.style.display = 'block';
+  document.getElementById('list').style.display = 'none';
+  panel.innerHTML = '读取中…';
+  const d = await adminFetch('trash=1');
+  if (!d.ok) { panel.textContent = d.msg || '读取失败'; return; }
+  if (!d.items.length) { panel.textContent = '回收站是空的'; return; }
+  panel.innerHTML = d.items.map(t => {
+    const r = t.rec || {};
+    return `<div style="padding:8px;border-bottom:1px dashed #3a2f22">
+      <div class="meta">${esc(r.name)} · 第 ${esc(r.floor)} 层 · ${esc(r.hit)} 伤害 · ${esc(t.mode === 'normal' ? '普通' : '无尽')} · 删除于 ${esc(t.at)}</div>
+      <button data-restore="${esc(t.tid)}" style="padding:3px 8px">恢复</button>
+      <button data-purge="${esc(t.tid)}" style="padding:3px 8px;color:#ff8a6a">彻底删除</button>
+    </div>`;
+  }).join('');
+  panel.querySelectorAll('[data-restore]').forEach(b => b.onclick = async () => { const d2 = await adminFetch('admin=restore&tid=' + encodeURIComponent(b.dataset.restore), 'POST'); alert(d2.ok ? '已恢复' : (d2.msg || '恢复失败')); loadTrash(); load(); });
+  panel.querySelectorAll('[data-purge]').forEach(b => b.onclick = async () => { if (!confirm('彻底删除后无法恢复，确定？')) return; const d2 = await adminFetch('admin=purge&tid=' + encodeURIComponent(b.dataset.purge), 'POST'); alert(d2.ok ? '已彻底删除' : (d2.msg || '失败')); loadTrash(); });
+}
+async function loadBans() {
+  const panel = document.getElementById('adminPanel');
+  panel.style.display = 'block';
+  document.getElementById('list').style.display = 'none';
+  panel.innerHTML = '读取中…';
+  const d = await adminFetch('bans=1');
+  if (!d.ok) { panel.textContent = d.msg || '读取失败'; return; }
+  if (!d.items.length) { panel.textContent = '没有封禁玩家'; return; }
+  panel.innerHTML = d.items.map(id => `<div style="padding:6px 0;border-bottom:1px dashed #3a2f22">${esc(id)} <button data-unban="${esc(id)}" style="padding:2px 8px">解封</button></div>`).join('');
+  panel.querySelectorAll('[data-unban]').forEach(b => b.onclick = async () => { const d2 = await adminFetch('admin=unban&id=' + encodeURIComponent(b.dataset.unban), 'POST'); alert(d2.ok ? '已解封' : (d2.msg || '失败')); loadBans(); load(); });
+}
+document.getElementById('btnTrash').onclick = loadTrash;
+document.getElementById('btnBans').onclick = loadBans;
+document.getElementById('btnBack').onclick = () => { document.getElementById('adminPanel').style.display = 'none'; document.getElementById('list').style.display = ''; load(); };
 load();
 </script>
 </body>
