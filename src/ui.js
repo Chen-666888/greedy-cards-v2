@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=577';
-import { CFG, SUITS } from './config.js?v=577';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=577';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=577';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=577';
+import { fmtNum } from './num.js?v=578';
+import { CFG, SUITS } from './config.js?v=578';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=578';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=578';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=578';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -56,10 +56,13 @@ function showStart(save) {
     <div class="srow"><span>最高击退敌人数量</span><b>${rs.kills || 0}</b></div>
     <div class="srow"><span>游戏总耗时</span><b>${save && save.startedAt ? fmtTime(save.startedAt) : '0分0秒'}</b></div>
     <div class="sbest" id="sBest"></div>
-    <div class="srankbox"><div class="srankt">排行榜 · 最高伤害</div><div class="srank" id="sRank">加载中…</div></div>
+    <div class="sranks">
+      <div class="srankbox"><div class="srankt">普通榜</div><div class="srank" id="sRankNormal">加载中…</div></div>
+      <div class="srankbox"><div class="srankt">无尽榜</div><div class="srank" id="sRankEndless">加载中…</div></div>
+    </div>
     <div class="sbtns">${save
       ? '<button id="startRestart">重新开始</button><button id="startCont">继续游戏</button>'
-      : `<button id="startNormal">普通模式</button><button id="startEndless" ${localStorage.getItem('ktp2_endless') === '1' ? '' : 'disabled'}>无尽模式${localStorage.getItem('ktp2_endless') === '1' ? '' : '（通关普通解锁）'}</button><button id="metaBtn" class="big">成就 / 场外养成</button>`}</div>`;
+      : `<button id="startNormal">普通模式</button><button id="startEndless" class="${localStorage.getItem('ktp2_endless') === '1' ? '' : 'locked'}">无尽模式</button><button id="metaBtn" class="big">成就 / 场外养成</button>`}</div>`;
   document.getElementById('start').classList.add('on');
   loadStartRank();
 }
@@ -75,13 +78,14 @@ function loadStartRank() {
   const best = playerBest();
   const be = document.getElementById('sBest');
   if (be) be.innerHTML = best.hit || best.floor ? `我的最高记录：${fmtNum(best.hit)} 伤害 · 第 ${best.floor} 层` : '';
-  const el = document.getElementById('sRank');
-  if (!el) return;
-  fetch('/api/score?board=hit').then(r => r.json()).then(d => {
-    if (!d || !d.ok) { el.textContent = '排行榜暂不可用'; return; }
+  const fill = (el, d) => {
+    if (!el) return;
+    if (!d || !d.ok) { el.textContent = '暂不可用'; return; }
     if (!d.items.length) { el.textContent = '还没有人上榜'; return; }
     el.innerHTML = d.items.slice(0, 5).map((it, i) => `<div class="srrow"><span>${i + 1}</span><b>${escapeHtml(it.name)}</b><em>${fmtNum(it.hit)}</em></div>`).join('');
-  }).catch(() => { el.textContent = '排行榜暂不可用'; });
+  };
+  fetch('/api/score?board=hit&mode=normal').then(r => r.json()).then(d => fill(document.getElementById('sRankNormal'), d)).catch(() => fill(document.getElementById('sRankNormal'), null));
+  fetch('/api/score?board=hit&mode=endless').then(r => r.json()).then(d => fill(document.getElementById('sRankEndless'), d)).catch(() => fill(document.getElementById('sRankEndless'), null));
 }
 
 let st = newRun();
@@ -2236,7 +2240,7 @@ document.addEventListener('click', ev => {
     gameStarted = true; applyDev(loadDev()); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return;
   }
   if (ev.target.id === 'startEndless') {
-    if (localStorage.getItem('ktp2_endless') !== '1') { toast('通关普通模式 120 层后解锁无尽模式'); return; }
+    if (localStorage.getItem('ktp2_endless') !== '1') { alert('通关普通难度后解锁无尽模式'); return; }
     clearSave(); st = newRun(); st.mode = 'endless'; localStorage.setItem('ktp2_mode', 'endless'); applyRelic(st); startGold(st); applyMeta(st); st.gold += (st.metaGold || 0); startFloor(st, 1);
     gameStarted = true; applyDev(loadDev()); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return;
   }
