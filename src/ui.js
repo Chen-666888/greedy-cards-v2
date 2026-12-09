@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=583';
-import { CFG, SUITS } from './config.js?v=583';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=583';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=583';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=583';
+import { fmtNum } from './num.js?v=584';
+import { CFG, SUITS } from './config.js?v=584';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=584';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=584';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=584';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -2198,8 +2198,10 @@ document.addEventListener('click', ev => {
   if (ev.target.id === 'relicSkip') {
     document.getElementById('relicpick').classList.remove('on');
     try { localStorage.removeItem(RELIC_KEY); } catch (e) {}
-    clearSave(); st = newRun(); startGold(st); gameStarted = true;
-    if (relicPickMode === 'restart') { render(); showStart(null); } else { render(); }
+    clearSave(); { const md = st.mode || 'normal'; st = newRun(); st.mode = md; applyRelic(st); startGold(st); applyMeta(st); st.gold += (st.metaGold || 0); }
+    gameStarted = true;
+    if (relicPickMode === 'restart') { render(); showStart(null); }
+    else { localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); }
     return;
   }
   const rp = ev.target.closest('[data-relicpick]');
@@ -2209,10 +2211,11 @@ document.addEventListener('click', ev => {
     try { localStorage.setItem(RELIC_KEY, JSON.stringify({ name: it.name, tier: it.tier })); } catch (e) {}
     document.getElementById('relicpick').classList.remove('on');
     clearSave();
-    st = newRun();
+    { const md = st.mode || 'normal'; st = newRun(); st.mode = md; }
     applyRelic(st); startGold(st); applyMeta(st); st.gold += (st.metaGold || 0);
     gameStarted = true;
-    if (relicPickMode === 'restart') { render(); showStart(null); } else { render(); }
+    if (relicPickMode === 'restart') { render(); showStart(null); }
+    else { localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); }
     toast(`已保留遗物：${it.name}，打赢第一层后可花 5 金买回`);
     return;
   }
@@ -2253,7 +2256,15 @@ document.addEventListener('click', ev => {
     if (!st.shop.length) { st.shopUsed = []; st.shopSel = 0; st.shopPick = null; }
     localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return;
   }
-  if (ev.target.id === 'startRestart') { if (!confirm('重新开始会清空当前存档，确定？')) return; clearSave(); st = newRun(); gameStarted = true; applyDev(loadDev()); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return; }
+  if (ev.target.id === 'startRestart') {
+    if (!confirm('重新开始会清空当前存档，确定？')) return;
+    const sv = loadSave();
+    if (sv) st = sv;
+    if (loadMeta().relic && (st.equipped || []).filter(Boolean).length) { openRelicPick('startnew'); return; }
+    const md = st.mode || 'normal';
+    clearSave(); st = newRun(); st.mode = md; applyRelic(st); startGold(st); applyMeta(st); st.gold += (st.metaGold || 0);
+    gameStarted = true; applyDev(loadDev()); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return;
+  }
 });
 
 const __save = loadSave();
