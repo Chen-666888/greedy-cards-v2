@@ -769,6 +769,76 @@ export const MON_NORMAL = [
   "icon": "assets/cards/card_1160.png",
   "floor": 97,
   "weak": null
+ },
+ {
+  "id": "1009",
+  "name": "寄生宝箱",
+  "icon": "assets/cards/card_1009.png",
+  "floor": 9,
+  "weak": null
+ },
+ {
+  "id": "1023",
+  "name": "寄生宝箱",
+  "icon": "assets/cards/card_1023.png",
+  "floor": 23,
+  "weak": null
+ },
+ {
+  "id": "1031",
+  "name": "寄生宝箱",
+  "icon": "assets/cards/card_1031.png",
+  "floor": 31,
+  "weak": null
+ },
+ {
+  "id": "1040",
+  "name": "寄生宝箱",
+  "icon": "assets/cards/card_1040.png",
+  "floor": 40,
+  "weak": null
+ },
+ {
+  "id": "1055",
+  "name": "寄生宝箱",
+  "icon": "assets/cards/card_1055.png",
+  "floor": 55,
+  "weak": null
+ },
+ {
+  "id": "1061",
+  "name": "寄生宝箱",
+  "icon": "assets/cards/card_1061.png",
+  "floor": 61,
+  "weak": null
+ },
+ {
+  "id": "1062",
+  "name": "寄生宝箱",
+  "icon": "assets/cards/card_1062.png",
+  "floor": 62,
+  "weak": null
+ },
+ {
+  "id": "1063",
+  "name": "寄生宝箱",
+  "icon": "assets/cards/card_1063.png",
+  "floor": 63,
+  "weak": null
+ },
+ {
+  "id": "1064",
+  "name": "寄生宝箱",
+  "icon": "assets/cards/card_1064.png",
+  "floor": 64,
+  "weak": null
+ },
+ {
+  "id": "1065",
+  "name": "寄生宝箱",
+  "icon": "assets/cards/card_1065.png",
+  "floor": 65,
+  "weak": null
  }
 ];
 export const MON_BOSS = [
