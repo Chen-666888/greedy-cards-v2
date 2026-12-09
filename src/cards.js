@@ -1,5 +1,5 @@
-import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=589';
-import { SAFE_INT } from './num.js?v=589';
+import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=590';
+import { SAFE_INT } from './num.js?v=590';
 
 // 牌型：基础点数/倍率 + 每级成长（用户 2026-11-28 表）
 export const HAND_TYPES = [
@@ -129,7 +129,8 @@ export function scoreHand(cards, opts = {}) {
   for (const c of scoredCards) {
     if (!allScore && banSuit && c.suit === banSuit) continue; // 禁令：不记分（一方通行时照常计分）
     const chips0 = chips, mult0 = mult;
-    const v = (c.rank === 'A' ? 10 : c.value) + (c.bonus || 0) + (c.enchBonus || 0) + (c.chargeUsed || 0);
+    let v = (c.rank === 'A' ? 10 : c.value) + (c.bonus || 0) + (c.enchBonus || 0) + (c.chargeUsed || 0);
+    if (opts.resist && opts.resist.indexOf(c.suit) >= 0) v = Math.round(v * 0.9);
     // 连击边框：整张牌的“计分效果”再触发一次（持有类贴纸不重复）
     const times = c.stickers.includes('combo') ? 2 : 1;
     for (let t = 0; t < times; t++) {

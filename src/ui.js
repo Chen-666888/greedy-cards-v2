@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=589';
-import { CFG, SUITS } from './config.js?v=589';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=589';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=589';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=589';
+import { fmtNum } from './num.js?v=590';
+import { CFG, SUITS } from './config.js?v=590';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=590';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=590';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=590';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -584,7 +584,7 @@ function bestHands() {
       const lv = (st.types[ev.key] || { level: 1 }).level;
       const bSetup = eqScoreSetup(st, cards, ev.key);
       const r = scoreHand(cards, { level: lv, banSuit: ban, hand: st.hand, itemMods: bSetup.itemMods, ctx: bSetup.ctx, rnd: () => 0.5,
-        recycle: recycleBase, weakSuit: st.enemy && st.enemy.weak,
+        recycle: recycleBase, weakSuit: st.enemy && st.enemy.weak, resist: (st.enemy && st.enemy.resist) || [],
         multAdd: eqs.mult, typeMult: eqs.typeMult,
         pts: eqs.pts, weakPts: eqs.weakPts, weakMult: eqs.weakMult, eqXmult: eqs.xmult, allScore: eqs.allScore });
       if (!autoRec && r.discarded > 0) return;
@@ -1598,6 +1598,7 @@ function render() {
       recycle: (st.floorRecycle || 0) + (equipStats(st).recycle || 0),
       excludeNow: !autoRec,
       weakSuit: st.enemy && st.enemy.weak,
+      resist: (st.enemy && st.enemy.resist) || [],
       pts: equipStats(st).pts,
       weakPts: equipStats(st).weakPts,
       weakMult: equipStats(st).weakMult,

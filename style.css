@@ -79,8 +79,8 @@ button.on { outline: 2px solid #f0c96a; }
 .bpanel { position: relative; border-radius: 16px; background: linear-gradient(#2a2018, #1b1510);
   border: 2px solid #6b5330; padding: 10px 12px 12px; }
 .bhead { display: flex; justify-content: space-between; align-items: baseline; font-size: 16px; color: #f0dfb8; }
-#bhpnum { font-size: 13px; color: #ffb3a7; }
-.hpbar { height: 12px; border-radius: 8px; background: #43201c; overflow: hidden; margin: 6px 0 8px; }
+#bhpnum { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff3ef; text-shadow: 0 1px 2px rgba(0,0,0,.65); pointer-events: none; }
+.hpbar { position: relative; height: 16px; border-radius: 8px; background: #43201c; overflow: hidden; margin: 6px 0 8px; }
 .hpbar i { display: block; height: 100%; background: linear-gradient(#ff6b5a, #d83a2a); transition: width .2s; }
 #enemy { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .mimg { width: 132px; height: 132px; }
@@ -405,8 +405,8 @@ body.shopmode .toolbar { gap:10px; }
 
 #bweak{display:none;margin-left:6px;font-size:12px;color:#ffd479;border:1px solid #8a6b2f;border-radius:4px;padding:0 4px}
 
-.bacts { display: none; gap: 10px; margin-top: 8px; }
-.bacts .bact { flex: 1; height: 44px; border-radius: 10px; border: 2px solid #8a6b2f; font: 700 15px/1 system-ui; color: #2a2118; cursor: pointer; }
+.bacts { display: none; gap: 10px; margin-top: 8px; justify-content: center; }
+.bacts .bact { flex: 0 0 45%; height: 44px; border-radius: 10px; border: 2px solid #8a6b2f; font: 700 15px/1 system-ui; color: #2a2118; cursor: pointer; }
 .bacts .fight { background: linear-gradient(#f2d38a,#d9ae55); }
 .bacts .shop { background: linear-gradient(#cfe6d2,#a8c9ac); }
 #bweak { display: none; align-items: center; gap: 3px; }
@@ -512,7 +512,7 @@ select { background: #0f0c09; color: #e8dcc0; border: 1px solid #6b5a3c; border-
 #bag .drow .card { pointer-events: auto; cursor: pointer; }
 
 /* 伤害公式栏与战斗按钮同排，避免进入战斗时版面跳动 */
-.bacts { display: flex; gap: 10px; margin-top: 8px; min-height: 44px; align-items: stretch; }
+.bacts { display: flex; gap: 10px; margin-top: 8px; min-height: 44px; align-items: stretch; justify-content: center; }
 .bacts .score { flex: 1; min-width: 0; max-width: none; min-height: 44px; padding: 6px 10px; font-size: 12.5px; line-height: 1.35; gap: 2px; }
 .bacts .score .idle { font-size: 12px; }
 
