@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=582';
-import { CFG, SUITS } from './config.js?v=582';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=582';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=582';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=582';
+import { fmtNum } from './num.js?v=583';
+import { CFG, SUITS } from './config.js?v=583';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=583';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=583';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=583';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -2237,7 +2237,7 @@ document.addEventListener('click', ev => {
     gameStarted = true; applyDev(loadDev()); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return;
   }
   if (ev.target.id === 'startEndless') {
-    if (localStorage.getItem('ktp2_endless') !== '1') { alert('通关普通难度后解锁无尽模式'); return; }
+    if (localStorage.getItem('ktp2_endless') !== '1') { alert('通关普通难度 60 层后解锁无尽模式'); return; }
     clearSave(); st = newRun(); st.mode = 'endless'; localStorage.setItem('ktp2_mode', 'endless'); applyRelic(st); startGold(st); applyMeta(st); st.gold += (st.metaGold || 0); startFloor(st, 1);
     gameStarted = true; applyDev(loadDev()); localStorage.setItem(VISIT_KEY, '1'); document.getElementById('start').classList.remove('on'); render(); return;
   }
