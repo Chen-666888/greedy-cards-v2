@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=586';
-import { CFG, SUITS, RANKS } from './config.js?v=586';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=586';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=586';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=586';
+import { fmtNum } from './num.js?v=587';
+import { CFG, SUITS, RANKS } from './config.js?v=587';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=587';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=587';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=587';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -699,7 +699,7 @@ export function playSelected(st) {
       if (ig > 0) { addGold(st, ig); interestGain += ig; }
     }
     const gfWin = (st.cycle - 1) * CFG.CYCLE_LEN + st.floor;
-    if (st.mode === 'normal' && gfWin >= 60) {
+    if (st.mode === 'normal' && gfWin >= 65) {
       if (gfWin >= 130) st.finished = true;
       try { localStorage.setItem('ktp2_endless', '1'); } catch (e) {}
     }
