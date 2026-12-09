@@ -717,3 +717,6 @@ button > img { pointer-events: none; }
 
 
 .slogo { display:block; width:62%; max-width:240px; margin:2px auto 6px; }
+
+#bweak .rlbl { margin-left: 4px; color: #c9a86a; }
+#bweak .rdef { width: 17px; height: 17px; vertical-align: middle; }

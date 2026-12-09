@@ -1,8 +1,9 @@
-import { fmtNum } from './num.js?v=588';
-import { CFG, SUITS, RANKS } from './config.js?v=588';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=588';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=588';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=588';
+import { fmtNum } from './num.js?v=589';
+import { CFG, SUITS, RANKS } from './config.js?v=589';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=589';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=589';
+import { MON_RESIST } from './resist.js?v=589';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=589';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -403,6 +404,7 @@ export function startFloor(st, floor) {
     const pool = cfg.kind === 'boss' ? MON_BOSS : MON_NORMAL;
     m = pool[hash(globalFloor * 7 + 131) % pool.length];
   }
+  m = { ...m, resist: MON_RESIST[m.id] || [] };
   const kind = cfgKind;
   const mult = normalMode ? (kind === 'boss' ? 2 : kind === 'elite' ? 1.2 : 1) : (kind === 'boss' ? 2 : kind === 'elite' ? 1.35 : 1);
   const h = Math.round(base * mult * (hasCharm(st, 'nail') ? 0.8 : 1) * (field && field.ratio ? (1 + field.ratio) : 1));

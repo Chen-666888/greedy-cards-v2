@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=588';
-import { CFG, SUITS } from './config.js?v=588';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=588';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=588';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=588';
+import { fmtNum } from './num.js?v=589';
+import { CFG, SUITS } from './config.js?v=589';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=589';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=589';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=589';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -1542,7 +1542,8 @@ function render() {
   $('#bname').textContent = 'Lv.' + ((st.cycle - 1) * 12 + st.floor) + ' · ' + (e.kind === 'boss' ? 'BOSS · ' : e.kind === 'elite' ? '精英 · ' : '') + e.name;
   const wb = document.getElementById('bweak');
   if (wb) {
-    wb.innerHTML = e.weak ? `弱点 <img class="wdef" src="assets/ui/el_${e.weak}_def.png" alt="">` : '弱点 无';
+    const res = (e.resist || []).map(r => `<img class="rdef" src="assets/ui/el_${r}_def.png" alt="">`).join('');
+    wb.innerHTML = (e.weak ? `弱点 <img class="wdef" src="assets/ui/el_${e.weak}.png" alt="">` : '弱点 无') + (res ? ` <span class="rlbl">抗性</span>${res}` : '');
     wb.style.display = 'inline-flex';
   }
   const bf = document.getElementById('bfield');
