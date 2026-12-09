@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=581';
-import { CFG, SUITS, RANKS } from './config.js?v=581';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=581';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=581';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=581';
+import { fmtNum } from './num.js?v=582';
+import { CFG, SUITS, RANKS } from './config.js?v=582';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=582';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=582';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=582';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -692,8 +692,8 @@ export function playSelected(st) {
       const ig = Math.min(5, Math.floor((st.gold || 0) / 5) * it.interest);
       if (ig > 0) { addGold(st, ig); interestGain += ig; }
     }
-    if (st.mode === 'normal' && st.floor >= 120) {
-      st.finished = true;
+    if (st.mode === 'normal' && st.floor >= 60) {
+      if (st.floor >= 120) st.finished = true;
       try { localStorage.setItem('ktp2_endless', '1'); } catch (e) {}
     }
     st.victory = { base, roundGold, bounty, gain, interest: interestGain, rounds: st.rounds };
