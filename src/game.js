@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=584';
-import { CFG, SUITS, RANKS } from './config.js?v=584';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=584';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=584';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=584';
+import { fmtNum } from './num.js?v=585';
+import { CFG, SUITS, RANKS } from './config.js?v=585';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=585';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=585';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=585';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -368,10 +368,10 @@ export function startFloor(st, floor) {
   st.hadesIdx = null;
   growPlus(st, 'g_helm', 1);
 
-  const cfg = floorCfg(floor);
   const normalMode = st.mode === 'normal';
-  const globalFloor = normalMode ? floor : (st.cycle - 1) * CFG.CYCLE_LEN + floor;
-  const base = normalMode ? Math.round(70 * Math.pow(1.12, floor - 1)) : Math.round(120 * Math.pow(1.22, globalFloor - 1));
+  const globalFloor = (st.cycle - 1) * CFG.CYCLE_LEN + floor;
+  const cfg = floorCfg(globalFloor);
+  const base = normalMode ? Math.round(70 * Math.pow(1.12, globalFloor - 1)) : Math.round(120 * Math.pow(1.22, globalFloor - 1));
   let field = makeField(globalFloor, cfg.kind, st.mode);
   if (field && (st.equipped || []).some(it => it && it.noField)) field = null;
   st.field = field;
@@ -382,8 +382,8 @@ export function startFloor(st, floor) {
   const FIXED_CYCLES = 10;
   let m;
   if (normalMode) {
-    const g2 = Math.floor((floor - 1) / 12);
-    const w2 = (floor - 1) % 12;
+    const g2 = Math.floor((globalFloor - 1) / 12);
+    const w2 = (globalFloor - 1) % 12;
     if (cfg.kind === 'boss') {
       const order = [5001, 5002, 5003, 5004, 5005, 5101, 5102, 5103, 5104, 5105];
       m = MON_BOSS.find(x => Number(x.id) === order[g2 % 10]) || MON_BOSS[0];
@@ -692,8 +692,9 @@ export function playSelected(st) {
       const ig = Math.min(5, Math.floor((st.gold || 0) / 5) * it.interest);
       if (ig > 0) { addGold(st, ig); interestGain += ig; }
     }
-    if (st.mode === 'normal' && st.floor >= 60) {
-      if (st.floor >= 120) st.finished = true;
+    const gfWin = (st.cycle - 1) * CFG.CYCLE_LEN + st.floor;
+    if (st.mode === 'normal' && gfWin >= 60) {
+      if (gfWin >= 120) st.finished = true;
       try { localStorage.setItem('ktp2_endless', '1'); } catch (e) {}
     }
     st.victory = { base, roundGold, bounty, gain, interest: interestGain, rounds: st.rounds };
@@ -1290,9 +1291,13 @@ export function reviveFloor(st) {
   return { ok: true };
 }
 export function nextFloor(st) {
-  if (st.mode === 'normal' && st.floor >= 120) { st.finished = true; return { ok: true, done: true }; }
+  const gf = (st.cycle - 1) * CFG.CYCLE_LEN + st.floor;
+  if (st.mode === 'normal' && gf >= 120) { st.finished = true; return { ok: true, done: true }; }
   resetTable(st);
-  if (st.floor >= CFG.BOSS_FLOOR) {
+  if (st.mode === 'normal') {
+    st.cycle = 1;
+    startFloor(st, gf + 1);
+  } else if (st.floor >= CFG.BOSS_FLOOR) {
     st.cycle++;
     startFloor(st, 1);
   } else {
