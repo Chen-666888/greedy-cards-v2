@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=595';
-import { CFG, SUITS } from './config.js?v=595';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=595';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=595';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=595';
+import { fmtNum } from './num.js?v=596';
+import { CFG, SUITS } from './config.js?v=596';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=596';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=596';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=596';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -1762,7 +1762,15 @@ document.addEventListener('click', ev => {
   if (ev.target.id === 'shopBtn' || ev.target.id === 'shopIdle') { if (st.phase === 'battle') return; if (st.cycle === 1 && st.floor === 1) { toast('通关第 1 层后解锁商店'); return; } openShop(st); render(); return; }
   if (ev.target.id === 'goShop') {
     st.victory = null;
-    nextFloor(st);
+    const nr = nextFloor(st);
+    if (nr && nr.done) {
+      st.phase = 'idle';
+      clearSave();
+      render();
+      showStart(null);
+      alert('恭喜通关普通模式 120 层！无尽模式已解锁');
+      return;
+    }
     if (autoShopOn) openShop(st);
     render();
     return;

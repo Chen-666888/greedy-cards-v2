@@ -94,7 +94,8 @@ export async function onRequestPost({ request, env }) {
     const elapsed = Math.max(0, Math.min(1e9, Number(b.elapsed) || 0));
     if (!/^[a-z0-9-]{6,40}$/.test(id)) return json({ ok: false, msg: '玩家 ID 无效' }, 400);
     if (name.length < 1) return json({ ok: false, msg: '请填写昵称' }, 400);
-    if (floor > 12 && floor > cycle * 12) return json({ ok: false, msg: '数据异常（层数与循环不符）' }, 400);
+    const maxFloor = mode === 'normal' ? 130 : cycle * 12;
+    if (floor > maxFloor) return json({ ok: false, msg: '数据异常（层数与循环不符）' }, 400);
     if (elapsed > 0 && elapsed < floor * 8) return json({ ok: false, msg: '数据异常（用时过短）' }, 400);
     const flag = plaus(hit, floor) ? '' : 'suspicious';
     const rl = await env.FEEDBACK.get('rl:' + id);
