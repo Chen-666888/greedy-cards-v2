@@ -1,9 +1,9 @@
-import { fmtNum } from './num.js?v=591';
-import { CFG, SUITS, RANKS } from './config.js?v=591';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=591';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=591';
-import { MON_RESIST } from './resist.js?v=591';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=591';
+import { fmtNum } from './num.js?v=592';
+import { CFG, SUITS, RANKS } from './config.js?v=592';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=592';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=592';
+import { MON_RESIST } from './resist.js?v=592';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=592';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -381,10 +381,7 @@ export function startFloor(st, floor) {
   let field = makeField(globalFloor, cfgKind, st.mode);
   if (field && (st.equipped || []).some(it => it && it.noField)) field = null;
   st.field = field;
-  if (field && field.kind === 'gamble') {
-    if (st.playsLeft >= (field.minPlays || 5) && st.rounds >= (field.minRounds || 3)) st.rounds = Math.max(1, st.rounds - 1);
-    else st.field = null; // 条件不满足，本层不生效
-  }
+  st.fieldLive = false;
   const FIXED_CYCLES = 10;
   let m;
   if (normalMode) {
@@ -419,8 +416,6 @@ export function startFloor(st, floor) {
   st.phase = 'idle'; st.monSel = false;
   refill(st);
   sortHand(st, 'rank');
-  if (field && field.kind === 'forceSelect' && st.hand.length) st.forcedUid = st.hand[Math.floor(Math.random() * st.hand.length)].uid;
-  if (field && field.kind === 'hades' && (st.equipped || [])[0]) st.hadesIdx = 0;
   pushLog(st, `循环 ${st.cycle} · 第 ${floor} 层：${st.enemy.name}（${h} HP）${field ? ' · ' + field.text : ''}`);
 }
 
@@ -452,7 +447,7 @@ export function refill(st) {
       st.discardPile = [];
     }
     const drawn = st.drawPile.pop();
-    if (st.field && st.field.kind === 'flip' && drawn) drawn.flipped = Math.random() < (st.field.p || 0);
+    if (st.fieldLive && st.field && st.field.kind === 'flip' && drawn) drawn.flipped = Math.random() < (st.field.p || 0);
     st.hand.push(drawn);
   }
 }
@@ -498,7 +493,22 @@ export function beginBattle(st, idx) {
     st.targetIdx = idx;
     st.enemy = { ...st.mons[idx], hp: st.mons[idx].maxHp };
   }
+  const firstStart = st.phase === 'intel' || st.phase === 'idle';
   if (st.phase === 'intel' || st.phase === 'idle') st.phase = 'battle';
+  if (firstStart) {
+    st.fieldLive = true;
+    if (st.field && st.field.kind === 'gamble') {
+      if (st.playsLeft >= (st.field.minPlays || 5) && st.rounds >= (st.field.minRounds || 3)) st.rounds = Math.max(1, st.rounds - 1);
+      else st.field = null;
+    }
+    // 进战重新发牌，让场地效果作用于新的一手
+    if (st.hand && st.hand.length) { st.discardPile.push(...st.hand); st.hand = []; }
+    st.drawPile = shuffle(st.drawPile || st.deck.slice());
+    refill(st);
+    sortHand(st, 'rank');
+    if (st.field && st.field.kind === 'forceSelect' && st.hand.length) st.forcedUid = st.hand[Math.floor(Math.random() * st.hand.length)].uid;
+    if (st.field && st.field.kind === 'hades' && (st.equipped || [])[0]) st.hadesIdx = 0;
+  }
   if (st.phase === 'battle' && !st._battleStarted) { st.battleScored = 0; st._battleStarted = true; }
   return st.phase === 'battle';
 }

@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=591';
-import { CFG, SUITS } from './config.js?v=591';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=591';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=591';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=591';
+import { fmtNum } from './num.js?v=592';
+import { CFG, SUITS } from './config.js?v=592';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=592';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=592';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=592';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -16,6 +16,7 @@ function loadSave() {
     if (!raw) return null;
     const o = JSON.parse(raw);
     if (!o || !o.deck || !o.hand) throw new Error('bad save');
+    if (o.phase === 'battle' && o.field) o.fieldLive = true;
     return o;
   } catch (e) { saveBroken = true; clearSave(); return null; }
 }
@@ -543,11 +544,11 @@ function playAnim(sel, res, handBefore) {
 }
 
 function isBannedCard(c) {
-  const f = st.field;
+  const f = st.fieldLive ? st.field : null;
   return !!(f && f.kind === 'ban' && f.suit === c.suit);
 }
 function isHiddenCard(c) {
-  const f = st.field;
+  const f = st.fieldLive ? st.field : null;
   if (!f) return false;
   if (f.kind === 'meme') return f.suit === c.suit;
   if (f.kind === 'flip') return !!c.flipped;
