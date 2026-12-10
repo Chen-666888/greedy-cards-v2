@@ -1,5 +1,5 @@
-import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=593';
-import { SAFE_INT } from './num.js?v=593';
+import { CFG, SUITS, RANKS, RANK_VALUE } from './config.js?v=594';
+import { SAFE_INT } from './num.js?v=594';
 
 // 牌型：基础点数/倍率 + 每级成长（用户 2026-11-28 表）
 export const HAND_TYPES = [
@@ -303,8 +303,8 @@ export function scoreHand(cards, opts = {}) {
   const extraC0 = chips, extraM0 = mult;
   chips += (opts.pts || 0) + (opts.weakPts || 0) * weakCount;
   if (trace && (chips !== extraC0 || mult !== extraM0)) trace.push({ t: 'extra', dChips: chips - extraC0, dMult: mult - extraM0, chips, mult });
-  const weakFac = Math.max(0, weakCount - resistCount);
-  const weakMult = 1 + 0.1 * weakFac;
+  const weakFac = weakCount - resistCount;
+  const weakMult = Math.max(0, 1 + 0.1 * weakFac);
   const recycleMult = allScore ? 1 : 1 + 0.1 * ((opts.recycle || 0) + recycled.length);
   const eqWeak = opts.weakMult || 1, eqX = opts.eqXmult || 1;
   let xmult = weakMult * recycleMult * eqWeak * eqX;
@@ -314,7 +314,7 @@ export function scoreHand(cards, opts = {}) {
 
   // 精确结算：把倍率拆成整数分子/分母，超出安全整数时走 BigInt
   const recycleFac = allScore ? 0 : ((opts.recycle || 0) + recycled.length); // 一方通行：回收倍率失效
-  const fac = [{ n: 10 + weakFac, d: 10 }, { n: 10 + recycleFac, d: 10 }];
+  const fac = [{ n: Math.round(weakMult * 1000), d: 1000 }, { n: 10 + recycleFac, d: 10 }];
   if (eqWeak !== 1) fac.push({ n: Math.round(eqWeak * 100), d: 100 });
   if (eqX !== 1) fac.push({ n: Math.round(eqX * 100), d: 100 });
   let approx = chips * mult;
