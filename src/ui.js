@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=594';
-import { CFG, SUITS } from './config.js?v=594';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=594';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=594';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=594';
+import { fmtNum } from './num.js?v=595';
+import { CFG, SUITS } from './config.js?v=595';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=595';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=595';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=595';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -906,6 +906,23 @@ const ACHV = [
   { id: 'typeLv10', name: '千层套路', desc: '任一牌型升到 Lv.10', pts: 20, check: st => Object.values(st.types || {}).some(t => (t.level || 1) >= 10) },
   { id: 'gold500', name: '富有', desc: '单局金币 ≥ 500', pts: 20, check: st => (st.maxGold || 0) >= 500 },
   { id: 'revive1', name: '复活者', desc: '首次复活', pts: 10, check: st => (st.revives || 0) >= 1 },
+  { id: 'floor10', name: '十层老手', desc: '到达第 10 层', pts: 8, check: st => (st.maxFloorReached || 0) >= 10 },
+  { id: 'floor30', name: '洞窟常客', desc: '到达第 30 层', pts: 20, check: st => (st.maxFloorReached || 0) >= 30 },
+  { id: 'floor60', name: '深渊行者', desc: '到达第 60 层', pts: 35, check: st => (st.maxFloorReached || 0) >= 60 },
+  { id: 'floor120', name: '洞底之光', desc: '到达第 120 层', pts: 60, check: st => (st.maxFloorReached || 0) >= 120 },
+  { id: 'cycle5', name: '轮回者', desc: '到达第 5 循环', pts: 50, check: st => (st.cycle || 1) >= 5 },
+  { id: 'cycle10', name: '无尽旅人', desc: '到达第 10 循环', pts: 80, check: st => (st.cycle || 1) >= 10 },
+  { id: 'hit1m', name: '百万伤害', desc: '单次伤害 ≥ 100 万', pts: 40, check: st => ((st.runStats || {}).maxHit || 0) >= 1e6 },
+  { id: 'hit1b', name: '十亿伤害', desc: '单次伤害 ≥ 10 亿', pts: 80, check: st => ((st.runStats || {}).maxHit || 0) >= 1e9 },
+  { id: 'gold1000', name: '小富翁', desc: '单局金币 ≥ 1000', pts: 25, check: st => (st.maxGold || 0) >= 1000 },
+  { id: 'gold5000', name: '大富翁', desc: '单局金币 ≥ 5000', pts: 50, check: st => (st.maxGold || 0) >= 5000 },
+  { id: 'deck90', name: '厚积薄发', desc: '完整牌库 ≥ 90 张', pts: 25, check: st => (st.deck || []).length >= 90 },
+  { id: 'stickers20', name: '贴纸狂人', desc: '拥有 20 张带贴纸的牌', pts: 30, check: st => (st.deck || []).filter(c => (c.stickers || []).length).length >= 20 },
+  { id: 'charms10', name: '护符收藏', desc: '一局收集 10 个护符', pts: 30, check: st => (st.charms || []).length >= 10 },
+  { id: 'kills100', name: '百人斩', desc: '单局击败 100 个敌人', pts: 30, check: st => ((st.runStats || {}).kills || 0) >= 100 },
+  { id: 'revive3', name: '不屈者', desc: '一局复活 3 次', pts: 25, check: st => (st.revives || 0) >= 3 },
+  { id: 'normal60', name: '普通·深渊行者', desc: '普通模式到达第 60 层', pts: 40, check: st => st.mode === 'normal' && (st.maxFloorReached || 0) >= 60 },
+  { id: 'normal120', name: '普通·通关者', desc: '普通模式到达第 120 层', pts: 100, check: st => st.mode === 'normal' && (st.maxFloorReached || 0) >= 120 },
 ];
 function checkAchievements(st) {
   const m = loadMeta();
@@ -922,7 +939,7 @@ function applyMeta(st) {
   const m = loadMeta();
   st.metaGold = m.goldTier || 0;
   st.metaRelic = !!m.relic;
-  for (const k of Object.keys(m.typeLv || {})) if (m.typeLv[k]) { st.types[k] = st.types[k] || { level: 1 }; st.types[k].level += 1; }
+  for (const k of Object.keys(m.typeLv || {})) { const n = Number(m.typeLv[k]) || (m.typeLv[k] ? 1 : 0); if (n) { st.types[k] = st.types[k] || { level: 1 }; st.types[k].level = Math.min(10, (st.types[k].level || 1) + n); } }
   if (m.charm) { st.charms = st.charms || []; if (!st.charms.includes(m.charm)) st.charms.push(m.charm); }
 }
 function refreshPname() {
@@ -1023,9 +1040,10 @@ function renderMeta() {
     const goldPrice = [10, 20, 30][goldTier];
     const typeRows = Object.entries(TYPE_PRICE).map(([k, p]) => {
       const nm = (HAND_TYPES.find(h => h.key === k) || {}).name || k;
-      const owned = m.typeLv && m.typeLv[k];
-      return `<div class="metarow"><b>${nm} 等级 +1</b><em>${p} 点</em><span>${owned ? '已购买' : ''}</span>
-        <button class="mini" data-metatype="${k}" ${owned || m.points < p ? 'disabled' : ''}>${owned ? '已购买' : '购买'}</button></div>`;
+      const owned = Number(m.typeLv && m.typeLv[k]) || (m.typeLv && m.typeLv[k] ? 1 : 0);
+      const cur = 1 + owned, maxed = owned >= 9;
+      return `<div class="metarow"><b>${nm} +1 级</b><em>${p} 点</em><span>${maxed ? '已满级 Lv.10' : 'Lv.' + cur + ' → Lv.' + (cur + 1) + '（上限 10）'}</span>
+        <button class="mini" data-metatype="${k}" ${maxed || m.points < p ? 'disabled' : ''}>${maxed ? '已满级' : '购买'}</button></div>`;
     }).join('');
     const charmRow = CHARMS.filter(c => ['regen', 'wallet', 'contract'].indexOf(c.id) < 0).map(c => {
       const has = m.charm === c.id;
@@ -2185,9 +2203,11 @@ document.addEventListener('click', ev => {
   const mt = ev.target.closest('[data-metatype]');
   if (mt) {
     const k = mt.dataset.metatype, m = loadMeta(), price = TYPE_PRICE[k];
-    if ((m.typeLv || {})[k]) return;
+    m.typeLv = m.typeLv || {};
+    const owned = Number(m.typeLv[k]) || (m.typeLv[k] ? 1 : 0);
+    if (owned >= 9) { toast('该牌型已满级 Lv.10'); return; }
     if (m.points < price) { toast('成就点不够'); return; }
-    m.points -= price; m.typeLv = m.typeLv || {}; m.typeLv[k] = true; saveMeta(m); renderMeta(); toast('已购买牌型升级'); return;
+    m.points -= price; m.typeLv[k] = owned + 1; saveMeta(m); renderMeta(); toast(`牌型升级：Lv.${1 + owned} → Lv.${2 + owned}`); return;
   }
   const mc = ev.target.closest('[data-metacharm]');
   if (mc) {
