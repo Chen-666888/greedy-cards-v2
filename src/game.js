@@ -1,9 +1,9 @@
-import { fmtNum } from './num.js?v=592';
-import { CFG, SUITS, RANKS } from './config.js?v=592';
-import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=592';
-import { MON_NORMAL, MON_BOSS } from './monsters.js?v=592';
-import { MON_RESIST } from './resist.js?v=592';
-import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=592';
+import { fmtNum } from './num.js?v=593';
+import { CFG, SUITS, RANKS } from './config.js?v=593';
+import { makeDeck, shuffle, scoreHand, evaluateHand, HAND_TYPES } from './cards.js?v=593';
+import { MON_NORMAL, MON_BOSS } from './monsters.js?v=593';
+import { MON_RESIST } from './resist.js?v=593';
+import { rollEquip, statsOf, GROW, growText, SPECIAL_EQUIPS } from './eq.js?v=593';
 export { growText };
 
 const SUIT_CN = Object.fromEntries(SUITS.map(s => [s.id, s.cn]));
@@ -544,6 +544,7 @@ export function playSelected(st) {
     st.types[evKey] = st.types[evKey] || { level: 1 };
     st.types[evKey].level += 1;
     st.typeUps = (st.typeUps || 0) + 1;
+    st.upNotice = { name: NAME_BY_KEY[evKey], level: st.types[evKey].level };
     pushLog(st, `牌型升级：${NAME_BY_KEY[evKey]} → Lv.${st.types[evKey].level}`);
   };
   for (const it of st.equipped || []) if (it && it.chanceLevel && Math.random() < it.chanceLevel) upType();

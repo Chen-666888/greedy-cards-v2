@@ -1,8 +1,8 @@
-import { fmtNum } from './num.js?v=592';
-import { CFG, SUITS } from './config.js?v=592';
-import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=592';
-import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=592';
-import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=592';
+import { fmtNum } from './num.js?v=593';
+import { CFG, SUITS } from './config.js?v=593';
+import { MODS, DECOS, CHARMS, equipStats, swapEquip, newRun, startFloor, reviveFloor, heldNowOf, toggleSelect, playSelected, beginBattle, openShop, openTier, sellEquip, togglePick, toggleCardPick, selectMod, selectDeco, confirmPick, nextFloor, refreshShop, sortHand, resetTable, refill, swapCards, eqScoreSetup, buildField, refreshFieldState, FIELD_NAMES, maxSlots, applyEquipDeco, snapshotHeld, blankRelic, priceOf, refreshPriceOf, shopRefreshCost, CATS, growText, applyMod, applyDeco } from './game.js?v=593';
+import { HAND_TYPES, evaluateHand, scoreHand, makeCard } from './cards.js?v=593';
+import { PARTS, TIERS, SETS, GROW, makeEquip, SPECIAL_EQUIPS, TIER_BOX } from './eq.js?v=593';
 const HT_NAME = Object.fromEntries(HAND_TYPES.map(h => [h.key, h.name]));
 
 const SUIT = Object.fromEntries(SUITS.map(s => [s.id, s]));
@@ -1960,6 +1960,7 @@ document.addEventListener('click', ev => {
     const calcCards = st.hand.filter(c => selNow.includes(c.uid)).map(c => ({ s: c.suit, r: c.rank, st: (c.stickers || []).slice() }));
     const pr = playSelected(st);
     if (!pr.ok) { alert(pr.msg); render(); return; }
+    if (st.upNotice) { toast(`牌型升级：${st.upNotice.name} → Lv.${st.upNotice.level}`); delete st.upNotice; }
     window.__lastCalc = { res: pr.res, cards: calcCards, at: Date.now() };
     playAnim(selNow, pr.res, handBefore);
     return;
